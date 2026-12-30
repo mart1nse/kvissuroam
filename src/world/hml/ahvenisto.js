@@ -41,7 +41,7 @@ import { FORK_SIGN, START_FORK, createForkSign } from './forksign.js';
 import { buildGantry } from './gantry.js';
 import { buildPaddock, paddockSolids, askBaked, FIN_BAKE } from './paddock.js';
 import { LIFE, askLife, buildLife, lifeTick } from './life.js';
-import { SCRUB, scrubAt, railSnags, POSTS, seenWorld, seenSolids, seenMesh, seenFaces } from './seen.js';
+import { SCRUB, scrubAt, railSnags, fromLeft, POSTS, seenWorld, seenSolids, seenMesh, seenFaces } from './seen.js';
 import { LEAVES, layLeaves, leafTick } from './leaves.js';
 import { FALLEN_EVERYWHERE } from '../fin/nature.js';               // (then the city's own fallen leaves lie here too)
 import { createTrackLitter, LITTER } from './tracklitter.js';
@@ -588,6 +588,9 @@ export function createAhvenisto(scene, world, { shadows = true, phone = false, s
       kit.fence = yield* furnitureUnit('fencepost', 'metal');
       kit.lamp = yield* furnitureUnit('lamppost', 'metal');
     }
+    // (where the rail was once run into and badly mended: seen.js railSnags; cars come at the one from its left, at the other from its right)
+    if (FIN_BAKE) { kit.crash = yield* furnitureUnit('railcrash', 'metal', 2, null, phone); kit.crashl = yield* furnitureUnit('railcrashl', 'metal', 2, null, phone); }
+    const crashes = SNAGS.filter((s) => s.high < 0.8);
     hitsAt = hits.map((h) => [h.s, h.run.kind || 'rail', Math.round(h.at)]);
     // (where cars hit the barriers, src/world/hml/wear.js: scrapes in other cars' paint and a tyre's smear over 8 or 9 m, the
     // rail bent back up to a hand's width, a wall's block out of its line; the car's own check of the rail stays straight)
@@ -642,10 +645,31 @@ export function createAhvenisto(scene, world, { shadows = true, phone = false, s
         return [Math.min(1, base + Math.abs(hard) * 0.35), hard, n / long, from];
       };
       const dent = mine.length ? (t) => { let o = 0; for (const h of mine) o += h.away * h.hard * (wall ? 0.05 : 0.17) * Math.exp(-(((sec0 * step + t - h.at) / 2.2) ** 2)); return o; } : null;
+      // the old crashes on this stretch: the rail is left out there and the mended piece set in
+      const gaps = [], torn = [[], []];
+      if (!wall && kit.crash && kit.crashl) {
+        for (const s of crashes) {
+          const x = s.x - s.nx * 0.1, z = s.z - s.nz * 0.1;
+          for (let i = 0, a = 0; i + 1 < q.length; i++) {
+            const dx = q[i + 1][0] - q[i][0], dz = q[i + 1][1] - q[i][1], l = Math.hypot(dx, dz) || 1, u = ((x - q[i][0]) * dx + (z - q[i][1]) * dz) / l, off = Math.abs((x - q[i][0]) * dz - (z - q[i][1]) * dx) / l;
+            if (off < 0.2 && u >= 0 && u < l && !s.laid) {
+              const t = a + u, ux = s.nz, uz = -s.nx, y = footAt(run, x, z), left = fromLeft(s.x, s.z, s.nx, s.nz);
+              if (t > 1.3 && t < len - 1.3) gaps.push([t - 1, t + 1]);
+              const c = new THREE.Color().copy(colourAt(Math.floor(t / step))).multiplyScalar(0.94);
+              torn[left ? 0 : 1].push([x, y, z, Math.atan2(s.nx, s.nz), c, Math.atan2(footAt(run, x + ux, z + uz) - footAt(run, x - ux, z - uz), 2)]);
+              s.laid = true;
+            }
+            a += l;
+          }
+        }
+        gaps.sort((a, b) => a[0] - b[0]);
+      }
       if (unitKit) {
-        const ms = yield* layRun(unitKit, q, q.map(([x, z]) => footAt(run, x, z)), colourAt, { shadows: shadows && wall, within: NEAR, name: wall ? 'wall' : 'rail', wear: wearTex && wearAt, bend: wearTex && dent, loose: wearTex && wall ? 0.018 : 0 });
+        const ms = yield* layRun(unitKit, q, q.map(([x, z]) => footAt(run, x, z)), colourAt, { shadows: shadows && wall, within: NEAR, name: wall ? 'wall' : 'rail', wear: wearTex && wearAt, bend: wearTex && dent, loose: wearTex && wall ? 0.018 : 0, gaps: gaps.length ? gaps : null });
         for (const m of ms) { if (!wall) haze.inAside(m, false); on.add(m); nearSphere = m.boundingSphere; }
       }
+      // (as far as the fine rail itself, a plain one goes on past that; over a phone's plain rail)
+      torn.forEach((list, k) => { if (list.length) for (const m of placeUnits(k ? kit.crashl : kit.crash, list, { within: phone ? 110 : NEAR, name: 'old crash' })) { if (nearSphere) m.boundingSphere = nearSphere.clone(); haze.inAside(m, false); on.add(m); } });
       let c = WHITE;
       const quad = (a, b, cc, d, k = c, to = null) => { const t = to || { pos, col, idx }, o = t.pos.length / 3; t.pos.push(...a, ...b, ...cc, ...d); for (let j = 0; j < 4; j++) t.col.push(k.r, k.g, k.b); t.idx.push(o, o + 1, o + 2, o, o + 2, o + 3); };
       const hs = q.map(([x, z]) => footAt(run, x, z));
@@ -735,7 +759,8 @@ export function createAhvenisto(scene, world, { shadows = true, phone = false, s
       for (const c of cone.meshes) { c.castShadow = shadows; haze.inAside(c, false); }
     }
     yield;
-    for (const [kind, list] of [['rail', SNAGS.filter((s) => s.high < 0.8)], ['concrete', SNAGS.filter((s) => s.high >= 0.8)]]) if (list.length) { const m = snagBlocks(kind, list, (x, z) => world.heightAt(x, z), { within: phone ? 130 : 240 }); haze.inAside(m, false); on.add(m); }
+    // (and the slabs that have come forward out of the concrete walls)
+    { const slabs = SNAGS.filter((s) => s.high >= 0.8); if (slabs.length) { const m = snagBlocks('concrete', slabs, (x, z) => world.heightAt(x, z), { within: phone ? 130 : 240 }); haze.inAside(m, false); on.add(m); } }
     // (the fence's and the lamps' posts as Blender units, one shape each at every distance: 80 and 140 triangles)
     yield* on.flush();
     if (fences.length) for (const m of placeUnits(kit.fence, fences, { within: 260, name: 'fence post' })) { haze.inAside(m, false); on.add(m); }

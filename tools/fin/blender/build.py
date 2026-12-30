@@ -360,6 +360,62 @@ def rail_unit(k, L, D):
         k.box('wall', -0.04, 0.04, -0.076, 0.076, y0 + 0.05, y0 + 0.17, COL['steelDark'])
 
 
+def crash_unit(k, L, D, m=1):
+    """An old crash in the rail that nobody mended rightly (Martin, 30 Dec 2026: "a small opening that is sticking out, like an old crash site which is not mended
+    rightly"): two metres of it, its middle at u 0, the road at +v, cars coming from -u (m -1: the other way). The beams end there, their ends pushed in; what was
+    bolted on after them is another piece, never painted, that stands 10 cm further out on blocks of timber. That edge is what catches a car (src/cars/snag.js)."""
+    ys, ds = [0, 0.14, 0.34, 0.5, 0.66, 0.86, 1], [0, 0.035, 0.042, 0.016, 0.042, 0.035, 0]
+    GALV, GALV2, RUST, RUSTD, TIMBER, SPRAY = 0x878e93, 0x767b7e, 0x8a5238, 0x54382d, 0x8f7a60, 0xd87a3c
+    JAG = [0.012, -0.02, 0.018, 0.03, -0.012, 0.022, -0.016]          # (how an end is torn, fold by fold)
+    def beam(y0, at, cols, sg=1, h=0.22, inner=False, torn=None):
+        # at: [(u, how far out of its place, how much of its folds is left, how much lower)], a colour a length between them
+        for (u0, o0, f0, d0), (u1, o1, f1, d1), col in zip(at, at[1:], cols):
+            quads = []
+            for i in range(6):
+                P = lambda u, o, f, d, j: ((u + (JAG[j] if u == torn else 0)) * m, (0.075 + o + 0.02 * (1 - f) + ds[j] * f) * sg - (0.004 * sg if inner else 0), y0 - d + ys[j] * h)
+                quads.append([P(u0, o0, f0, d0, i), P(u1, o1, f1, d1, i), P(u1, o1, f1, d1, i + 1), P(u0, o0, f0, d0, i + 1)])
+            k.poly('metal', quads, col, (0, -sg if inner else sg, 0))
+    for n, y0 in enumerate((0.28, 0.52, 0.76)):
+        e, sag = (-0.10, -0.07, -0.13)[n], (0.0, 0.012, 0.02)[n]
+        beam(y0, [(-1.03, 0, 1, 0), (-0.5, 0, 1, 0), (-0.28, -0.006, 0.9, sag * 0.3), (-0.17, -0.03, 0.55, sag), (e, -0.062, 0.3, sag * 1.6)], [PAINT, PAINT, PAINT, RUST], torn=e)
+        s, lift = (0.0, 0.02, 0.008)[n], (0.006, -0.012, 0.014)[n]
+        out = [(s, 0.10, 0.7, -lift), (s + 0.035, 0.10, 0.8, -lift), (0.2, 0.094, 1, -lift), (0.46, 0.066, 1, -lift * 0.6), (0.74, 0.022, 1, -lift * 0.3), (1.03, 0, 1, 0)]
+        out[2:2] = [(0.1, 0.098, 1, -lift)]                              # (rust, a stroke of the marker's paint, then the bare steel, no length of it like the next)
+        beam(y0, out, [RUST, SPRAY if n != 1 else RUST, SPRAY if n == 2 else GALV2, GALV if n else GALV2, GALV2 if n == 1 else GALV, GALV], torn=s); beam(y0, out[:6], [RUSTD, 0x5c6063, 0x5c6063, 0x5c6063, 0x5c6063], inner=True, torn=s)
+        # (its edge, turned in as a sheet is that was cut with a torch)
+        f = lambda j: 0.075 + 0.10 + 0.006 + ds[j] * 0.7
+        k.poly('slats', [[((s + JAG[i]) * m, f(i), y0 + lift + ys[i] * 0.22), ((s + JAG[i + 1]) * m, f(i + 1), y0 + lift + ys[i + 1] * 0.22), ((s + 0.02) * m, 0.105, y0 + lift + ys[i + 1] * 0.22), ((s + 0.02) * m, 0.105, y0 + lift + ys[i] * 0.22)] for i in range(6)], RUSTD, (-m, 0, 0))
+        # the back's beams: torn open too, but for the middle one
+        back = [(-1.03, 0, 1, 0), (-0.32, 0, 1, 0), (-0.2, 0.02, 0.7, 0.01)], [(0.24, 0.03, 0.7, 0), (0.4, 0, 1, 0), (1, 0, 1, 0)]
+        if n == 1: beam(y0, [(-1.03, 0, 1, 0), (1.03, 0, 1, 0)], [PAINT], -1)
+        else: beam(y0, back[0], [PAINT, RUST], -1); beam(y0, back[1], [GALV, GALV], -1)
+        # timber between the new post and the piece that stands out, no two blocks alike
+        k.box('wall', 0.05 * m, (0.21 + 0.03 * n) * m, 0.035, 0.168, y0 + 0.055 + lift, y0 + 0.165 + lift, TIMBER)
+        # bolts: two where the old beam was held, three in the new one, one hole left empty
+        for u, o, c in ((-0.42, 0, 0x5b6067), (-0.36, 0, 0x5b6067), (0.12, 0.099, 0x4c5056), (0.3, 0.084, 0x7a5544), (0.66, 0.034, 0x5b6067)):
+            v, y = 0.075 + 0.016 + o + 0.012, y0 + 0.11 + (lift if u > 0 else 0)
+            k.box('slats', (u - 0.017) * m, (u + 0.017) * m, v - 0.02, v + 0.012, y - 0.017, y + 0.017, c)
+    # a flat iron that was to hold both together, bolted over them and bent
+    for y, a, b, tilt in ((0.505, -0.52, 0.56, 0.03), (0.75, -0.3, 0.36, -0.025)):
+        off = lambda u: 0.13 + (0 if u < -0.2 else 0.1 * min(1, (u + 0.2) / 0.24) if u < 0.1 else 0.1 - 0.075 * max(0, (u - 0.2)) / 0.36)
+        us = [a, -0.2, -0.06, 0.05, 0.2, b]; t = lambda u: y + tilt * u
+        for q0, q1 in zip(us, us[1:]):
+            k.poly('metal', [[(q0 * m, off(q0), t(q0) - 0.022), (q1 * m, off(q1), t(q1) - 0.022), (q1 * m, off(q1), t(q1) + 0.022), (q0 * m, off(q0), t(q0) + 0.022)]], RUST if y < 0.6 else 0x5f666b, (0, 1, 0))
+        for u in (a + 0.05, b - 0.05): k.box('slats', (u - 0.014) * m, (u + 0.014) * m, off(u) - 0.01, off(u) + 0.014, t(u) - 0.014, t(u) + 0.014, 0x4c5056)
+    # posts: the old one before it, the new one behind the edge, driven in askew, and one after it
+    for u in (-0.62, 0.7):
+        k.box('wall', (u - 0.05) * m, (u + 0.05) * m, -0.05, 0.05, -0.3, 1.0, COL['steel']); k.box('wall', (u - 0.055) * m, (u + 0.055) * m, -0.056, 0.056, 1.0, 1.012, COL['steelDark'])
+        for y0 in (0.28, 0.52, 0.76): k.box('wall', (u - 0.04) * m, (u + 0.04) * m, -0.076, 0.076, y0 + 0.05, y0 + 0.17, COL['steelDark'])
+    c0, c1, w = (0.13, -0.02), (0.165, 0.005), 0.05
+    foot = [(c0[0] + a * w, c0[1] + b * w, -0.3) for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))]; top = [(c1[0] + a * w, c1[1] + b * w, 1.1) for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+    M = lambda p: (p[0] * m, p[1], p[2])
+    for i, o in enumerate(((0, -1, 0), (m, 0, 0), (0, 1, 0), (-m, 0, 0))): j = (i + 1) % 4; k.poly('wall', [[M(foot[i]), M(foot[j]), M(top[j]), M(top[i])]], 0x7e8386, o)
+    k.poly('wall', [[M(p) for p in top]], 0x7d6555, (0, 0, 1))
+
+
+def crash_unit_l(k, L, D): crash_unit(k, L, D, -1)
+
+
 def wall_unit(k, L, D):
     """One 3 m panel of the stadium's wall as Martin's photos of the circuit show it (47225010, b18a660c in his
     references, looked at only): three upright concrete slabs side by side, painted in one colour, two round holes high
@@ -449,6 +505,12 @@ def lamp_unit(k, L, D):
     k.parts['metal'].append(('smooth', (verts, faces, outs), COL['alu']))
     k.box('metal', -0.14, 0.14, 1.75, 2.45, 10.86, 10.96, COL['alu'])
     k.box('slats', -0.11, 0.11, 1.8, 2.38, 10.845, 10.86, 0xf4efdc)
+
+
+# name, recipe, the metres of a unit, its shade's picture, what stands beside it as an occluder. `--furniture railcrash railcrashl` bakes those alone
+# (this list had been lost in a merge: the shade of `tyres` was baked with neighbours, so give it its own before it is baked again)
+FURNITURE = [('rail', rail_unit, 2.0, 256, ()), ('railcrash', crash_unit, 2.0, 256, ()), ('railcrashl', crash_unit_l, 2.0, 256, ()), ('wallblock', wall_unit, 3.0, 256, ()),
+             ('tyres', tyre_unit, 0.64, 256, ()), ('fencepost', fence_unit, 2.0, 128, ()), ('lamppost', lamp_unit, 1.0, 256, ())]
 
 
 def srgb(hexv):
@@ -611,8 +673,9 @@ def main():
         h = hashlib.sha1(open(bin_path, 'rb').read() + open(ao, 'rb').read()).hexdigest()[:12]
         man['buildings'][name] = {'len': round(L, 3), 'depth': D, 'tris': tris, 'bin': os.path.getsize(bin_path), 'ao': os.path.getsize(ao), 'aoSize': size, 'hash': h}
         print(name, man['buildings'][name], flush=True)
-    man['furniture'] = {}
-    for name, fn, unit, size, near in FURNITURE:
+    some = [n for n, *_ in FURNITURE if n in args]
+    if not some: man['furniture'] = {}
+    for name, fn, unit, size, near in [f for f in FURNITURE if not some or f[0] in some]:
         bpy.ops.wm.read_factory_settings(use_empty=True)
         k = Kit(); fn(k, unit, 1)
         obs = [make_object(name + '-' + kind, k.parts[kind]) for kind in ('wall', 'metal') if k.parts[kind]]

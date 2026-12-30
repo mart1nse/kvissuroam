@@ -79,6 +79,11 @@ export function createBikGives(world, { shadows = true, phone = false } = {}) {
         for (const last of [false, true]) if (i === (last ? bays.length - 1 : 0)) piece(`${kind}end`, (last !== b.back ? 1 : -1) * (b.half - 0.01), 1);
       });
       const all = [];
+      // (the posts driven in before it round a bend, which throw whoever rides it off: bikbays.js `poles`; they stay where they are when it gives)
+      if (run.poles?.length && M.rxpole) {
+        const list = run.poles.map((q, i) => { const r = rnd(no * 97 + i, 5), g = 0.88 + 0.18 * r; return [q.x, h(q.x, q.z), q.z, q.yaw, new THREE.Color(g, g, g), [0.96 + 0.1 * r, 0.93 + 0.12 * rnd(no * 97 + i, 6), 1], 0]; });
+        for (const far of [false, true]) for (const m of bakedCopies(M[far ? 'rxpolefar' : 'rxpole'], list, { shadows: shadows && far, within: far ? 260 * f : 45 * f, beyond: far ? 45 * f : 0, name: 'bikernieki poles' })) group.add(m);
+      }
       for (const [name, l] of lists) {
         if (!l.far) kept(M[name]);
         for (const m of bakedCopies(M[name], l.e, { shadows: shadows && l.far, within: l.far ? K.reach : K.near * f, beyond: l.far ? K.near * f : 0, name: `bikernieki ${name}` })) {

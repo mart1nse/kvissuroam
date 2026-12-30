@@ -3,6 +3,7 @@
 // the game's own, at their places, beside the firm walls of before (`hard`: the same boxes brought forward to the cloth).
 //  - every wall, square on at 25 and 90 km/h and at an angle: it gives, never further than its room, no car comes out behind it;
 //  - what stays: hardly anything of a bank's push, about half of a wall's; at rest soon; the garage puts it all back;
+//  - a car that only touches one in passing goes on, its ends too;
 //  - leaning on the wall round a bend on full throttle is no quicker than the road, as it was along firm ones.
 //   node tools/bik-gives-test.mjs [log]
 import { createServer } from 'vite';
@@ -19,7 +20,7 @@ const ok = (c, what) => { if (!c) { fails++; console.log('  FAIL', what); } };
 // flat ground with the plan's boxes, those in front of a car's own height; the giving walls or, `hard`, boxes at their faces
 function worldOf(hard) {
   const boxes = PLAN.solids.map(([x, z, yaw, hx, hz, tall]) => ({ x, z, yaw, hx, hz, base: 0, top: 1.2, tall }));
-  const W = { meta: { riverLevel: -10 }, wheelGround: true, waterLevelAt: () => -100, sdfAt: () => 100, sdfGrad: (x, z, o) => o, heightAt: () => 0, floorAt: () => 0, kerbAt: () => 0, surfaceAt: () => 1, addBump() {},
+  const W = { meta: { riverLevel: -10 }, wheelGround: true, waterLevelAt: () => -100, sdfAt: () => 100, sdfGrad: (x, z, o) => o, heightAt: () => 0, floorAt: () => 0, kerbAt: () => 0, surfaceAt: () => 1, addBump() {}, addSolids(l) { for (const b of l) boxes.push({ base: 0, top: 1.2, ...b }); },
     solidsNear(x, z, reach, out) { out.length = 0; for (const b of boxes) if (Math.abs(b.x - x) <= reach + b.hx + b.hz && Math.abs(b.z - z) <= reach + b.hx + b.hz) out.push(b); return out; } };
   bikGives(hard ? { addBump() {}, set bikGives(v) { W.runs = v; } } : W);
   if (!hard) W.runs = W.bikGives;
@@ -30,7 +31,7 @@ const soft = worldOf(false), hard = worldOf(true);
 const dent = (T) => { let m = 0; for (let i = 0; i < T.n; i++) m = Math.max(m, Math.hypot(T.dx[i], T.dz[i])); return m; };
 
 // a car into bay b of run r, `angle` off its line, its corner 0.3 m from it; gas: on the throttle all the way
-function hit(world, r, b, id, kmh, angle, gas, secs) {
+function hit(world, r, b, id, kmh, angle, gas, secs, along = false) {
   const bx = Math.sin(b.yaw), bz = Math.cos(b.yaw), run = world.runs[r], bays = run.bays;
   // (along the wall the way its longer part lies)
   const way = b === bays[0] || bays.indexOf(b) < bays.length / 2 ? (b.back ? -1 : 1) : (b.back ? 1 : -1), tx = bz * way, tz = -bx * way, a = angle * Math.PI / 180, dx = bx * Math.sin(a) + tx * Math.cos(a), dz = bz * Math.sin(a) + tz * Math.cos(a);
@@ -42,6 +43,8 @@ function hit(world, r, b, id, kmh, angle, gas, secs) {
     if (run.W.n && world === soft) most = Math.max(most, dent(run.W));
     const w = Math.hypot(car.vx, car.vy); jolt = Math.max(jolt, (v - w) / DT / 9.81); v = w;
     for (const q of bays) { const u = (car.x - q.x) * Math.cos(q.yaw) - (car.z - q.z) * Math.sin(q.yaw); if (Math.abs(u) < q.half - 0.5) deep = Math.max(deep, (car.x - q.x) * Math.sin(q.yaw) + (car.z - q.z) * Math.cos(q.yaw)); }
+    // (`along`: until it is past the wall's end, whatever it meets out there)
+    if (along && !bays.some((q) => Math.abs((car.x - q.x) * Math.cos(q.yaw) - (car.z - q.z) * Math.sin(q.yaw)) < q.half + 0.5)) break;
     if (!Number.isFinite(car.x + car.yaw + v)) { ok(false, 'not a number'); break; }
   }
   const end = v * 3.6; let rest = 0;
@@ -77,6 +80,11 @@ soft.runs.forEach((run, r) => {
     ok(one.rest < 7, `${at}: does not come to rest`);
     ok(slow.jolt < was.jolt * 0.7, `${at}: ${slow.jolt.toFixed(1)} g, the firm one ${was.jolt.toFixed(1)}`);
     S.n++; S.most = Math.max(S.most, one.most); S.left = Math.max(S.left, one.left); S.slow = Math.max(S.slow, slow.most); S.jolt = Math.max(S.jolt, slow.jolt); S.was = Math.max(S.was, was.jolt);
+  }
+  // touched in passing it slows a car and lets it go on (30 Dec 2026, Martin: "some very sticky prts"): never under some half of its speed 1.2 s later, unless a firm wall there stops it as well
+  if (run.bays.length > 2) for (const b of [run.bays[0], run.bays[run.bays.length >> 1]]) for (const [kmh, angle] of [[80, 10], [80, 20], [60, 30]]) {
+    const v = hit(soft, r, b, 'm3', kmh, angle, true, 1.2, true).end;
+    if (v < kmh * 0.45) { const w = hit(hard, r, b, 'm3', kmh, angle, true, 1.2, true).end; ok(w < kmh * 0.45, `${run.kind} (${b.x.toFixed(0)}, ${b.z.toFixed(0)}): ${kmh} km/h at ${angle} degrees and it is held, ${v.toFixed(0)} left (a firm one ${w.toFixed(0)})`); }
   }
   // round the outside of a bend on full throttle, held by the wall alone, both ways: no quicker than the road takes it (1.1 g)
   const B = run.bays, way = B.length > 1 && B[1].back ? [...B].reverse() : B, turn = way.reduce((t, b, i) => t + (i ? Math.atan2(Math.sin(b.yaw - way[i - 1].yaw), Math.cos(b.yaw - way[i - 1].yaw)) : 0), 0), R = (B.length * 5) / Math.abs(turn);

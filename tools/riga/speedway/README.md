@@ -27,7 +27,7 @@ After a new bake of the two squares, or the circuit's `again.sh`: 2 and 3 once m
 - `src/world/riga/speedway.js`: before the squares load its solids, and gravel to the wheels exactly from the white line to the fence; then in the work queue what is drawn. The shale is one mesh of its
   own (its picture runs with the track); cones and the starting tapes give way.
 - `src/race/speedwayrules.js` course and rules, `speedlap.js` what `main.js` asks of the lap (clock, H, map, start lane). `speedline.json` is its outline on the cards.
-- Limits: all four wheels over the white line and 0.2 m +2 s, past 1.2 m +5 s, once in each part of the lap; 50 m the wrong way ends it. On the outside stands the fence.
+- Limits: two wheels over the white line and 0.2 m +2 s (`edge` in `speedwayrules.js`; Martin, 30 Dec 2026), all four past 1.2 m +5 s, once in each part of the lap; 50 m the wrong way ends it. On the outside stands the fence.
 
 ## The worn line and what is thrown out of it (29 Dec 2026)
 

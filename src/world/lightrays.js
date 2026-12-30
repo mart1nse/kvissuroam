@@ -11,7 +11,7 @@
 import * as THREE from 'three';
 import { keepAlpha } from '../fogblack.js';
 
-// how strongly the lamps shine, the look's `lamps` (STREET LAMPS; 1 as they were; Riga's WHITE NIGHT has them stronger than its pale sky:
+// how strongly the lamps shine, the look's `lamps` (STREET LAMPS; 1 as they were; Riga's galaxy skies have them stronger:
 // Martin, 25 Dec 2026): the glows and rays here by a uniform, a lit head's and its light on the ground's by their own materials' colour (`lampMat`)
 export const LAMPS = { value: 1 };
 const lampMats = [];

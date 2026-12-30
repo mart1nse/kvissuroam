@@ -8,7 +8,6 @@ perhaps try one to be "teal and orange")".
     tower    a cumulus as high as weather goes, heads on heads, rain falling from its flat foot
     massif   a mountain range of heaped cloud, summits and valleys
     wisp     threads of high cloud curled into one another as smoke is
-    river    the Milky Way: light in three colours, and the dust before it (no cloud: its own lines in greatclouds.js colour it)
     bolt     lightning, forked
 
 Out: public/data/sky/vision.bin and vision-s.bin for phones.
@@ -16,17 +15,17 @@ Out: public/data/sky/vision.bin and vision-s.bin for phones.
 import math
 import numpy as np
 from numba import njit, prange
-from scipy.ndimage import gaussian_filter, map_coordinates
+from scipy.ndimage import gaussian_filter
 import dreams
 from dreams import lay, many
 from volume import billow, fbm
 from wonders import border, flat, frame, grown, noise2, sm
 
-dreams.FILE = 'vision'
+dreams.S, dreams.FILE = 2048, 'vision'
 dreams.CELLS = {
     'tower0': dict(at=(0, 0, 640, 1024), up=8), 'tower1': dict(at=(640, 0, 640, 1024), up=8),
     'massif0': dict(at=(0, 1024, 1024, 768), up=8), 'massif1': dict(at=(1024, 1024, 1024, 768), up=8),
-    'wisp0': dict(at=(1280, 0, 768, 480)), 'river0': dict(at=(1280, 480, 768, 352)),
+    'wisp0': dict(at=(1280, 0, 768, 480)),
     'bolt0': dict(at=(1280, 832, 384, 192)), 'bolt1': dict(at=(1664, 832, 384, 192)),
 }
 
@@ -121,31 +120,6 @@ def wisp(name, W, H, rng, seed, k):
     return flat(A, 0.9 + 0.3 * f), A
 
 
-# ---- the Milky Way, laid level: right: rose, left: blue, above: gold; what covers and gives no light is dust
-def river(name, W, H, rng, seed, k):
-    yy, xx = np.mgrid[0:H, 0:W].astype(np.float32); u, v = xx / W, yy / H
-    plain = lambda a, b, s, o=7: noise2(H, W, a * k, b * k, seed + s, o)
-    wx, wy = plain(0.010, 0.016, 21, 5) - 0.5, plain(0.010, 0.016, 22, 5) - 0.5
-    def n(a, b, s, o=7, much=0.16): return map_coordinates(plain(a, b, s, o), (np.clip(yy + much * H * wy, 0, H - 1), np.clip(xx + much * H * wx * 2.2, 0, W - 1)), order=1)
-    q = (v - 0.5 - 0.10 * (plain(0.004, 0.004, 1, 3) - 0.5)) / 0.27
-    bulge = np.exp(-((u - 0.40) / 0.17) ** 2); wide = 0.75 + 0.45 * bulge
-    band = np.exp(-(q / wide) ** 2); core = np.exp(-(q / (0.46 * wide)) ** 2)
-    c1, c2, c3 = n(0.007, 0.015, 2), n(0.020, 0.036, 3), n(0.060, 0.085, 4, 5)
-    light = band * np.clip(0.30 + 2.1 * (c1 - 0.36) + 0.9 * (c2 - 0.42), 0.05, 1.5) * (0.80 + 0.9 * (c3 - 0.42))
-    # (the dust: how much of it lies on each way, its light falls off with that. A rift along the middle, forked, and threads that lead out of it)
-    rid = lambda a, b, s: (1 - np.abs(2 * n(a, b, s, 7, 0.24) - 1)) ** 3
-    big, mid, fine = n(0.006, 0.020, 6, 7, 0.24), rid(0.012, 0.030, 7), rid(0.030, 0.060, 8)
-    rift = np.exp(-((q + 0.22 * np.sin(5 * u + 1) + 0.9 * wy) / 0.30) ** 2)
-    tau = rift * np.clip(6.0 * (big - 0.40), 0, 3.0) + 1.5 * mid * np.exp(-(q / 0.62) ** 2) + 0.8 * fine * np.exp(-(q / 0.72) ** 2)
-    dim = np.exp(-1.15 * tau); dust = 1 - dim
-    rose = light * (0.50 + 0.80 * core); blue = light * (1.0 - 0.55 * core) + 0.22 * np.exp(-(q / 1.1) ** 2) * c1; gold = light * core * (0.45 + 1.2 * bulge)
-    A = (np.clip(np.clip(1.25 * rose + 0.8 * blue, 0, 1) * dim + 0.72 * dust * band ** 0.5, 0, 1) * np.clip(np.minimum(u, 1 - u) / 0.12, 0, 1) ** 1.5 * np.clip(np.minimum(v, 1 - v) / 0.10, 0, 1)).astype(np.float32)
-    im = np.zeros((H, W, 6), np.float32)
-    warm = np.exp(-0.75 * tau); cold = np.exp(-1.5 * tau)          # (dust lets the red through first)
-    for i, c in ((0, rose * warm), (1, blue * cold), (2, gold * warm)): im[..., i] = np.clip(c, 0, 1.15) * A
-    return im, A
-
-
 def bolt(name, W, H, rng, seed, k):
     A = np.zeros((H, W), np.float64)
     def arc(p, q, w, deep):
@@ -166,7 +140,7 @@ def bolt(name, W, H, rng, seed, k):
     return flat(A, np.ones_like(A)), A
 
 
-dreams.THIN = {'wisp': wisp, 'river': river, 'bolt': bolt}
+dreams.THIN = {'wisp': wisp, 'bolt': bolt}
 dreams.SHAPES = {'tower': tower, 'massif': massif}
 dreams.AFTER = {'tower': rain}
 dreams.LOOSE, dreams.CARVE = set(), {'tower': 1.0, 'massif': 1.0}

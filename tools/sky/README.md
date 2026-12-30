@@ -57,36 +57,38 @@ place in `LIST` is kilometres: a storm stands 36 km off and does not move as one
 Colours: `src/sky/styles.js` has all of them, one set a style (`&sky=pearl`, `copper`, `ember`, `neon`, `red+sun`, `aurora`; the SKY pill while driving; the pill and `&sky=` only with `&tune=1` beside them, or on the dev server; `&skyold=`
 how much of the old sky's colours the evening has). A city's pages open with its `SKY_FIRST` (`src/cities/<city>.js`: Hämeenlinna and Helsinki AURORA, Riga AFTER RAIN), else EVENING. `skylab.html?sky=2` shows one, `__sky('sky', 3)` in its console the next.
 A style may bring values of the look with it (`look: { sunh: 20, ... }`, the names of the sliders of `?tune=1`; `src/sky/themes.js` puts them on and gives the page's own back) and
-belong to one city (`own: 'riga'`; Riga's five themes, picked by its `SKY_THEMES`): then it is a theme, and other cities' SKY pills go past it.
+belong to one city (`own: 'riga'`; Riga's, picked by its `SKY_THEMES`): then it is a theme, and other cities' SKY pills go past it.
 
-## The dream clouds (Riga, 29 Dec 2026)
+## The dream clouds (Riga, 29 and 30 Dec 2026)
 
-Martin: "for riga, draw some alternative stunningly beautiful, ethereal and a bit out of this world cloud formations and sky color theme". Five
-formations no weather makes, each with colours of its own: SKY GATE (a ring of cloud turning round the sun), SERAPH (two wings of ice), OPAL VEILS (folded
-silk, mother of pearl), NEBULA (columns), CLOUDFALLS (islands whose mist falls to the horizon). `dreams.py` grows them as `wonders.py` does the great ones,
-into `dream.bin` (0.7 MB) and `dream-s.bin` (0.3); `src/sky/dreamclouds.js` says where they stand, and `greatclouds.js` draws them by its own program text. The
-styles are the last five of `src/sky/styles.js`; `dream` there is how much of each formation a sky has. A page whose sky has none asks for no file
-and makes no piece.
+Martin: "for riga, draw some alternative stunningly beautiful, ethereal and a bit out of this world cloud formations and sky color theme", then "try a few more" with eleven
+pictures (for looking at only), and of the twelve: "leave only after rain, teal orange, stardrift, storm heart and nebula. delete other riga presets". Formations no weather
+makes, or real ones at their greatest, three sets, each a file and a piece of its own that only a page under a sky which has some asks for (`dream`, `vision`, `galaxy` in
+`src/sky/styles.js`: how much of each). `src/sky/dreamclouds.js` says where they stand, `greatclouds.js` draws them all, what one set alone needs behind a `#ifdef`.
 
-    /tmp/bv/bin/python tools/sky/dreams.py --only isle --sheet /tmp/d.png     # a minute or two a formation, packed by itself once all were grown
-    node tools/sky/riga-shots.mjs <dir> cloudfalls views=skyline,east         # over the Old Town's roofs, in the game (dev server)
+- `dreams.py` -> `dream.bin` (0.3 MB): NEBULA's pillars.
+- `visions.py` -> `vision.bin` (0.9 MB; a phone 0.4): TEAL AND ORANGE's towers, STARDRIFT's wisps over a low range, STORM HEART's towers lit from inside and its bolts.
+- `galaxies.py` -> `galaxy.bin`: MILKY WAY and STAR SILK, below.
+
+      /tmp/bv/bin/python tools/sky/dreams.py --pack                                        # packs what was grown (/tmp/sky/parts); --only <cloud> grows one, a minute or four
+      /tmp/bv/bin/python tools/sky/visions.py --draft --only massif --sheet /tmp/d.png     # 20 s
+      node tools/sky/riga-shots.mjs <dir> milky+way views=skyline,quay                     # over the Old Town's roofs, in the game (dev server)
 
 - A place is by how high its middle is to stand over the roofs: a driver sees the lowest 20 degrees, and what stands higher only from an open square.
-  A foot under the ground (a height below nothing) is right for columns and falls: the horizon cuts them, not the picture's own edge.
-- The torn edge (`HOW`, the first figure) is 0 for all of them: on a body as wide as these its tile showed as a quilt.
-- Threads hold hardly any light when it is walked through them: a fall gets what its cloud's body gives back (`make`).
-- Away from the sun a sky needs its own formation, or half the streets have none.
+- A foot under the ground is right for columns: the horizon cuts them, not the picture's own edge.
+- Away from the sun a sky needs its own formations, or half the streets have none.
 
-### The second set (Riga, the same evening)
+### The galaxy (30 Dec 2026)
 
-Martin, with eleven pictures of real and painted skies (for looking at only): "try a few more: ethereal (but somewhat real) cloud types, sky themes and colors (perhaps some can
-be a touch darker too and also perhaps try one to be teal and orange)". Seven styles: TEAL AND ORANGE (storm towers), ROSE CANYON (mountains of cloud), SORBET (the same in candy
-colours, with wisps), STARDRIFT (a moon, wisps before stars), STORM HEART (towers lit from inside, a bolt now and then), AMETHYST (golden star dust), MILKY WAY (no sun, no moon).
-`visions.py` grows their clouds with `dreams.py`'s own code into `vision.bin` (1.0 MB; `vision-s.bin` 0.4); `VISION` in `src/sky/dreamclouds.js` says where they stand and
-`vision` in a style how much of each it has (tower, massif, wisp, river, bolt, heart, dust). Their extra light is lines behind `#ifdef VISION` in `greatclouds.js`: no other
-set's program has them, and a page whose sky has none asks for no file.
+Martin, with two pictures: "galaxy looks nuts. lets build on it further. lets add the vaporwave sun to the sky ... white-ish with shades that suit the theme. change up the
+clouds. have some movement within the cloud formations, let them do cloudy stuff. use blender even perhaps". MILKY WAY is his first picture, STAR SILK a look of its own out of both.
 
-    /tmp/bv/bin/python tools/sky/visions.py --draft --only massif --sheet /tmp/d.png     # 20 s; without --draft 4 minutes a cloud; --pack packs what was grown
+- The wall and the bank are lit in Blender (`blendclouds.py`: the grown volume in Cycles, a sun of its own colour from each of six sides, light going on inside the cloud 12 times):
+  a sun behind gives a thin edge of silver, which our own walk of the light drew broad and even. 4 to 8 minutes a cloud, `--draft` one.
+- Nothing is thinned at a picture's edges before the light is worked out, or the thinned edge glows: its cover fades after it.
+- They move in themselves: each pixel's picture is carried along a flow for half a minute and goes over into the same begun anew, each spot in its own time (`GALAXY_GLSL`).
+  Silk's flow is in its picture (the way its threads run, where the others keep the light from behind). Six reads for three, no piece or program more.
+- The white sun is the evening's own with slits (`fxA`'s second figure: over 1 it is that much larger).
 
 - A cloud lit through its whole body looks flat: `carved` draws its heads out from how far off each stands. A summit keeps clear of its cell's top edge, or it is cut straight.
 - The lightning swells over seconds and a bolt fades in and out: never a hard flash.

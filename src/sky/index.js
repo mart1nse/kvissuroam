@@ -3,7 +3,7 @@
 import { createRealSky, LAYERS } from './realsky.js';
 import { createRealClouds } from './realclouds.js';
 import { createGreatClouds, KINDS } from './greatclouds.js';
-import { DREAM, VISION } from './dreamclouds.js';
+import { DREAM, VISION, GALAXY } from './dreamclouds.js';
 import { scud } from './scud.js';
 import { skyPics, skyPicsKind } from './skypics.js';
 import { createStyles, STYLES } from './styles.js';
@@ -42,7 +42,7 @@ export function createNewSky(renderer, scene, { phone = false, send, look = {} }
   }, 'the great clouds'));
   // (the dream clouds of Riga's skies out of this world, their mesh and three pictures: only once a style that has some is on. A page that never
   // sees one holds and fetches nothing of them)
-  const sets = [['dream', DREAM, null], ['vision', VISION, null]];      // (a set's name in a style and its file's, what stands in it, the mesh once there is one)
+  const sets = [['dream', DREAM, null], ['vision', VISION, null], ['galaxy', GALAXY, null]];      // (a set's name in a style and its file's, what stands in it, the mesh once there is one)
   const dreamSoon = () => {
     if (SKY_KEPT) return;
     for (const set of sets) {

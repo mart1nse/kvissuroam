@@ -40,8 +40,8 @@ const LIST = [
 const GREAT = { KINDS, HOW, LIST };
 
 // What the second set of Riga's skies has over the clouds' own light (dreamclouds.js VISION; no other set's program holds a line of it): a storm lit
-// from inside by lightning nobody sees, which swells and goes over some seconds (never a hard flash, never twice in quick succession); the dust of stars,
-// each at least a pixel wide, so none blinks as the car goes; a bolt, there for a second in every ten or so
+// from inside by lightning nobody sees, which swells and goes over some seconds (never a hard flash, never twice in quick succession); a bolt, there for a second
+// in every ten or so
 const VISION_GLSL = /* glsl */ `#ifdef VISION
 varying float vKind;
 float vHash(vec2 p) { vec3 q = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973)); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
@@ -53,17 +53,32 @@ vec3 heartLight(vec2 p, float t, float own, float front, float over, float back,
   g += vec3(1.7, 0.36, 0.02) * exp(-dot(p - vec2(0.19, -0.16), p - vec2(0.19, -0.16)) * 30.0) * (0.55 + 2.0 * swell(t, 0.97, o + 4.4));
   return g * (0.06 + 1.7 * front * front + 0.8 * over) * smoothstep(0.1, 0.8, a);
 }
+float boltNow(float t, float own) { float T = 9.0 + 9.0 * own, s = mod(t + own * 57.0, T); return smoothstep(0.0, 0.10, s) * exp(-3.2 * max(s - 0.15, 0.0)); }
+#endif`;
+
+// And the third set's, the galaxy skies (GALAXY; tools/sky/galaxies.py). Their clouds move in themselves (Martin, 30 Dec 2026: "have some movement within
+// the cloud formations, let them do cloudy stuff"): what a pixel shows is carried along for some forty seconds, a heap's billows up and round one another, silk
+// along its own threads (its picture says which way they run), and goes over into the same begun anew, each spot at a time of its own, so nowhere does
+// it start again before one's eyes. Six reads for three. The heaps' "above" is the light from under them (the glow along the horizon), Blender's.
+// And the dust of stars before the Milky Way, each at least a pixel wide, so none blinks as the car goes
+const GALAXY_GLSL = /* glsl */ `#ifdef GALAXY
+varying float vKind;
+varying vec4 vCell;
+float vHash(vec2 p) { vec3 q = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973)); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 vec3 dustStars(vec2 p, float thick) {
   vec3 c = vec3(0.0);
   for (int i = 0; i < 2; i++) {
     vec2 q = p * (i == 0 ? 95.0 : 210.0), n = floor(q); float w = max(length(vec2(dFdx(p.x), dFdy(p.x))) * (i == 0 ? 95.0 : 210.0), 1e-4), h = vHash(n + float(i) * 37.0);
     if (h > 0.55 * thick) continue;
     float g = vHash(n.yx + 11.0), r = max(0.10, 0.85 * w), d = length(fract(q) - 0.5 - 0.5 * (vec2(g, vHash(n + 5.0)) - 0.5));
-    c += mix(vec3(1.0, 0.86, 0.70), vec3(0.80, 0.88, 1.0), step(0.6, fract(g * 7.0))) * smoothstep(r, 0.2 * r, d) * (0.25 + 0.95 * g * g * g) * min(1.0, 0.012 / (r * r)) * smoothstep(0.6, 0.35, w);
+    c += mix(vec3(1.0, 0.86, 0.70), vec3(0.80, 0.88, 1.0), step(0.6, fract(g * 7.0))) * smoothstep(r, 0.2 * r, d) * (0.25 + 0.95 * g * g * g) * (0.8 + 0.2 * sin(uTime * (0.7 + 1.9 * g) + h * 900.0)) * min(1.0, 0.012 / (r * r)) * smoothstep(0.6, 0.35, w);
   }
   return c;
 }
-float boltNow(float t, float own) { float T = 9.0 + 9.0 * own, s = mod(t + own * 57.0, T); return smoothstep(0.0, 0.10, s) * exp(-3.2 * max(s - 0.15, 0.0)); }
+vec2 heapWay(vec2 p, float t) {
+  return vec2(0.0, -0.50) + 0.85 * vec2(cos(13.0 * p.y + 0.05 * t + 2.6 * sin(9.0 * p.x + 1.3)), sin(14.0 * p.x - 0.04 * t + 2.4 * sin(8.0 * p.y + 0.7)));
+}
+vec2 inCell(vec2 u) { return clamp(u, vCell.xy, vCell.zw); }
 #endif`;
 
 const VERT = /* glsl */ `
@@ -79,8 +94,11 @@ varying vec2 vUv, vIn;
 varying vec4 vShow;         // how much of it shows, its number, how frayed, mother of pearl
 varying vec3 vFine;         // how fine it is frayed, its light, whether nothing but the night lights it (the jellyfish)
 varying vec3 vW, vDir, vSide;
-#ifdef VISION
+#if defined(VISION) || defined(GALAXY)
 varying float vKind;
+#endif
+#ifdef GALAXY
+varying vec4 vCell;         // its cell's left, top, right and bottom, what is carried along stays inside
 #endif
 void main() {
   int kind = int(aPlace.w); float own = fract(aPlace.w);
@@ -92,7 +110,10 @@ void main() {
   vec2 at = position.xy * aSize.xy;
 #ifdef VISION
   vKind = aPlace.w; vFine.z = 0.0;
-  if (kind == 3) at = mat2(0.848, 0.530, -0.530, 0.848) * at;      // (the Milky Way stands up from the horizon)
+#endif
+#ifdef GALAXY
+  vKind = aPlace.w; vFine.z = 0.0; vCell = vec4(aCell.xy + 0.002, aCell.x + abs(aCell.z) - 0.002, aCell.y + aCell.w - 0.002);
+  if (kind == 4) { float w = sign(aCell.z); at = mat2(0.643, 0.766 * w, -0.766 * w, 0.643) * at; }      // (the Milky Way stands up from the horizon)
 #endif
   if (show <= 0.004) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
   float y = uGround + aPlace.z - cameraPosition.y - far2 / 1.2742e7;       // (the earth is round: 12742 km across)
@@ -120,8 +141,23 @@ varying vec3 vW, vDir, vSide;
 ${SKY_TONE}
 ${CLOUD_ART}
 ${VISION_GLSL}
+${GALAXY_GLSL}
 void main() {
-  vec2 a = texture2D(tA, vUv).rg;
+#ifdef GALAXY
+  int kind = int(vKind); vec2 u0 = vUv, u1 = vUv; float over1 = 0.0, high = (vCell.w - vUv.y) / (vCell.w - vCell.y);
+  if (kind != 4) {
+    vec2 way; float T, far;
+    if (kind < 2) { way = heapWay(vIn, uTime + vShow.y * 90.0) * smoothstep(0.02, 0.35, high); T = 38.0; far = 0.036; }
+    else { vec2 f = texture2D(tC, vUv).rg; f *= f; way = vec2(2.0 * f.x - 1.0, 1.0 - 6.0 * f.y); T = 34.0; far = 0.075; }
+    float at = uTime / T + vShow.y * 7.0 + 0.22 * sin(11.0 * vIn.x + 3.0 * sin(6.0 * vIn.y)) + 0.20 * sin(13.0 * vIn.y + 1.7), p = fract(at), q = fract(at + 0.5);
+    way *= far * (vCell.w - vCell.y); over1 = smoothstep(0.28, 0.72, abs(2.0 * p - 1.0));
+    u0 = inCell(vUv - way * (p - 0.5)); u1 = inCell(vUv - way * (q - 0.5));
+  }
+#define SEEN_AT(t) mix(texture2D(t, u0).rg, texture2D(t, u1).rg, over1)
+#else
+#define SEEN_AT(t) texture2D(t, vUv).rg
+#endif
+  vec2 a = SEEN_AT(tA);
   float thick = a.x, torn = 0.5;
   if (vShow.z > 0.0) {
     vec2 p = abs(fract(vIn * vFine.x * vec2(1.3, 1.6) + vShow.y * 5.0) * 2.0 - 1.0) * 0.94 + 0.03, q = abs(fract(vIn * vFine.x * vec2(5.3, 6.8) + vShow.y * 11.0) * 2.0 - 1.0) * 0.94 + 0.03;
@@ -134,7 +170,7 @@ void main() {
 #endif
   float gone = 0.45 * (1.0 - vShow.x), cover = clamp((a.x - gone) / (1.0 - gone), 0.0, 1.0) * vShow.x;
   if (cover < 0.004) discard;
-  vec2 b = texture2D(tB, vUv).rg, e = texture2D(tC, vUv).rg;
+  vec2 b = SEEN_AT(tB), e = SEEN_AT(tC);
   a *= a; b *= b; e *= e;
   float way = length(vDir); vec3 dir = vDir / way;
   float mu = max(dot(dir, uSun), 0.0), over = a.y * 1.2, right = b.x * 1.2, left = b.y * 1.2, front = e.x, back = e.y * (1.1 + 1.9 * torn);
@@ -149,23 +185,47 @@ void main() {
   int kind = int(vKind);
   if (kind == 5) c += heartLight(vIn, uTime, vShow.y, front, over, back, a.x);
 #endif
+#ifdef GALAXY
+  // (galaxy light: a sun behind them that gives a rim of silver, an ember along the horizon under them, starlight for the rest; tw: how near the sun they stand)
+  float tw = 0.5 + 0.5 * dot(normalize(dir.xz), normalize(uSun.xz));
+  if (kind < 2) {
+    float wander = 0.85 + 0.30 * sin(0.21 * uTime + 7.0 * vIn.x + vShow.y * 30.0) * sin(0.13 * uTime - 9.0 * vIn.y);
+    c = T_cSun * 7.5 * e.y * (0.30 + 0.70 * tw) * wander + T_cSide * mix(left, right, vSide.x) * (0.45 + 0.55 * tw) + T_acSun * over * (0.08 + 1.3 * smoothstep(0.75, 0.10, high)) * (0.35 + 0.65 * tw) + T_cBase * front;
+  } else {
+    // (silk: right how folded it is there, left how much lies round it; mother of pearl by that, more where it is thick)
+    vec3 bow = 0.5 + 0.5 * cos(6.2832 * (1.10 * left + 0.9 * vIn.y + 0.5 * vIn.x + vShow.y + vec3(0.02, 0.36, 0.64)));
+    c = (T_ciA + T_ciS * right * (0.75 + 0.5 * tw) + T_fxB.y * 0.34 * bow * smoothstep(0.12, 0.65, left)) * (0.55 + 0.45 * tw);
+  }
+#endif
   // (a thread or an edge is light all through: little stands before it, and its neighbours shine into it)
   c = pow(1.0 - exp(-1.15 * vFine.y * (1.0 + 0.7 * (1.0 - thick)) * c), vec3(0.4545));
   // (mother of pearl: which colour a thin cloud of even crystals throws on goes by how thick it is there)
   if (vShow.w > 0.0) {
     vec3 bow = 0.5 + 0.5 * cos(6.2832 * (1.25 * thick + 0.6 * vIn.y + vec3(0.02, 0.36, 0.64)));
     c = mix(c, max(c.r, max(c.g, c.b)) * (0.64 + 0.42 * bow), 0.80 * vShow.w);
-  } else c = cloudArt(c, a.x, mu);
+  }
+#ifdef GALAXY
+  c = mix(c, cloudArt(c, a.x, mu), kind < 2 ? 0.45 : 1.0);
+#else
+  else c = cloudArt(c, a.x, mu);
+#endif
   // (the air between, thinner the higher the cloud stands over it: a storm's foot is lost in the haze where its anvil is clear)
   float k = max(vDir.y, 60.0) / 2600.0, air = 1.0 - exp(-way * (1.0 - exp(-k)) / k / 45000.0);
+#ifdef GALAXY
+  c = mix(c, skyTone(dir, uSun, uAmber), max(0.04, air));      // (silver stays silver: a night's air is clear)
+#else
   c = mix(c, skyTone(dir, uSun, uAmber), max(0.12 + 0.16 * vW.z / (0.2 + vW.z), air));
+#endif
 #ifdef VISION
-  float up = smoothstep(0.03, 0.22, dir.y);
-  if (kind == 3) {        // (the Milky Way's three lights are colours, not ways of the sun; its dust gives none)
-    c = 1.0 - exp(-2.6 * (T_cSide * b.x + T_cOver * b.y + T_cSun * 0.30 * a.y)); c = pow(c, vec3(0.70)) * up;
-    c += dustStars(vIn, 0.35 + 1.6 * (b.x + a.y)) * up; cover *= up;
-  } else if (kind == 6) c += dustStars(vIn * 0.8 + vShow.y, 2.6 * smoothstep(0.30, 0.62, torn) * (0.4 + thick)) * up * vec3(1.25, 0.95, 0.55);
-  else if (kind == 4) { c = vec3(1.0, 0.93, 0.98); cover *= boltNow(uTime, vShow.y); }
+  if (kind == 4) { c = vec3(1.0, 0.93, 0.98); cover *= boltNow(uTime, vShow.y); }
+#endif
+#ifdef GALAXY
+  if (kind == 4) {        // (the Milky Way's three lights are colours, not ways of the sun; its dust gives none)
+    float up = smoothstep(0.02, 0.16, dir.y);
+    c = vec3(1.36, 0.76, 0.384) * a.y * 1.2 + vec3(0.162, 0.216, 0.45) * left + vec3(0.54, 0.279, 0.279) * right + vec3(0.60, 0.10, 0.44) * a.y * b.x * 3.0 + vec3(0.022, 0.016, 0.050);
+    c = max(mix(vec3(dot(c, vec3(0.3, 0.6, 0.1))), c, 1.45), 0.0); c = pow(1.0 - exp(-1.75 * c), vec3(0.4545)) * up; c += dustStars(vIn, 0.35 + 1.6 * (b.x + a.y)) * up;
+    gl_FragColor = vec4(c * cover, 0.72 * cover * up); return;
+  }
 #endif
   gl_FragColor = vec4(c * cover, cover);
 }`;

@@ -182,8 +182,13 @@ line and again before the PR. The sections under it say why and how; this is wha
     dents or is written again keeps to `on.real`, the plain group (thrown cones, tyres, a swan, a dented cloth).
     Only for what stands as long as the page does and is never written again. A phone packs such a place's own opaque pictures too, on the page: `yield* packedPhoto(map)` in `src/world/packfront.js`.
   - `node tools/phone-flight-memory.cjs` (dev server, a minute and a half; a part of the perf check) flies that jump and counts the workers too.
-  - Another page of the game takes this one's place there: `goPage(url)` (`src/iphone.js`), never `location.href = ...` (28 Dec 2026, what was left of the iPhone 13's crashes). That engine keeps a page
-    that is left, whole, for the way back to it, with the game's connection open too: from Tartu's garage onto the road at Audru 1,630 MB before, 1,150 since. `dth` says `n2` and on for a page after others.
+  - Another page of the game takes this one's place there, in a process of its own: `goPage(url)`, `loadAgain()` (`src/iphone.js`), never `location.href = ...` nor `location.reload()` (30 Dec 2026, Martin: "iphone 13,
+    speedway, with chrome crashed unfortunately"; the place alone since 28 Dec). In that engine what a page held stays in the tab's process as garbage while the next city is unpacked on top, and iOS ends such a page at some
+    2,000 MB: Riga's speedway, Tallinn, loaded again, Helsinki, the speedway in one tab held 1,066, 1,542, 1,513, 1,654 and 1,580 MB at most, now 1,002 to 1,282. What starts a new process is an answer whose
+    `Cross-Origin-Opener-Policy` differs from the last page's, so the game stands at two addresses, `/` and `/play` (the same file; `public/_headers`, `tools/vite-second.mjs`; `turned.html` and `/turned2` likewise), and each change
+    of page goes to the other one, a page loaded again too (the first script of `index.html`). The next page's first scripts run before the old one's `pagehide`: a mark that says "a page of the game is open here" is taken away
+    by `onLeave(f)` as well. `node --import ./tools/draw-nothing.mjs tools/second-page-test.mjs only=city|again|old|turned|other` (dev server, a minute a part). `dth` says `n2` and on for a page after others, `c` behind it for one
+    in a process of its own.
   - A level picked by hand gives way to AUTO there after a page that surely died on it (`gaveWay` in `src/quality.js`): the guard's cap holds AUTO alone, and one iPhone 13 died on HIGH five times in a morning.
   - The built scripts are plain ASCII (`tools/vite-ascii.mjs`, a step of the build; the same day): with one letter past that in a script (a č, a dash, a ▶) that engine holds its whole text a second time beside the file.
     Some 7 MB of such a page in Tartu. Nothing to do for it in new code but no `String.raw`.
@@ -3246,6 +3251,8 @@ shapes, greenery, pavement ttypes, kerbstones and sidewalks, signage, etc. Main 
 artsy vaporwave look ... llight falling through the trees in a dramatic way ... Not too dark. Still keep realism", and (his "player" was a slip for it) "make sure that plaster is not too dirty looking".
 `?riga=1&city=riga`, 514 map squares inside his outline; `RIGA`, `RIGA_FLAG` in `src/city.js` (`&blender=0` the plain map). `tools/riga/README.md` has the frame, every source
 and all tools in order, `tools/riga/parts/` each part's. A key of its own: `?fin=1` does not show it, and no other page lists it.
+- Its pages send nothing to /stats while it is hidden, but an iPhone's page of it that died leaves its one line there (30 Dec 2026; `dtx` in `/api/stats?days=N`, shown nowhere): as `dth`, but what was being built is `t3`
+  at the speedway, `t2` the rallycross, `t1` the circuit, `t0` elsewhere, then the graphics level (`hiddenAt` in `src/main.js`).
 - Made as Helsinki was, of the city's own open data (laser scan, 3D houses, land register, OpenStreetMap), so a fault is mended in a tool or its list and the squares made
   again, never in the game: a house's look is a line in `tools/riga/looks.txt`, a street's width and kerb height `widths.py`, a brook on a slope `BROOKS` in `ground.py`.
 - Its five points are the House of the Blackheads, the Freedom Monument, the Central Market, the National Library and Alberta iela (stars in `PLACES` in `src/world/riga/world.js`):
@@ -3341,6 +3348,8 @@ and all tools in order, `tools/riga/parts/` each part's. A key of its own: `?fin
   them anywhere), so what changes a way, a speed or a stop goes into the tools and `node tools/riga/lines-test.mjs` holds that no two ever meet. They stop for nothing: a car in
   the way is shoved off the rails and drives on (`tick`, each page for its own car). A sound, a bell or a person is not theirs (he did not pick the sounds; no people in Riga). Whatever wants to know
   where one is near the camera reads `railLines.close`. Something new that moves by the clock is a `Line` in a JSON file and a unit beside theirs: one material, one program for all of it.
+  On a phone none of it is fetched while the car is by Biķernieki's three tracks, out of sight of any rail (`tramsNear` in `src/world/riga/lines.js`; 30 Dec 2026): 1.7 MB of files, 6 of such a page's start. The rails, wires and
+  standing trolleybuses are there as ever.
   And its trams made anew in Blender the same day (Martin: "trams could use perhaps some more detail and blendered look? with shades etc"; `tools/riga/blender/trams.py`, `trampaint.py`): one picture for
   both kinds with the shade, joints and dirt baked in (`public/data/riga/bake/trams.webp`), three forms by distance, the parked ones too; a wrong colour is mended in the paint, never in the game. Its two
   trains the same way since (`trains.py`, `trainpaint.py`, `trains.webp`; the kit is Helsinki's, `tools/hel/blender/carkit.py`), those that stand at the platforms with them.

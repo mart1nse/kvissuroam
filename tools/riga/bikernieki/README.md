@@ -138,3 +138,8 @@ car mirror (`PHONE_KEEPS`). `node tools/bik-look-test.mjs` (dev server) after a 
 Martin: "move speedway spawn back 50m, RX spawn back 100m. bikerniki circuit back 250m". Buttons, H, the garage's cards and the page's start: the circuit 294 m before its line (`spawn` 1680 of `bikernieki.json`,
 `lap.py`), the rallycross 154 m, ahead of its last hairpin (`SPAWN` in `rx/course.py`; it faces along the course, `spawnAhead` in `src/race/bikrxrules.js`), the speedway 97 m, in its south bend (`SPAWN_M` in
 `../speedway/course.py`). The road is some 9 m wide at the circuit's, so its spare spots go back along the lap only, none beside it (`startSlots` in `src/main.js`).
+
+## Rubber beside the line
+
+`src/world/riga/bikmarbles.js` lays loose rubber outside the driven line of the circuit and of the rallycross's tarmac, by the code of the Estonian laps (`src/world/ee/lapbits.js`: how much is `MUCH`, how
+black `SOOT`). For the eye alone; `?lapbits=0` without. It reads the lines' own files, so nothing runs after a new line.

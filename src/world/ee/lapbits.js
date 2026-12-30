@@ -5,7 +5,7 @@
 //
 // Nothing is made for it: the bits go into the one engine the page's leaves have (createLitter in nature.js), 16 m of a lap at a time as the car comes, in the queue, and are let go of
 // behind it. Where the line runs is read off its own picture (LINES in src/race/lapline.js), so nothing lies where the cars go. For the eye and the ear alone: no grip and no time knows of it.
-import { PARNU, RAPLA } from '../../city.js';
+import { PARNU, RAPLA, RIGA } from '../../city.js';
 import { TOUCH } from '../../touch.js';
 import { SURFACE } from '../data.js';
 import { jobs } from '../../jobs.js';
@@ -22,28 +22,31 @@ export const LAP_BITS = typeof location === 'undefined' || !/[?&]lapbits=0/.test
 // on the road past them, farbits.js)
 // (Pirita-Kose and Toomemägi: "Ahvenisto amount perhaps but some with smaller grain size": its 25, and grains. Streets: nothing strewn far out, none up on a pavement)
 const STREET = { heap: 25, loose: 0, line: 0.06, fine: 1.2, after: 16, small: 2.2 };
-const MUCH = { 'audru line': { heap: 200, loose: 32, line: 0.6, fine: 1.3, after: 60, small: 3, far: true }, 'rapla kart line': { heap: 46, loose: 3, line: 0.16, fine: 1.2, after: 18, small: 2.2 } };
+const MUCH = { 'audru line': { heap: 200, loose: 32, line: 0.6, fine: 1.3, after: 60, small: 3, far: true }, // (Biķernieki's two in Riga, Martin, 30 Dec 2026: "lets add marbles to autocross and bikernieki track too": src/world/riga/bikmarbles.js; no loose stones there, under the cars' lamps rubber is to be told from them)
+  'bikernieki line': { heap: 190, loose: 26, line: 0.45, fine: 1.2, after: 45, small: 2.6, far: true, clean: true }, 'bikernieki rallycross line': { heap: 160, loose: 18, line: 0.4, fine: 1.2, after: 25, small: 2.6, far: true, clean: true },
+  'rapla kart line': { heap: 46, loose: 3, line: 0.16, fine: 1.2, after: 18, small: 2.2 } };
 const BIG = 3.3, PHONE = 0.4;                            // (the share of the rubber a phone has: fewer are laid there, not thrown away again)
 // (`cap`: the most of a kind that are ever round a car). A grain is a crumb a third to nine tenths of its size, drawn only where it is more than a pixel
-const FAR_SEEN = PARNU && !TOUCH;
-const caps = FAR_SEEN ? [3600, 5400, 5200] : PARNU ? [1500, 2300, 3600] : RAPLA ? [700, 1000, 1800] : [600, 900, 1300];
+const FAR_SEEN = (PARNU || RIGA) && !TOUCH;
+const caps = RIGA ? (TOUCH ? [1500, 2300, 3600] : [3400, 5100, 5200]) : FAR_SEEN ? [3600, 5400, 5200] : PARNU ? [1500, 2300, 3600] : RAPLA ? [700, 1000, 1800] : [600, 900, 1300];
 // Rapla alone in Estonia has lamps that light the road, and a low sun: the rubber's own brown grey (0x74716d) came out as pale rims in them and the big bits looked like stones
-// (Martin, 30 Dec 2026, of Thunder's, then "check that they have the earlier fix for all worlds w front lights"). A third as light there
-const SOOT = RAPLA ? { pale: 0.3, glow: 0.02 } : {};
+// (Martin, 30 Dec 2026, of Thunder's, then "check that they have the earlier fix for all worlds w front lights"). A third as light there, and in Riga
+const SOOT = RAPLA || RIGA ? { pale: 0.3, glow: 0.02 } : {};
 export const LAP_KINDS = { roll: { ...BITS.roll, see: FAR_SEEN ? 40 : 26, phone: 1, ...SOOT, cap: caps[0] }, crumb: { ...BITS.crumb, see: FAR_SEEN ? 38 : 26, phone: 1, ...SOOT, cap: caps[1] }, stone: { ...BITS.stone, cap: 520 }, pebble: { ...BITS.pebble, cap: 300 },
   grain: { ...BITS.crumb, of: 'crumb', see: 20, fine: 4, phone: 1, spare: 0, ...SOOT, cap: caps[2] } };
 // how many bits the page's one engine keeps places for, beside its leaves
-export const LAP_ROOM = (phone) => (PARNU ? (phone ? 17000 : 46000) : RAPLA ? (phone ? 4000 : 9000) : phone ? 2400 : 5500);
-const TARMAC = ['toome line', 'pirita line', 'audru line', 'rapla kart line'], GRAVEL = ['rallycross line', 'rapla supermoto line'];
+export const LAP_ROOM = (phone) => (PARNU ? (phone ? 17000 : 46000) : RIGA ? (phone ? 17000 : 46000) : RAPLA ? (phone ? 4000 : 9000) : phone ? 2400 : 5500);
+const TARMAC = ['toome line', 'pirita line', 'audru line', 'rapla kart line', 'bikernieki line', 'bikernieki rallycross line'], GRAVEL = ['rallycross line', 'rapla supermoto line'];
 const LONG = 16, NEAR = 58;                              // m of a lap a piece; m from the car a piece is laid
 
 const hash = (a, b) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); };
 const swell = (u, k) => { const i = Math.floor(u), f = u - i, w = f * f * (3 - 2 * f); return hash(i, k) * (1 - w) + hash(i + 1, k) * w; };
 const step = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
-export function createLapBits(litter, world, phone = false, group = null) {
+// may(label, x, z): how much of a lap's rubber may lie at a place, 0 to 1, or null: all of it on any tarmac
+export function createLapBits(litter, world, phone = false, group = null, may = null) {
   let laps = null, seen = 0, job = null, ax = 1e9, az = 1e9;
-  const want = [], far = group ? createFarBits(group, world, phone) : null;
+  const want = [], far = group ? createFarBits(group, world, phone, may) : null;
   // a lap's line, cut in pieces of LONG metres: from point to point, its middle
   function known() {
     if (laps && seen === LINES.length) return;
@@ -93,34 +96,36 @@ export function createLapBits(litter, world, phone = false, group = null) {
     const D = L.read, p = L.P[i], along = (hash(q, 5) - 0.5) * (L.l.SS[i + 1] - L.l.SS[i]), x = p[0] + D.nz[i] * along + D.nx[i] * o, z = p[1] - D.nx[i] * along + D.nz[i] * o;
     if (!L.gravel && world.surfaceAt(x, z) !== SURFACE.PAVED) return;
     if (L.much === STREET && world.kerbAt(x, z) > 0.03) return;                           // (a pavement)
+    if (may && hash(q, 8) >= may(L.l.label, x, z)) return;
     const y = world.heightAt(x, z), gx = world.heightAt(x + 0.4, z) - y, gz = world.heightAt(x, z + 0.4) - y;
     if (Math.abs(gx) > 0.06 || Math.abs(gz) > 0.06) return;                              // (a kerb's edge)
     bits.put(kind, x, y, z, hash(q, 3) * 6.283, size, hash(q, 7), gx / 0.4, gz / 0.4);
   }
-  const some = (n, i, k) => Math.floor(n + hash(i * 3.7, k)), grain = (q) => 0.32 + 0.55 * hash(q, 40) ** 1.6;
-  // the rubber on one side (s: 1 right) of a point
-  function shed(L, i, s, bits) {
-    const D = L.read, m = L.much, r = s > 0 ? D.R[i] : D.Q[i], edge = s > 0 ? D.hi[i] : -D.lo[i], len = (L.l.SS[i + 1] - L.l.SS[i]) * 0.5 * (phone ? PHONE : 1), k0 = s > 0 ? 0 : 0.37;
+  const SOME = 40, some = (n, i, k) => Math.floor(n + hash(i * 3.7, k)), grain = (q) => 0.32 + 0.55 * hash(q, 40) ** 1.6;
+  // the rubber on one side (s: 1 right) of a point, `SOME` bits of it at a time from the `from`th on: where the next lot begins, or -1 (a point of a heaped lap is hundreds of bits)
+  function shed(L, i, s, bits, from) {
+    const D = L.read, m = L.much, r = s > 0 ? D.R[i] : D.Q[i], edge = s > 0 ? D.hi[i] : -D.lo[i], len = (L.l.SS[i + 1] - L.l.SS[i]) * 0.5 * (phone ? PHONE : 1), kk = s > 0 ? 0 : 0.37;
     // the ridge: heaped some three quarters of a metre past the line, thinner on out, the small ones among the large
-    for (let j = some(m.heap * r * len, i + k0, 26), n = Math.floor(j * (1 + m.fine)), k = 0; k < n; k++) {
-      const q = i * 31 + k * 7.3 + k0, u = hash(q, 27), d = u < 0.72 ? 0.9 + 0.8 * (hash(q, 28) + hash(q, 29) - 1) : 0.6 + 3.2 * hash(q, 30) ** 1.7;
+    const j = some(m.heap * r * len, i + kk, 26), n = Math.floor(j * (1 + m.fine)), to = Math.min(n, from + SOME);
+    for (let k = from; k < to; k++) {
+      const q = i * 31 + k * 7.3 + kk, u = hash(q, 27), d = u < 0.72 ? 0.9 + 0.8 * (hash(q, 28) + hash(q, 29) - 1) : 0.6 + 3.2 * hash(q, 30) ** 1.7;
       if (d < 0.15) continue;
       if (k >= j) put(L, i, bits, 'grain', s * (edge + d), grain(q), q); else put(L, i, bits, hash(q, 31) < 0.4 ? 'roll' : 'crumb', s * (edge + d), 0.7 + (BIG - 0.7) * hash(q, 32) ** m.small, q);
     }
+    if (to < n) return to;
     // and a few on out to the road's edge, wherever that is
-    if (m.loose) for (let j = some(m.loose * (0.4 + swell(L.l.SS[i] / 9, 94 + s)) * len, i + k0, 41); j > 0; j--) {
-      const q = i * 23 + j * 9.1 + k0, small = hash(q, 42) < 0.45;
+    if (m.loose) for (let j = some(m.loose * (0.4 + swell(L.l.SS[i] / 9, 94 + s)) * len, i + kk, 41); j > 0; j--) {
+      const q = i * 23 + j * 9.1 + kk, small = hash(q, 42) < 0.45;
       put(L, i, bits, small ? 'grain' : hash(q, 31) < 0.4 ? 'roll' : 'crumb', s * (edge + 0.3 + 4.6 * hash(q, 43) ** 1.3), small ? grain(q) : 0.7 + 1.6 * hash(q, 32) ** 2, q);
     }
+    return -1;
   }
   function lay(L, i, bits) {
     const D = L.read, S = L.l.SS, s = S[i], much = (S[i + 1] - s) * 0.5, out = D.turn[i] > 0 ? -1 : 1, edge = out > 0 ? D.hi[i] : -D.lo[i];
     if (!L.gravel) {
-      if (D.R[i] > 0 || L.much.loose) shed(L, i, 1, bits);
-      if (D.Q[i] > 0 || L.much.loose) shed(L, i, -1, bits);
       // stones on the way out of a bend, and a few anywhere off the line
       const g = D.was[i] * (0.3 + swell(s / 6, 71));
-      for (let j = some((1.5 * g + 0.12) * much, i, 13); j > 0; j--) { const q = i * 17 + j * 5.1, d = 1.2 + 3 * hash(q, 33); put(L, i, bits, hash(q, 34) < 0.7 ? 'stone' : 'pebble', out * (edge + d), 0.7 + 1.4 * hash(q, 35) ** 2, q); }
+      if (!L.much.clean) for (let j = some((1.5 * g + 0.12) * much, i, 13); j > 0; j--) { const q = i * 17 + j * 5.1, d = 1.2 + 3 * hash(q, 33); put(L, i, bits, hash(q, 34) < 0.7 ? 'stone' : 'pebble', out * (edge + d), 0.7 + 1.4 * hash(q, 35) ** 2, q); }
     } else for (let j = some(2.6 * (0.5 + 0.7 * swell(s / 11, 91)) * much, i, 14); j > 0; j--) {
       const q = i * 13 + j * 9.7, o = (hash(q, 36) - 0.5) * 9;
       if (L.l.worn(s, o) < 0.25) put(L, i, bits, hash(q, 37) < 0.6 ? 'stone' : 'pebble', o, 0.8 + 1.9 * hash(q, 38) ** 2, q);
@@ -133,7 +138,10 @@ export function createLapBits(litter, world, phone = false, group = null) {
       if (c.h !== null || !world.ready(c.x, c.z)) continue;
       if (!L.read) yield* read(L);
       const bits = litter.list();
-      for (let i = c.i; i < c.j; i++) { lay(L, i, bits); if (jobs.late()) yield; }
+      for (let i = c.i; i < c.j; i++) {
+        if (!L.gravel) for (let s = 1; s > -2; s -= 2) if ((s > 0 ? L.read.R : L.read.Q)[i] > 0 || L.much.loose) for (let k = 0; k >= 0;) { k = shed(L, i, s, bits, k); if (jobs.late()) yield; }
+        lay(L, i, bits); if (jobs.late()) yield;
+      }
       c.h = litter.add(bits);
       if (jobs.late()) yield;
     }

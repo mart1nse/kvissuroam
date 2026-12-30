@@ -74,7 +74,7 @@ void main() {
   gl_FragColor = vec4(max(f - 1.0 + al, 0.0), al);
 }`;
 
-export function createFarBits(group, world, phone) {
+export function createFarBits(group, world, phone, may = null) {
   let mat = null;
   function* material() {
     const tex = yield* paint(phone ? 256 : 512);
@@ -106,7 +106,8 @@ export function createFarBits(group, world, phone) {
         for (let c = 0; c < C; c++, v++) {
           const o = s > 0 ? D.hi[i] + OUT[c] : D.lo[i] - OUT[c], x = P[i][0] + D.nx[i] * o, z = P[i][1] + D.nz[i] * o, y = world.heightAt(x, z), on = world.surfaceAt(x, z) === SURFACE.PAVED && Math.abs(world.heightAt(x + 0.3, z) - y) < 0.04 && Math.abs(world.heightAt(x, z + 0.3) - y) < 0.04;
           pos[v * 3] = x; pos[v * 3 + 1] = y + 0.028; pos[v * 3 + 2] = z;
-          if (on) { lies[v * 4] = 255 * Math.min(1, RIDGE[c] * (s > 0 ? D.R[i] : D.Q[i])); lies[v * 4 + 1] = 255 * WIDE[c] * loose; }
+          const k = on && may ? may(L.l.label, x, z) : 1;
+          if (on) { lies[v * 4] = 255 * k * Math.min(1, RIDGE[c] * (s > 0 ? D.R[i] : D.Q[i])); lies[v * 4 + 1] = 255 * k * WIDE[c] * loose; }
         }
       };
       for (let s = 1; s > -2; s -= 2) for (let r = 0; r <= t.n; r++) {

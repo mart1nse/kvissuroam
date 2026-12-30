@@ -1546,13 +1546,14 @@ const ambience = (RIGA || NORTH || EE_MORE) && LIGHT_LOOK && params.get('ambienc
 // tools/race/rapla-damp.py and tools/race/audru-damp.py)
 // (Tallinn's, the same kind as Tartu's: where the Pirita-Kose lap's line and the velodrome's are worn, 2048 by 1024 px over
 // 2432 by 1216 m, the lap and the velodrome inside it, `asp` the picture's height to its width; tools/race/pirita-gloss.py)
-const DAMP_PIC = HML ? { url: `${DATA}ahvenisto-gloss.png`, x: -500, z: -110, size: 720, asp: 0.75 } : RICH_TALLINN ? { url: `${DATA}pirita-gloss.png`, x: -1125, z: -650, size: 2432, asp: 0.5 } : RICH_TARTU ? { url: `${DATA}toome-gloss.png`, x: 500, z: 2170, size: 1300 } : PARNU ? { url: `${DATA}audru-damp.png`, x: -335, z: -190, size: 800 } : { url: `${DATA}kart-damp.png`, x: -110, z: -190, size: 320 };
+// (Helsinki's: the Thunder circuit's, whose worn line mirrors a little less, tools/hel/thunder/gloss.py; the rest of the city as it was)
+const DAMP_PIC = HEL ? { url: `${DATA}thunder-gloss.png`, x: 786, z: 7724, size: 1080 } : HML ? { url: `${DATA}ahvenisto-gloss.png`, x: -500, z: -110, size: 720, asp: 0.75 } : RICH_TALLINN ? { url: `${DATA}pirita-gloss.png`, x: -1125, z: -650, size: 2432, asp: 0.5 } : RICH_TARTU ? { url: `${DATA}toome-gloss.png`, x: 500, z: 2170, size: 1300 } : PARNU ? { url: `${DATA}audru-damp.png`, x: -335, z: -190, size: 800 } : { url: `${DATA}kart-damp.png`, x: -110, z: -190, size: 320 };
 // (Tartu's is no damp: only where the Toomemägi lap's line is worn, so the gloss can be less there, the look's lgloss;
 // tools/race/toome-gloss.py; nothing of it is damp, its strength 0)
 // (not on an iPhone or a phone under 6 GB: 5.6 MB on the card and the picture again on the page, for a gloss a little less
 // on one lap's worn line; Martin, 19 Dec 2026, after an iPhone 13 reloaded on an ERM jump: "trim the look on iphones";
 // an iPhone of the 14 Pro's and later sizes keeps it, src/iphone.js)
-const LINE_PIC = SHEEN_ON && (RICH_TOWN || HML) && params.get('lgloss') !== '0' && (!tightPhone || NEW_IPHONE || params.get('lgloss') === '1');
+const LINE_PIC = SHEEN_ON && (RICH_TOWN || HML || HEL) && params.get('lgloss') !== '0' && (!tightPhone || NEW_IPHONE || params.get('lgloss') === '1');
 if (DAMP_ON || LINE_PIC) new THREE.TextureLoader().load(DAMP_PIC.url, (t) => {
   t.flipY = false; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.needsUpdate = true;
   sendTex(t);
@@ -1772,6 +1773,9 @@ if (HML || HEL) {
   if (NEW_SKY) LOOK_OPTS[2] += ',ccum:0,calto:1,ccir:1';
   // (and the shade in nooks and corners stronger, 26 Dec 2026, "do all 1-9 but reduce the dirtyness effect by a bit": src/corner.js, `deep`)
   if (NORTH) LOOK_OPTS[2] += ',corner:1.15';
+  // (Helsinki Thunder's worn line: the road's thin mirror a third as strong there, the glow and the moon's streak on its stones two thirds: 30 Dec 2026, Martin:
+  // "a bit less of mirroring on the ideal line with a smooth transition")
+  if (HEL) LOOK_OPTS[2] += ',line:0.35,lgloss:0.65';
 }
 // Estonia's cities: what came later and is not live yet (EE_MORE, src/city.js)
 if (EE_MORE) LOOK_OPTS[2] += parts[CITY].LOOK_MORE;

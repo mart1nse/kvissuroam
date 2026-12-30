@@ -84,6 +84,9 @@ export function lampsOf(spec, hw, hl) {
 // what the picture has kept of a place is brought from the one to the other, or the light would trail behind the car by some frames).
 // (`carstone=0`: their light lies smooth on the road, as on a page whose ground has no stones, GRIT in src/world/terrain.js)
 const STONY = STONES && !(typeof location !== 'undefined' && /[?&]carstone=0/.test(location.search));
+// (how much of the stones there is in their light, near and from some 22 m on: a stone is drawn two pixels wide however far off, so the same share all the way read as grain once the lamps
+// were stronger; 0.7 throughout until 30 Dec 2026, Martin: "the light are great but is it some kind of an additional grain or is just the effect of the stone'y tarmac making it fairly grainy?")
+const STONES_NEAR = 0.5, STONES_FAR = 0.2, STONY_DEEP = { value: new THREE.Vector2(STONES_NEAR, STONES_FAR) };
 // (the stones' picture is read at a level said outright, as a read inside a branch has none that is sure: how many of its dots a pixel spans, from the words of its place.
 // One probe a read: read along the slant with the slopes said, as the ground does, the same stones cost five times as much, the dearest thing of all the lamps)
 const dots = (uv) => `log2(sPix * ${uv.replace(/^\w+ \* p \* /, '').replace(/ \+ [\d.]+$/, '')})`;
@@ -94,7 +97,7 @@ export const CAR_BEAMS = {
   size: 14,
   uniforms: () => {
     const v4 = () => Array.from({ length: CARS }, () => new THREE.Vector4());
-    return { uBeams: { value: 0 }, uBeam: { value: v4() }, uBeamAt: { value: v4() }, uBeamBy: { value: v4() }, uBeamTo: { value: new Float32Array(CARS) },
+    return { uBeams: { value: 0 }, ...(STONY ? { uStony: STONY_DEEP } : {}), uBeam: { value: v4() }, uBeamAt: { value: v4() }, uBeamBy: { value: v4() }, uBeamTo: { value: new Float32Array(CARS) },
       uBeamZ: { value: Array.from({ length: CARS }, () => new THREE.Vector2()) }, uCarThen: { value: Array.from({ length: CARS }, () => new THREE.Matrix4()) },
       ...(STONY ? { tStones: { value: null }, uMapX: { value: new THREE.Vector4() }, uMapZ: { value: new THREE.Vector4() } } : {}) };
   },
@@ -140,7 +143,7 @@ vec3 beam(int i, vec3 c) {
 // the camera's space, n: the way the ground faces there; the stones are those this very pixel shows, not the frame's, which lies a part of a pixel beside it
 uniform highp sampler2DArray tStones;
 uniform vec4 uMapX, uMapZ;            // the camera's space to the map's x and z
-const float STONY_DEEP = 0.7;          // (how much of the stones there is in it: all of it is the sun's own hard glint)
+uniform vec2 uStony;                  // (how much of the stones there is in it, near and far)
 float sPix;                           // (how wide a pixel is on the ground, in the picture's dots a metre: nearer its narrow side than its long one, or the stones run together ahead)
 ${glintGLSL((uv, layer) => `textureLod(tStones, vec3(${uv}, ${layer}.0), ${dots(uv)})`)}
 vec2 onMap(vec3 ray, vec3 n, float h) { vec4 q = vec4(ray * (h / dot(ray, n)), 1.0); return vec2(dot(uMapX, q), dot(uMapZ, q)); }
@@ -634,6 +637,9 @@ export function createCarLights(scene, { phone = false, beams = true, night = nu
     get burn() { return burn; }, set burn(v) { burn = v; },
     // the look's `clights` (CAR LIGHTS; 0 none)
     get k() { return k; }, set k(v) { k = Math.min(2, Math.max(0, v)); darks++; },
+    // the look's `clstone` (STONES IN CAR LIGHT; 0 a smooth pool, 1 as it stands)
+    get stones() { return STONY_DEEP.value.x / STONES_NEAR; },
+    set stones(v) { STONY_DEEP.value.set(STONES_NEAR * v, STONES_FAR * v); },
     // the look's `clrays` (CAR LIGHT BEAMS; 0 none): how much of their light shows in the air
     get rays() { return rays; }, set rays(v) { rays = Math.min(3, Math.max(0, v)); },
     // how dark the sky's style is, by its haze: all of it under the northern lights, about a third before a bright evening, where a lamp hardly shows

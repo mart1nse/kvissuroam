@@ -236,7 +236,7 @@ void main() {
       #ifdef STONY
       // (ground lies flat, and the stones are this pixel's: taken off what is kept and laid on again at the end, they stay as sharp as they are)
       // Where the light is too faint for them to show they are not asked for
-      float lies = STONY_DEEP * smoothstep(0.02, 0.06, max(lit.r, litWas.r));
+      float lies = mix(uStony.x, uStony.y, smoothstep(6.0, 22.0, -ec.z / ec.w)) * smoothstep(0.02, 0.06, max(lit.r, litWas.r));
       if (lies > 0.0) {
         vec3 here = ec.xyz / ec.w, n = faceAt(at, here);
         lies *= smoothstep(0.86, 0.96, dot(n, uGround.xyz));

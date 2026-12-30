@@ -2,7 +2,7 @@
 // record then it does not show on which track"): "ALPHAWAVE · F40 RECORD ON THE VELODROME 0:16.187" (src/net/multiplayer.js).
 // The same record's tag in the online list names the track too (Martin 1 Dec: "show if its velodrome or pirita"):
 // "F40 · VELODROME RECORD 0:16.187".
-// Needs the dev server: npx vite --port 5198, then node tools/record-toast-test.mjs [port=5198] [out=dir]
+// Needs the dev server: npx vite --port 5198, then node tools/record-toast-test.mjs [port=5198] [out=dir] [only=desktop|phone]
 // No game server: the page's WebSocket is a fake lobby that sends one board message with a record.
 import { createRequire } from 'module';
 import fs from 'fs';
@@ -22,6 +22,7 @@ const CASES = [
   ['tallinn', '&city=tallinn', { board: board({ velo: { laps: 1, allTime: [row('f40', 'AlphaWave', 16187)], today: [], recent: [], inputs: [] } }), run: { ...row('f40', 'AlphaWave', 16187), track: 'velo' } }, /ALPHAWAVE · F40 RECORD ON THE VELODROME 0:16\.187/, 'F40 · VELODROME RECORD 0:16.187'],
 ];
 for (const [kind, ctx] of [['desktop 1280x720', { viewport: { width: 1280, height: 720 } }], ['phone 800x304', { ...devices['Pixel 7'], viewport: { width: 800, height: 304 } }]]) {
+  if (arg('only', '') && !kind.startsWith(arg('only', ''))) continue;
   for (const [city, q, msg, want, tag] of CASES) {
     const p = await (await browser.newContext({ ...ctx, deviceScaleFactor: out ? 2 : ctx.deviceScaleFactor })).newPage();
     p.on('pageerror', (e) => check(`no page error: ${e.message}`, false));
@@ -40,12 +41,19 @@ for (const [kind, ctx] of [['desktop 1280x720', { viewport: { width: 1280, heigh
     await p.waitForFunction(() => window.__game?.car, null, { timeout: 180000 });
     await p.evaluate(() => __game.startDriving());
     await p.waitForFunction(() => __game.mode === 'drive' && !__game.flying, null, { timeout: 180000 });
+    // (once the driving screen is really there: under DRIVE's bar the message has no size, and every check on its place passed)
+    await p.waitForFunction(() => document.querySelector('#toast').offsetParent && [...document.querySelectorAll('#lap, #velo, #stage')].some((e) => e.offsetParent), null, { timeout: 60000 }).catch(() => {});
     await p.waitForTimeout(2500);
     await p.evaluate((m) => window.__ws.onmessage({ data: JSON.stringify({ t: 'board', ...m }) }), msg);
     await p.waitForTimeout(300);
     const t = await p.evaluate(() => { const e = document.querySelector('#toast'); const r = e.getBoundingClientRect(); return { t: e.textContent, l: r.left, r: r.right, w: innerWidth, sw: e.scrollWidth, cw: e.clientWidth }; });
     check(`${kind} ${city}: ${want.source.replace(/\\/g, '')}`, want.test(t.t), t.t);
-    check(`${kind} ${city}: inside the screen`, t.l >= 0 && t.r <= t.w && t.sw <= t.cw + 1, JSON.stringify(t));
+    check(`${kind} ${city}: inside the screen`, t.r > t.l && t.l >= 0 && t.r <= t.w && t.sw <= t.cw + 1, JSON.stringify(t));
+    // on a computer it stands clear of the lap clock's panel and the city buttons (30 Dec 2026)
+    if (kind.startsWith('desktop')) {
+      const hit = await p.evaluate(() => { const b = document.querySelector('#toast').getBoundingClientRect(); return ['#lap', '#trackpills', '#recnote.on'].filter((q) => { const e = document.querySelector(q); if (!e?.offsetParent) return false; const r = e.getBoundingClientRect(); return r.left < b.right && r.right > b.left && r.top < b.bottom && r.bottom > b.top; }); });
+      check(`${kind} ${city}: clear of the clock and the buttons`, !hit.length, hit.join(' '));
+    }
     // the online list's tag (desktop: car, track and time; phones: the track and time under the name)
     await p.waitForTimeout(1500);
     const lt = await p.evaluate(() => [...document.querySelectorAll('#people small.rec')].map((e) => e.innerText.replace(/\s+/g, ' ').trim()));

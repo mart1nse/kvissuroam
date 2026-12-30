@@ -233,6 +233,25 @@ def rxlight(near=True):
     return done(k, near)
 
 
-THINGS = (rxarm, rxtent, rxtentw, rxcage, rxhut, rxwire, rxjump, rxfinish, rxone, rxtwo, rxthree, rxfour, rxsplit, rxflex, rxwrap, rxjet, rxlift, rxbig, rxflag1, rxflag2, rxlight)
+def rxpole(near=True):
+    """A post somebody drove in before the cloth and tied it to: its face stands 10 cm out of the wall, and that is
+    what a car sliding along it catches on (src/world/riga/bikbays.js). It leans a little, its foot is trodden mud and a lump of concrete."""
+    k = Kit(); R = 0.045; at = lambda y: (0.03 * (y - 0.5) - 0.012 * y * y, -0.055 - 0.012 * (y - 0.5))
+    if not near:
+        k.box('paint', -R, R, -0.1, -0.01, -0.1, 1.17, 0xb4b9bb, skip='b'); k.box('paint', -R - 0.004, R + 0.004, -0.104, -0.01, 0.84, 0.98, 0xc9695c, skip='b'); return done(k, near)
+    pipe(k, [(*at(y), y) for y in (-0.15, 0.3, 0.75, 1.17)], R, 0xc3c7c8, 'zinc', 9, 0.3); u, v = at(1.17); k.lathe('paint', u, v, [(R + 0.003, 1.15), (R + 0.003, 1.172), (0.0, 1.185)], 0x4a4a50, 9)
+    pipe(k, [(*at(y), y) for y in (0.84, 0.985)], R + 0.0035, OWN, 'bands', 9)                                 # tape wound round it once
+    for y, d, col in ((0.24, 0.02, 0xd98a4a), (0.62, -0.03, 0x4f7f9c), (1.06, 0.015, 0xd98a4a)):              # straps, each pulled another way, over the pole into the cloth
+        u, v = at(y); rim = [(u + (R + 0.004) * math.cos(a), v + (R + 0.004) * math.sin(a)) for a in [math.pi * (1 + j / 6) for j in range(7)]]
+        path = [(-0.34, 0.02, y - 0.05 + d), (-0.2, -0.006, y - 0.02 + d)] + [(*p, y) for p in rim] + [(0.2, -0.006, y + 0.015 - d), (0.36, 0.02, y + 0.05 - d)]
+        for (a, b) in zip(path, path[1:]):
+            n = Vector((b[1] - a[1], a[0] - b[0], 0)).normalized(); w = 0.019
+            k.face('paint', [(a[0], a[1], a[2] - w), (b[0], b[1], b[2] - w), (b[0], b[1], b[2] + w), (a[0], a[1], a[2] + w)], col, tuple(n if n[1] < 0 else -n))
+        k.box('paint', u + 0.075, u + 0.15, -0.045, -0.012, y - 0.028 - d * 0.5, y + 0.03 - d * 0.5, 0x8d9296)         # its ratchet
+    for (u0, v0, a, l) in ((0.02, -0.1, 0.4, 0.17), (-0.03, -0.09, -0.5, 0.12)): k.bar('paint', (u0, v0, 0.62), (u0 + l * math.sin(a), v0 - 0.012, 0.62 - l), 0.03, 0.003, 0x4f7f9c)   # loose ends
+    k.lathe('concrete', 0.01, -0.06, [(0.24, -0.04), (0.2, 0.03), (0.12, 0.075), (0.045, 0.085)], 0x9b8b74, 11); return done(k, near, 0.35, 0.45)
+
+
+THINGS = (rxarm, rxtent, rxtentw, rxcage, rxhut, rxwire, rxjump, rxfinish, rxone, rxtwo, rxthree, rxfour, rxsplit, rxflex, rxwrap, rxjet, rxlift, rxbig, rxflag1, rxflag2, rxlight, rxpole)
 if __name__ == '__main__':
     bake('rxthings', {n: m for f in THINGS for n, m in ((f.__name__, f), (f.__name__ + 'far', lambda f=f: f(False)))})

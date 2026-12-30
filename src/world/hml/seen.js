@@ -212,13 +212,15 @@ const beside = (pts, step, zones, x, z) => {
     if (at === null) continue;
     const a = on(at - 1), b = on(at + 1), p = on(at), dx = b[0] - a[0], dz = b[1] - a[1], along = ((x - p[0]) * dx + (z - p[1]) * dz) / Math.hypot(dx, dz);
     // (past a zone's end is not beside it)
-    if (Math.abs(along) < step + 1 && side * ((z - p[1]) * dx - (x - p[0]) * dz) > 0) return p;
+    if (Math.abs(along) < step + 1 && side * ((z - p[1]) * dx - (x - p[0]) * dz) > 0) return [p[0], p[1], dx, dz];
   }
   return null;
 };
-// (the point of the course whose bend a place stands outside of, null: no such place)
+// (the point of the course whose bend a place stands outside of and the way the lap goes there, null: no such place)
 const bendBy = (x, z) => beside(P, AHVENISTO.length / N, OUTER, x, z) || beside(RX.pts, RX.length / RX.pts.length, OUTER_RX, x, z);
 export const scrubAt = (x, z) => (bendBy(x, z) ? SCRUB : SCRUB_LIGHT);
+// whether cars come at a place of those from the left of whoever looks at it from the road's side out along (nx, nz) (as furnkit.js's units have it: from -u)
+export const fromLeft = (x, z, nx, nz) => { const p = bendBy(x, z); return !p || p[2] * nz - p[3] * nx > 0; };
 // and the pieces that stand 10 cm out of those rails and walls, on the road's side (src/cars/snag.js): boxes in order along each
 export const SNAG_GAP = 12;
 export const railSnags = (boxes) => snagsAlong(boxes.flatMap((b) => {

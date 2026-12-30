@@ -25,6 +25,8 @@ import { bikStacks, createBikTyres } from './biktyres.js';
 import { createBikMarbles } from './bikmarbles.js';
 import { bikGives } from './bikbays.js';
 import { createBikGives } from './bikgive.js';
+import { createSand, SAND_FEEL } from './biksand.js';
+import { SURFACE } from '../data.js';
 import PLAN from './bikernieki-plan.json';
 import { FIRM } from './bikloose.js';
 import ALL from './bikplan.js';                        // (with what stands beside the rallycross track)
@@ -73,6 +75,8 @@ export function bikWorld(world) {
   const paved = HARD.slice(0, PLAN.areas.paved.length);             // (where the pit lane, a link road or the paddock joins the track the map answers)
   exactEdge(world, CIRCUIT, kerbRuns(), (x, z) => onRing(paved, x, z));
   rxWorld(world, (x, z) => find(x, z).out < 0.02 || onRing(paved, x, z));
+  // (loose sand and pebbles hold a wheel and lie in soft waves: biksand.js; the wide old fields the rallycross's loop runs through are grass by now)
+  if (SAND_FEEL) world.verge = createSand([...PLAN.areas.gravel, ...PLAN.areas.sand.filter((r) => !RALLY.pts.some(([x, z]) => inRing(r, x, z)))], (x, z) => world.surfaceAt(x, z) === SURFACE.GRAVEL);
   kerbBumps(world);
   world.addSolids(FIRM.map(([x, z, yaw, hx, hz, tall]) => ({ x, z, yaw, hx, hz, tall })));
   bikStacks(world);

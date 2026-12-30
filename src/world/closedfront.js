@@ -136,7 +136,8 @@ export function createClosedFront(PLAN, front, { X, Z, group, busy, entered, rea
     for (let i = 0; i < doors.length; i++) {
       const D = doors[i], dx = D.x - x, dz = D.z - z, put = (model, shut) => (M[model] || []).map(({ part, geo }) => {
         const m = new THREE.Mesh(geo, dissolving(D.uDoor, shut, paint(part)));
-        m.position.set(x, y, z); m.rotation.y = yaw; m.receiveShadow = true; m.name = `${PLAN.name} ${model}`; m.userData.ahead = true;
+        m.position.set(x, model.startsWith('shut') ? y + 0.025 : y, z); m.rotation.y = yaw; m.receiveShadow = true; m.name = `${PLAN.name} ${model} ${part}`;       // (a finger up: its step and its head lie in no face of the house's)
+        m.userData.ahead = true;
         cardOnlyAttrs(geo, ['position', 'normal', 'color', 'uv']); cardOnlyIndex(geo);
         haze.inAside(m, false);
         return m;

@@ -2604,6 +2604,10 @@ Martin: "make it possible to drive into kaubamaja, kvartal, tasku, ahhaa keskus,
   `src/main.js`, every city's; a car in a doorway always gets its hall. `node tools/tartu/halls-lap-test.mjs [city=]`. Whatever else one can drive into says the same.
 - An old house shows its own front until a car comes near (28 Dec 2026, Martin, the town hall as a tryout: "show the original facade from far with a small icon to it"; `src/world/closedfront.js`, `?fronts=0`): the
   opening is always there for the wheels, the real door in it is a small bake that dissolves, never a wall or a second model of the house. Malls and really open fronts have none. `node tools/closed-front-test.mjs`.
+  Fifteen houses have one since 30 Dec (Martin: "if at all the car fits through the house then have it stay open", "addb the onramp when coming near"): `front: [doors]` of a hall's line, its doors in the table of
+  `tools/tartu/blender/closedfronts.py` (seconds). A hall's own ramp before a shut door comes with the opening by itself. A house whose real doorway lets a car through gets none.
+- From afar an open door or a shop window shows a rough picture of its own inside (the same day; "have the rough inside look painted into the far view blank colour"; `src/world/tartu/farview.js`; `?farviews=0`): one small
+  picture a hall, 2 to 27 KB, on the sheets that stood there anyway. After a bake of a hall or of its house, or for a new one: `node tools/tartu/farviews.mjs port=5198 city=<city> <hall>` (dev server, seconds).
 - Two surfaces in one place flicker (28 Dec 2026, Martin, coming out of the Old Prison beside Häme Castle: "flickering here ... have seen some flickering in other insides too"): the house outside and the hall
   inside had both drawn the doorway's sides, a shop's sign lay in its wall. A hall's own surfaces are drawn 8 mm nearer now (`NEARER` in `src/world/halllight.js`), so whatever else is set in a doorway stands 2 cm
   or more off them. After every bake of a hall or of its house: `node --import ./tools/draw-nothing.mjs tools/same-place.mjs city=<city> <hall> mend` (dev server, a minute; it puts the bake's own file right, no light baked anew).

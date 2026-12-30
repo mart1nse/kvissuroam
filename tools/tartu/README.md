@@ -471,6 +471,8 @@ Its two wide openings stand shut until a car comes near (28 Dec 2026; Martin: "m
 far with a small icon"; a tryout, one house): `raekodafront.py` makes the door and the window that are there in life with the wall round them (run it after `raekoda.py`, whose `way` cuts the opening alone;
 its white case is in the front's file and comes as the door goes), `src/world/closedfront.js` dissolves them and hangs the sign. Another house: such a recipe with `shut<n>` and `open<n>` for its plan's doors, and
 `front` in its line of `malls.js`. What a car meets never changes, on a lap the front stays shut, `?fronts=0` shows it open. `node tools/closed-front-test.mjs` holds the rule of when.
+Fourteen houses of all seven cities followed on 30 Dec 2026: `closedfronts.py [house ...]` has one table of doors for them (`<bv>/bin/python`, seconds), `front: [doors]` in the hall's line says which doors
+have one, and their ramps are taken out of the hall's shape while the door is shut (`rampsOf`). From afar all halls' open doors and panes wear a small picture of their inside: `farviews.mjs`, run after a bake.
 
 Sireli 7a in Kõrveküla (`sirelihall.py`, 27 Dec 2026; Martin: "make the indows glow and you can look into them ... so you can drive upthe rterrace and drive thourgh the windowy part"): a home, not a
 hall. The house itself is still `src/world/sireli.js` (walls with real holes for the windows); the recipe has the lit rooms, the ramp onto the terrace and what a car meets. The great gable's lower

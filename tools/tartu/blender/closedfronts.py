@@ -48,8 +48,8 @@ D = {
     'hml': dict(
         hmlasema={i: dict(t=-0.02, h=3.3, wall=HMLB, brick=True, w=1.9, dh=2.85, col=GREEN, light=0.25, kind='glass') for i in (0, 1)},
         lohrmann={0: dict(t=-0.02, h=3.3, wall=GRANB, brick=True, w=1.8, dh=2.6, col=GREEN, kind='plank')},
-        vankila={0: dict(t=0.0, h=3.2, wall=OLDB, brick=True, w=1.5, dh=2.5, col=IRON, light=0.2, steps=7), 1: dict(t=0.0, h=3.2, wall=OLDB, brick=True, w=1.4, dh=2.4, col=IRON, kind='plank'),
-                 2: dict(t=0.0, h=3.4, wall=OLDB, brick=True, w=1.5, dh=2.5, col=IRON, light=0.2, steps=2)}),
+        vankila={0: dict(t=0.03, h=3.2, wall=OLDB, brick=True, w=1.5, dh=2.5, col=IRON, light=0.2, steps=7), 1: dict(t=0.03, h=3.2, wall=OLDB, brick=True, w=1.4, dh=2.4, col=IRON, kind='plank'),
+                 2: dict(t=0.03, h=3.4, wall=OLDB, brick=True, w=1.5, dh=2.5, col=IRON, light=0.2, steps=2)}),
     'hel': dict(museo={1: dict(t=-0.1, h=3.4, wall=srgb(.68, .56, .37), w=1.7, dh=2.5, col=OAK, kind='plank')}),
     'riga': dict(melngalvji={1: dict(t=0.05, h=3.1, wall=srgb(.71, .68, .64), w=1.4, dh=2.6, col=IRON, light=0.2, kind='glass')}),
 }

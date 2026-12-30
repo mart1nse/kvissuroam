@@ -93,7 +93,7 @@ export const GROUPS = [
   ]],
   ['FOG, MIST AND STEAM', [
     ['HAZE', [
-      ['haze0', 'HAZE FROM (M)', 0, 200, 5, 'distance'],
+      ['haze0', 'HAZE FROM (M)', 0, 400, 5, 'distance'],
       ['haze1', 'HAZE TO (M)', 80, 1500, 10, 'distance view reach'],
       ['haze2', 'FAR TREES KEPT TO (M)', 0, 1500, 10, 'distance view reach'],
       ['ftone', 'FAR ROWS HELD', 0, 0.95, 0.05, 'trees woods distance'],

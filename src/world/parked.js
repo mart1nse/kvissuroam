@@ -622,7 +622,7 @@ export function createParked(scene, world, opts = {}) {
     if (on && !b.near) {
       b.near = new THREE.Mesh(b.T.near, b.T.materials(b.s.paint));
       b.near.receiveShadow = true;
-      // (its shadow from its far form, some 3,000 triangles for up to 37 thousand, as another player's car's: seven such cars by Helsinki's Senate Square
+      // (its shadow from its far form, some 6,000 triangles for up to 48 thousand, as another player's car's: seven such cars by Helsinki's Senate Square
       // were a third of all that a redraw of the kept shadow drew, 30 Dec 2026; `?parkedshade=0` the whole car)
       if (opts.shadows && LIGHT_SHADE && b.T.lod) { b.cast = piece(b.T.lod, b.far.material.side, 'parked shadow'); b.g.add(b.cast); } else b.near.castShadow = !!opts.shadows;
       b.near.renderOrder = b.s.order || 0;

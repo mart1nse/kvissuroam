@@ -800,7 +800,7 @@ enough to make that happen at DRIVE.
   round and the water's mirror use the shadow as it stands, as before. A Tartu page with `?rich=1`: draws a frame 369
   to 251 standing, 561 to 434 driving, the picture the same to the bit as the old way's.
   And what moves far from its box is nobody's business there (`away`, 30 Dec 2026): Helsinki's SkyWheel, 400 m from the Senate Square, had all of the square's still shadow drawn again twice in eight seconds. A parked car drawn whole casts
-  from its far form (`?parkedshade=0`), a tenth of its triangles: seven of them were a third of such a redraw.
+  from its far form (`?parkedshade=0`), an eighth of its triangles: seven of them were a third of such a redraw.
 - What stands wholly behind something is not drawn (`src/occlude.js`, `occlude(mesh)`; `?occlude=0` off, `?occlude=1` on a
   page without the richer look; Martin, 17 Dec 2026, the night's pass: "make sure things are not loaded or bringing
   excessive weight if they are behind something"). Asked of the card on the Toomemägi lap with `?rich=1`, six in ten of
@@ -3139,7 +3139,7 @@ Martin, with a finger on the stones of a Helsinki avenue: "perhaps the tiled pav
   a joint that shows gets the steps, and nothing is asked where all of it would move under half a dot. A third to six tenths of what the depth cost went, the same picture to the eye. How a street's stone leans is worked out from its
   shape (`sN` in setts.js), not by looking twice more; a stone of a street is worked out only where one is seen (some 15 to 20 m); and the eight covers' dips are asked all at once first: one after another they were a tenth of a street's drawing.
   Such a cut is judged moving too (the same frames 12 mm apart, how much each pixel jumps): a whole number of steps flickered where it went from three to four, and a slope that did not ease off as a pixel grows as wide as the edge sparkled.
-- A fifth lighter in every city since 30 Dec 2026 (Martin, in Helsinki's Senate Square: "some hitches in helsinki square"; then "see if the paving making lighter fix can go everywhere else"): a pavement's picture is read one smaller copy at a time
+- Its depth is lighter in every city since 30 Dec 2026, a fifth off all that the Senate Square's paving costs (measured there alone; Martin, in Helsinki's Senate Square: "some hitches in helsinki square"; then "see if the paving making lighter fix can go everywhere else"): a pavement's picture is read one smaller copy at a time
   (a whole `lod`), never again where the eye's way meets the stone, and once towards the sun for how it leans (Riga's wet mirror wants both ways). It is all in `stoneTop`, so what goes through that or `standUp` has it. What a program's change costs,
   its text beside the old one on the same drawings: `node tools/program-cost.cjs name= has= v= city= pos=` (dev server, alone on the machine, a minute or two); whole frames differ by a third from run to run.
 - What flat stones had painted on for light (`0.8 * dot(sSl, ...)` in terrain.js) goes down where they stand up, or every edge is lit twice.

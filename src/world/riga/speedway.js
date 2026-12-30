@@ -104,6 +104,10 @@ function wornShale(m, worn, turns, phone, sharp, verge = false) {
   m.customProgramCacheKey = () => `speedway worn ${turns} ${phone} ${verge}`;
 }
 
+// the shale's top as it is drawn, for what lies on it (its glowing edges: src/cities/riga.js), and whether its ruts are in yet
+export const shaleTop = (world) => (x, z) => world.heightAt(x, z) + (ruts ? ruts.even(x, z) - ruts.at(x, z) : 0);
+export const shaleKnown = () => !ruts || ruts.here || ruts.gone;
+
 // ---- before the map squares load (src/world/riga/world.js)
 export function speedWorld(world) {
   const v = world.vectors, ring = { outer: R, holes: [L.slice().reverse()] };

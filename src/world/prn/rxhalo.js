@@ -61,9 +61,10 @@ function soften(L, edge) {
 // band, fence, lift, spread, bandA: the band's width (m), the fence's height (0 none), how far over the ground, how far
 // round each point the ground's highest is read, the band's alpha at the border, the course points it is smoothed over
 // either side (Audru's as they were by default); edge: the borders softened for the band (m, 0 as
-// painted; see soften); colours: the left border's and the right's; deck: 1 where the course runs over a bridge's deck, not under it
+// painted; see soften); colours: the left border's and the right's; deck: 1 where the course runs over a bridge's deck, not under it;
+// inset: how far inside the border the band begins (m); top(x, z): the ground as it is drawn there, where that is not the map's; may(): false while that is not known yet
 export function createRxHalo(scene, world, { course = RX, circuit = LAP, keep = null, name = 'rallycross halo',
-  band = BAND, fence = FENCE, lift = LIFT, spread = SPREAD, bandA = BAND_A, smooth = 6, edge = 0, colours = COLOURS, deck = 0 } = {}) {
+  band = BAND, fence = FENCE, lift = LIFT, spread = SPREAD, bandA = BAND_A, smooth = 6, edge = 0, colours = COLOURS, deck = 0, inset = 0, top = null, may = null } = {}) {
   const P = course.pts, N = P.length, inCircuit = circuitRoad(circuit), ON = onCircuit(P, inCircuit);
   const KEEP = [0, 1].map((k) => Float32Array.from({ length: N }, (_, i) => (keep ? keep(i, k) : 1)));
   const own = new THREE.Group(), shared = new THREE.Group();
@@ -91,7 +92,7 @@ export function createRxHalo(scene, world, { course = RX, circuit = LAP, keep = 
 
   const topNear = (x, z) => {
     let y = -1e9;
-    for (const [a, b] of [[0, 0], [spread, 0], [-spread, 0], [0, spread], [0, -spread]]) y = Math.max(y, world.topAt ? world.topAt(x + a, z + b, deck) : world.heightAt(x + a, z + b));
+    for (const [a, b] of [[0, 0], [spread, 0], [-spread, 0], [0, spread], [0, -spread]]) y = Math.max(y, top ? top(x + a, z + b) : world.topAt ? world.topAt(x + a, z + b, deck) : world.heightAt(x + a, z + b));
     return y + lift;
   };
   // (the course's points are 1 m apart: smoothed over 6 either side, as the circuit's bands over 3 of 2 m; src/race/edgelevel.js)
@@ -111,7 +112,7 @@ export function createRxHalo(scene, world, { course = RX, circuit = LAP, keep = 
           const s = tz * dx - tx * dz > 0 ? 1 : -1; dx = tz * s; dz = -tx * s;
         }
         const l = Math.hypot(dx, dz) || 1;
-        outer.push([x, z, i]); inner.push([x + (dx / l) * band, z + (dz / l) * band]);
+        outer.push([x + (dx / l) * inset, z + (dz / l) * inset, i]); inner.push([x + (dx / l) * (inset + band), z + (dz / l) * (inset + band)]);
       }
       const yo = level(outer.map(([x, z]) => topNear(x, z))), yi = level(inner.map(([x, z]) => topNear(x, z)));
       outer.splice(0, PAD); outer.length = n; inner.splice(0, PAD); inner.length = n;
@@ -157,6 +158,7 @@ export function createRxHalo(scene, world, { course = RX, circuit = LAP, keep = 
       a = fades[1](m === 'all'); mats[1].opacity = a; shared.visible = a > 0;
     },
     update(x, z) {
+      if (may && !may()) return;
       for (const ch of chunks) {
         if (ch.queued || Math.hypot(ch.cx - x, ch.cz - z) > NEAR) continue;
         let ok = true;

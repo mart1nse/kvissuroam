@@ -14,7 +14,7 @@ import { EE_MORE, HEL, HML, RIGA } from '../city.js';
 import { jobs } from '../jobs.js';
 import { canvasPage } from './packfront.js';
 
-// (and Estonia's cities, calmer: fewer windows lit, their walls worn only a little: Martin, 26 Dec 2026, "lightly yes, and not too dirty")
+// (and Estonia's cities, calmer: their walls worn only a little: Martin, 26 Dec 2026, "lightly yes, and not too dirty"; a share of 0.4 lit since 30 Dec, 0.3 before: he, "move lit windows from 0.3 to 0.4")
 // (and Riga, 27 Dec 2026: its plaster stays clean, so its walls are not worn; how many windows are lit follows its theme's `litwin`)
 export const ROOMS = (HML || HEL || RIGA || EE_MORE) && !/[?&]rooms=0\b/.test(typeof location === 'undefined' ? '' : location.search);
 
@@ -22,7 +22,7 @@ const none = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1);
 none.needsUpdate = true;
 // (uRooms: the share of the windows that are lit, the clock in seconds, 1 where the picture is the small one, how worn the walls are: 0.7 since
 // Martin's "reduce the dirtyness effect by a bit", 1 as first made; uFall: how much darker a street is towards its bottom)
-export const ROOM = { tRooms: { value: none }, uRooms: { value: EE_MORE ? new THREE.Vector4(0.3, 0, 0, 0.35) : RIGA ? new THREE.Vector4(0.34, 0, 0, 0) : new THREE.Vector4(0.36, 0, 0, 0.7) }, uFall: { value: EE_MORE ? 0.5 : RIGA ? 0.3 : 1 } };
+export const ROOM = { tRooms: { value: none }, uRooms: { value: EE_MORE ? new THREE.Vector4(0.4, 0, 0, 0.35) : RIGA ? new THREE.Vector4(0.34, 0, 0, 0) : new THREE.Vector4(0.36, 0, 0, 0.7) }, uFall: { value: EE_MORE ? 0.5 : RIGA ? 0.3 : 1 } };
 
 // the picture, once a page: a phone's half as fine
 let asked = false;

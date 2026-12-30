@@ -274,7 +274,7 @@ const {
   AHVRX_RX, createTracks,
 } = parts.hameenlinna;
 const { helsinkiWorld, helsinkiSpots, createThunder, bindThunderAds, createMetro, createSkywheel, createTunnels, createVantaa, vantaaWorld, VANTAA_RX, VANTAA_LAP, kartLock, createRaketti } = parts.helsinki;
-const { rigaWorld, rigaSpots, createBikernieki, BIKRX_RX, BIKRX_LAP, BIKRX_LAPS, bikRxWay, createBikRxHalo, createSpeedway } = parts.riga;
+const { rigaWorld, rigaSpots, createBikernieki, BIKRX_RX, BIKRX_LAP, BIKRX_LAPS, bikRxWay, createBikRxHalo, createSpeedHalo, createSpeedway } = parts.riga;
 // (the track 'rx' of this page's city: the Audru rallycross in Pärnu, the SUPERMOTO gravel lap in Rapla, src/race/smrules.js,
 // Tapa's autocross on a Tallinn page that has the town, src/race/taparules.js, Ahvenisto's rallycross beside its circuit,
 // src/race/ahvrxrules.js, Biķernieki's inside and over its circuit, src/race/bikrxrules.js)
@@ -1683,13 +1683,14 @@ const LOOK_OPTS = {
   // (20 Dec 2026, 21:09 Tallinn, his "drop fog shadows every where, set to 0. in compensation bump up fog darkness by 0.1 in all cities")
   2: 'curve:0.56,sat:0.9,green:0.3,vig:1.4,grain:0.012,dusk:0.5,glow:0,knee:0.9,spread:0,blur:0.9,dof:0.35,lenstype:0,btone:0.45,bgrain:1,bgsize:1,droad:3.5,dahead:0.6,dside:0.5,lens:0,sunh:23,amber:0.5,cloud:1,shaft:3.8,srays:2.55,crays:1.05,mrays:3,dapple:1,cdapple:0.85,haze0:0,haze1:200,haze2:380,ftone:0.8,bhaze:0.9,bcool:0.12,mist:0.04,fdark:0.35,fsat:1.1,fgrain:0.05,fshadow:0,fslit:0.2,lowc:3,lowh:15,lowt:0.75,lowsat:1.15,cshade:1,gmist:0.25,gmsize:2.05,gmwide:4,gmmid:0.15,gmmidh:5,gmmidv:1.15,gmmidsz:3,mdark:0.3,msat:1.25,mirror:2.5,rroad:1.5,sroad:2.8,froad:3.2,topsky:1.5,gloss:0.2,streak:1.2,lgloss:0.85,film:1,line:0.1,rough:1,patch:0.85,damp:0.5,puddle:1.5,pudamt:1,dew:1.4,dewamt:0.65,gravel:0.65,gpatch:0.35,tcon:1,tsat:1,tfit:0.02,autumn:1.45,bare:1.3,wfloor:1,mfloor:1.05,dust:1.3,speck:0.1,leaves:1',
 };
+// (30 Dec 2026, Martin: "reduce speed blur in all cities except rapla by 0.15": Pärnu's `blur` 0.5 to 0.35, the others' and Biķernieki's own 0.8 to 0.65)
 // (the Audru circuit's trial, ?rich=1 in Pärnu: Martin's line of 15 Dec 2026 10:02 Tallinn, "new defaults. also do the
 // implementation now in audru too", with two values of its own for open fields and a start that faces the sun: the haze
 // thick by 500 m and the far things kept thinly to 1.3 km (his 270 and 450 hid the lap's far side, 750 m from the
 // line, and the map loads no further than the haze's end); his shafts 3.8 since the lens shuts down for an open sun)
 // (20 Dec 2026, 12:34 Tallinn, his "pärnu only defaults:" with this line, exactly: the haze thick by 420 m, far things to 490)
   // (20 Dec 2026, 21:09 Tallinn, his "drop fog shadows every where, set to 0. in compensation bump up fog darkness by 0.1 in all cities")
-if (PARNU) LOOK_OPTS[2] = 'curve:0.46,sat:0.99,green:0.22,vig:1.26,grain:0.012,dusk:0,glow:0,knee:0.87,spread:0,blur:0.5,dof:0.2,lenstype:0,btone:0.35,bgrain:0.5,bgsize:1,droad:4.8,dahead:1,dside:0.75,lens:0,sunh:21,amber:0.15,cloud:1.2,shaft:3.8,srays:2,crays:2.25,mrays:3,dapple:1,cdapple:0.75,haze0:0,haze1:420,haze2:490,ftone:0.95,bhaze:0.9,bcool:0.12,mist:0.04,fdark:0.3,fsat:1,fgrain:0.05,fshadow:0,fslit:0.3,lowc:3,lowh:13,lowt:0,lowsat:1,cshade:2,gmist:0.05,gmsize:1.4,gmwide:4,gmmid:0.15,gmmidh:20,gmmidv:0.75,gmmidsz:3,mdark:0.2,msat:1,mirror:2.8,rroad:2.2,sroad:3.2,froad:3.6,topsky:1.6,gloss:0,streak:1.2,lgloss:1,film:0.45,line:0.2,rough:1,patch:0.65,damp:0.1,puddle:0.75,pudamt:0.4,dew:0.4,dewamt:0.7,gravel:0.2,gpatch:0.35,tcon:1,tsat:0.6,tfit:0.06,autumn:1.3,bare:0.95,wfloor:1,mfloor:1.2,dust:3.1,speck:0.1,leaves:1';
+if (PARNU) LOOK_OPTS[2] = 'curve:0.46,sat:0.99,green:0.22,vig:1.26,grain:0.012,dusk:0,glow:0,knee:0.87,spread:0,blur:0.35,dof:0.2,lenstype:0,btone:0.35,bgrain:0.5,bgsize:1,droad:4.8,dahead:1,dside:0.75,lens:0,sunh:21,amber:0.15,cloud:1.2,shaft:3.8,srays:2,crays:2.25,mrays:3,dapple:1,cdapple:0.75,haze0:0,haze1:420,haze2:490,ftone:0.95,bhaze:0.9,bcool:0.12,mist:0.04,fdark:0.3,fsat:1,fgrain:0.05,fshadow:0,fslit:0.3,lowc:3,lowh:13,lowt:0,lowsat:1,cshade:2,gmist:0.05,gmsize:1.4,gmwide:4,gmmid:0.15,gmmidh:20,gmmidv:0.75,gmmidsz:3,mdark:0.2,msat:1,mirror:2.8,rroad:2.2,sroad:3.2,froad:3.6,topsky:1.6,gloss:0,streak:1.2,lgloss:1,film:0.45,line:0.2,rough:1,patch:0.65,damp:0.1,puddle:0.75,pudamt:0.4,dew:0.4,dewamt:0.7,gravel:0.2,gpatch:0.35,tcon:1,tsat:0.6,tfit:0.06,autumn:1.3,bare:0.95,wfloor:1,mfloor:1.2,dust:3.1,speck:0.1,leaves:1';
 // (Tartu's trial, ?rich=1 on a Tartu page: Rapla's line with the haze of a town, thick by 600 m and the far things kept
 // thinly to 900, for him to tune with ?tune=1; of its values those of the parts a Tartu page has not are left out)
 // (and Tallinn's, the same line: Martin, 15 Dec 2026 late, "add everything in the same way to tallinn too, with same
@@ -1718,7 +1719,7 @@ if (RICH_TOWN || HML || BORN_NEW) {
   // mirror updates differing": the computers' line with the car's mirror as before, cdapple 1, rroad 1.8, topsky 1.8)
   // (20 Dec 2026, 21:02 Tallinn, his "turned down a few things ... make default in tartu and tln": glow, spread, mist, gmist 0, lens 0; fog darkness back to 0.5 at 21:06, "accidentaly moved fog darnkess to 0")
   // (20 Dec 2026, 21:09 Tallinn, his "drop fog shadows every where, set to 0. in compensation bump up fog darkness by 0.1 in all cities")
-  LOOK_OPTS[2] = 'curve:0.44,sat:0.9,green:0.1,vig:1.2,grain:0.012,dusk:0,glow:0,knee:0.95,spread:0,blur:0.8,dof:0.25,lenstype:0,btone:0.5,bgrain:1.5,bgsize:1,droad:6,dahead:0.6,dside:0.5,lens:0,sunh:21,amber:0.3,cloud:1,shaft:4.6,srays:2.75,crays:0.95,mrays:3,dapple:0.25,cdapple:1,carao:0.7,carlow:2,carshade:0.35,haze0:0,haze1:300,haze2:400,ftone:0.95,bhaze:1.1,bcool:0.12,mist:0,fdark:0.6,fsat:1,fgrain:0,fshadow:0,fslit:0.4,lowc:2.55,lowh:71,lowt:0,lowsat:0.8,cshade:1,gmist:0,gmsize:1.25,gmwide:2.3,gmmid:0.2,gmmidh:20,gmmidv:1.2,gmmidsz:3,mdark:0.15,msat:1.25,mirror:2.5,rroad:1.8,sroad:2.8,froad:3.2,topsky:1.8,gloss:0.2,streak:2.5,lgloss:1.5,film:0.75,line:0,rough:1,patch:0.85,gpatch:1,glass:1,glasso:0.1,tcon:0.5,tsat:0.5,tfit:0.12,autumn:1.1,bare:1.4,wfloor:1,mfloor:1,mgreen:0.6,mvary:0.95';
+  LOOK_OPTS[2] = 'curve:0.44,sat:0.9,green:0.1,vig:1.2,grain:0.012,dusk:0,glow:0,knee:0.95,spread:0,blur:0.65,dof:0.25,lenstype:0,btone:0.5,bgrain:1.5,bgsize:1,droad:6,dahead:0.6,dside:0.5,lens:0,sunh:21,amber:0.3,cloud:1,shaft:4.6,srays:2.75,crays:0.95,mrays:3,dapple:0.25,cdapple:1,carao:0.7,carlow:2,carshade:0.35,haze0:0,haze1:300,haze2:400,ftone:0.95,bhaze:1.1,bcool:0.12,mist:0,fdark:0.6,fsat:1,fgrain:0,fshadow:0,fslit:0.4,lowc:2.55,lowh:71,lowt:0,lowsat:0.8,cshade:1,gmist:0,gmsize:1.25,gmwide:2.3,gmmid:0.2,gmmidh:20,gmmidv:1.2,gmmidsz:3,mdark:0.15,msat:1.25,mirror:2.5,rroad:1.8,sroad:2.8,froad:3.2,topsky:1.8,gloss:0.2,streak:2.5,lgloss:1.5,film:0.75,line:0,rough:1,patch:0.85,gpatch:1,glass:1,glasso:0.1,tcon:0.5,tsat:0.5,tfit:0.12,autumn:1.1,bare:1.4,wfloor:1,mfloor:1,mgreen:0.6,mvary:0.95';
   // Tallinn's own since 16 Dec 2026 (Martin, 13:35 Tallinn: "could you save this for tallinn:" with his line); Tartu keeps
   // the line above
   // (his second, 18:36 Tallinn the same day: "save tallinn new defaults")
@@ -1737,7 +1738,7 @@ if (RICH_TOWN || HML || BORN_NEW) {
   // mirror updates differing": the computers' line with the car's mirror as before, cdapple 1, rroad 1.8, topsky 1.8)
   // (20 Dec 2026, 21:02 Tallinn, his "turned down a few things ... make default in tartu and tln": glow, spread, mist, gmist 0, lens 0; fog darkness back to 0.5 at 21:06, "accidentaly moved fog darnkess to 0")
   // (20 Dec 2026, 21:09 Tallinn, his "drop fog shadows every where, set to 0. in compensation bump up fog darkness by 0.1 in all cities")
-  if (RICH_TALLINN) LOOK_OPTS[2] = 'curve:0.44,sat:0.9,green:0.1,vig:1.2,grain:0.012,dusk:0,glow:0,knee:0.95,spread:0,blur:0.8,dof:0.25,lenstype:0,btone:0.5,bgrain:1.5,bgsize:1,droad:6,dahead:0.6,dside:0.5,lens:0,sunh:21,amber:0.3,cloud:1,shaft:4.6,srays:2.75,crays:0.95,mrays:3,dapple:0.25,cdapple:1,carao:0.7,carlow:2,carshade:0.35,haze0:0,haze1:300,haze2:400,ftone:0.95,bhaze:1.1,bcool:0.12,mist:0,fdark:0.6,fsat:1,fgrain:0,fshadow:0,fslit:0.4,lowc:2.55,lowh:71,lowt:0,lowsat:0.8,cshade:1,gmist:0,gmsize:1.25,gmwide:2.3,gmmid:0.2,gmmidh:20,gmmidv:1.2,gmmidsz:3,mdark:0.15,msat:1.25,mirror:2.5,rroad:1.8,sroad:2.8,froad:3.2,topsky:1.8,gloss:0.2,streak:2.5,lgloss:1.5,film:0.75,line:0,rough:1,patch:0.85,gpatch:1,glass:1,glasso:0.1,tcon:0.5,tsat:0.5,tfit:0.12,autumn:1.1,bare:1.4,wfloor:1,mfloor:1,mgreen:0.6,mvary:0.95';
+  if (RICH_TALLINN) LOOK_OPTS[2] = 'curve:0.44,sat:0.9,green:0.1,vig:1.2,grain:0.012,dusk:0,glow:0,knee:0.95,spread:0,blur:0.65,dof:0.25,lenstype:0,btone:0.5,bgrain:1.5,bgsize:1,droad:6,dahead:0.6,dside:0.5,lens:0,sunh:21,amber:0.3,cloud:1,shaft:4.6,srays:2.75,crays:0.95,mrays:3,dapple:0.25,cdapple:1,carao:0.7,carlow:2,carshade:0.35,haze0:0,haze1:300,haze2:400,ftone:0.95,bhaze:1.1,bcool:0.12,mist:0,fdark:0.6,fsat:1,fgrain:0,fshadow:0,fslit:0.4,lowc:2.55,lowh:71,lowt:0,lowsat:0.8,cshade:1,gmist:0,gmsize:1.25,gmwide:2.3,gmmid:0.2,gmmidh:20,gmmidv:1.2,gmmidsz:3,mdark:0.15,msat:1.25,mirror:2.5,rroad:1.8,sroad:2.8,froad:3.2,topsky:1.8,gloss:0.2,streak:2.5,lgloss:1.5,film:0.75,line:0,rough:1,patch:0.85,gpatch:1,glass:1,glasso:0.1,tcon:0.5,tsat:0.5,tfit:0.12,autumn:1.1,bare:1.4,wfloor:1,mfloor:1,mgreen:0.6,mvary:0.95';
   // A computer's own line in both towns, a phone keeps the one above (Martin, 19 Dec 2026, 09:43 Tallinn: "slight tweaks to
   // trt ant tln mirror parameters. is it possible to leave mobile as is but to add these to desktop only for the two
   // cities?": this line, exactly: CAR SUN DAPPLE 0.85, REAR ROAD and TOP SKY MIRROR 1.5, the road's film 0.75, where a phone keeps 1, 1.8, 1.8 and 0.8)
@@ -1745,8 +1746,11 @@ if (RICH_TOWN || HML || BORN_NEW) {
   // dahead 0.6 and dside 0.5 new in it; a computer's, as the morning's)
   // (20 Dec 2026, 21:02 Tallinn, his "turned down a few things ... make default in tartu and tln": glow, spread, mist, gmist 0, lens 0; fog darkness back to 0.5 at 21:06, "accidentaly moved fog darnkess to 0")
   // (20 Dec 2026, 21:09 Tallinn, his "drop fog shadows every where, set to 0. in compensation bump up fog darkness by 0.1 in all cities")
-  if (!isTouch) LOOK_OPTS[2] = 'curve:0.44,sat:0.9,green:0.1,vig:1.2,grain:0.012,dusk:0,glow:0,knee:0.95,spread:0,blur:0.8,dof:0.25,lenstype:0,btone:0.5,bgrain:1.5,bgsize:1,droad:6,dahead:0.6,dside:0.5,lens:0,sunh:21,amber:0.3,cloud:1,shaft:4.6,srays:2.75,crays:0.95,mrays:3,dapple:0.25,cdapple:0.85,carao:0.7,carlow:2,carshade:0.35,haze0:0,haze1:300,haze2:400,ftone:0.95,bhaze:1.1,bcool:0.12,mist:0,fdark:0.6,fsat:1,fgrain:0,fshadow:0,fslit:0.4,lowc:2.55,lowh:71,lowt:0,lowsat:0.8,cshade:1,gmist:0,gmsize:1.25,gmwide:2.3,gmmid:0.2,gmmidh:20,gmmidv:1.2,gmmidsz:3,mdark:0.15,msat:1.25,mirror:2.5,rroad:1.5,sroad:2.8,froad:3.2,topsky:1.5,gloss:0.2,streak:2.5,lgloss:1.5,film:0.75,line:0,rough:1,patch:0.85,gpatch:1,glass:1,glasso:0.1,tcon:0.5,tsat:0.5,tfit:0.12,autumn:1.1,bare:1.4,wfloor:1,mfloor:1,mgreen:0.6,mvary:0.95';
+  if (!isTouch) LOOK_OPTS[2] = 'curve:0.44,sat:0.9,green:0.1,vig:1.2,grain:0.012,dusk:0,glow:0,knee:0.95,spread:0,blur:0.65,dof:0.25,lenstype:0,btone:0.5,bgrain:1.5,bgsize:1,droad:6,dahead:0.6,dside:0.5,lens:0,sunh:21,amber:0.3,cloud:1,shaft:4.6,srays:2.75,crays:0.95,mrays:3,dapple:0.25,cdapple:0.85,carao:0.7,carlow:2,carshade:0.35,haze0:0,haze1:300,haze2:400,ftone:0.95,bhaze:1.1,bcool:0.12,mist:0,fdark:0.6,fsat:1,fgrain:0,fshadow:0,fslit:0.4,lowc:2.55,lowh:71,lowt:0,lowsat:0.8,cshade:1,gmist:0,gmsize:1.25,gmwide:2.3,gmmid:0.2,gmmidh:20,gmmidv:1.2,gmmidsz:3,mdark:0.15,msat:1.25,mirror:2.5,rroad:1.5,sroad:2.8,froad:3.2,topsky:1.5,gloss:0.2,streak:2.5,lgloss:1.5,film:0.75,line:0,rough:1,patch:0.85,gpatch:1,glass:1,glasso:0.1,tcon:0.5,tsat:0.5,tfit:0.12,autumn:1.1,bare:1.4,wfloor:1,mfloor:1,mgreen:0.6,mvary:0.95';
 }
+// (the Toomemägi lap's worn line half as shiny to the eye, 0.45 for 1.5 (0.75 hardly showed: the finish holds the brightest back), going over into the road along with the wear, tools/race/toome-gloss.py: 30 Dec 2026, Martin:
+// "toomemägi ideal line. perhaps make it also a bit less shiny, by 50% with smooth transition")
+if (RICH_TARTU) LOOK_OPTS[2] += ',lgloss:0.45';
 // Rapla's car mirror as the towns have it (Martin, 19 Dec 2026, 11:14 Tallinn: "Can you add the car mirror settings from Trt
 // tln to Rapla too. Only car mirror parts"): the paint's mirror and its road, side, front and top gains and the car's sun
 // dapple from the towns' lines, a computer's from theirs and a phone's from theirs; the rest of Rapla's line as it was
@@ -2557,7 +2561,7 @@ const stageBusy = () => !!stage && (stage.phase === 'count' || stage.phase === '
 // src/race/raadi.js, settleBehindBar; the first entry is what the frame keeps besides)
 const STAGE_KEEP = [null, { x: 2650, z: 490, r: 400 }];
 const keepStage = (h) => { if (!stage?.prebuilding) return h; STAGE_KEEP[0] = h; return STAGE_KEEP; };
-let hmlTrack = null, tapaCross = null, vantaa = null, thunder = null, raketti = null, bikernieki = null, bikRxHalo = null, speedway = null, helMetro = null, skywheel = null, helRails = null, helStations = null, helQuays = null, helTunnels = null, rigaRiver = null, railLines = null, tramTunnel = null;
+let hmlTrack = null, tapaCross = null, vantaa = null, thunder = null, raketti = null, bikernieki = null, bikRxHalo = null, speedHalo = null, speedway = null, helMetro = null, skywheel = null, helRails = null, helStations = null, helQuays = null, helTunnels = null, rigaRiver = null, railLines = null, tramTunnel = null;
 let alive = null, hmlTown = null, hmlWalks = null, hmlParts = null, hmlKerbs = null, nature = null, eePlaces = null;
 let tapaRails = null;
 let portal = null;      // (the portal over the highway where the town at a city's end begins, src/world/portal.js: Rõngu past Tartu, under ?fin=1)
@@ -3231,6 +3235,7 @@ async function boot() {
   raketti = HEL && HEL_PREVIEW ? createRaketti(scene, world, { shadows: !isTouch, note: (t, ms) => hud.note(t, ms), clunk: (kind, level) => audio.cover?.(kind, level) }) : null;      // Linnanmäki's tower that shoots a car up (src/world/hel/raketti.js)
   bikernieki = RIGA ? createBikernieki(scene, world, { shadows: !isTouch, phone: isTouch || !!xlow }) : null;   // the Biķernieki circuit's walls, fences, stands and kerbs (src/world/riga/bikernieki.js)
   bikRxHalo = RIGA ? createBikRxHalo(scene, world) : null;       // (its rallycross's glowing edges)
+  speedHalo = RIGA ? createSpeedHalo(scene, world) : null;       // (the speedway's)
   speedway = RIGA ? createSpeedway(scene, world, { shadows: !isTouch, phone: isTouch || !!xlow, sun: lights.sunOffset, renderer, fine: !isTouch && !xlow && !liteWhy && !LEAN && CHIP !== 'old' }) : null;   // the speedway oval beside its start straight (src/world/riga/speedway.js)
   // its Anderson's boards open the taproom's page, counted as their own (src/world/hel/thunderads.js, 'ht')
   if (thunder) bindThunderAds(() => thunder.adBoards, camera, canvas, (url) => (adViews ? adViews.open('ht', url) : window.open(url, '_blank', 'noopener')));
@@ -3692,7 +3697,7 @@ async function boot() {
     also: HML ? () => !!driftRuns?.shown : null,
     silent: () => !!ways?.on,
     // (Pärnu: on a rallycross lap only the rallycross's halo shows, src/world/prn/rxhalo.js)
-    edgesOff: () => !!rx?.running || !!ways?.on || !!driftRuns?.alone || (RIGA && !!(raceMode?.ghost || raceMode?.holding)),
+    edgesOff: () => !!rx?.running || !!speedLap?.running || !!ways?.on || !!driftRuns?.alone || (RIGA && !!(raceMode?.ghost || raceMode?.holding)),
     // (Riga's races are the rallycross's: no lap of the circuit begins in one)
     noLap: () => RIGA && !!raceMode?.ghost,
     // (where a point of the world is on the screen, for the drift score's fly-up marks; null behind the camera)
@@ -7633,10 +7638,11 @@ function frame(ts) {
       // otherwise its own stretches beside the circuit's (src/world/prn/rxhalo.js)
       rxPlace?.halo.mode(rx.running ? 'all' : race?.running || raceMode?.ghost || raceMode?.holding || !(rxBox(car.x, car.z) || rxNear(car.x, car.z)) ? 'off' : 'own');
       vantaa?.halo.mode(rx.running ? 'all' : race?.running || raceMode?.ghost || raceMode?.holding || !atFar() ? 'off' : 'own');
+      if (bikRxHalo) { bikRxHalo.update(car.x, car.z); speedHalo?.update(car.x, car.z); }      // (nothing had ever asked for the rallycross's: Martin, 30 Dec 2026)
       bikRxHalo?.mode(rx.running || raceMode?.ghost || raceMode?.holding ? 'all' : race?.running || !(rxBox(car.x, car.z) || rxNear(car.x, car.z)) ? 'off' : 'own');
       tapaCross?.halo.mode(rx.running ? 'all' : race?.running || raceMode?.ghost || raceMode?.holding || !atFar() ? 'off' : 'own');
     }
-    if (speedLap) { speedLap.update(car, carId, s0Short(), inpNow()); if (speedLap.running) tyreNag(!watch?.active, car.surface, null); }
+    if (speedLap) { speedLap.update(car, carId, s0Short(), inpNow()); if (speedLap.running) tyreNag(!watch?.active, car.surface, null); speedHalo?.mode(!race?.running && !raceMode?.ghost && !raceMode?.holding && speedLap.here(car.x, car.z) ? 'all' : 'off'); }
     if (velo) {
       velo.update(car, carId, s0Short(), inpNow());
       const on = velo.on || velo.running;
@@ -7969,7 +7975,7 @@ window.__game = !devHook ? { hitches, card: cardFrames, cardTrust, hold, pace: s
   hmlParts: () => (hmlParts || tartuParts)?.info(), rigaParts: () => rigaParts?.info(), rigaOld: () => rigaOld?.info(), rigaTimber: () => rigaTimber?.info(), rigaPetals: () => rigaPetals?.info(), greens: () => prnGreens?.info(), yards: () => prnYards?.info(),
   walks: () => (hmlKerbs || tartuKerbs)?.info(),
   tapaRails: () => tapaRails?.info(),
-  nature: () => nature, hmlKerbs: () => hmlKerbs?.info(), ahv: () => hmlTrack, thunder: () => thunder?.info(), bik: () => bikernieki?.info(), rxHalo: () => bikRxHalo, speedway: () => speedway?.info(), speedLap: () => speedLap, helMetro: () => helMetro?.info(), skywheel: () => skywheel, helRails: () => helRails?.info(), railLines: () => railLines, helStations: () => helStations?.info(), helQuays: () => helQuays?.info(), helTunnels: () => helTunnels,
+  nature: () => nature, hmlKerbs: () => hmlKerbs?.info(), ahv: () => hmlTrack, thunder: () => thunder?.info(), bik: () => bikernieki?.info(), rxHalo: () => bikRxHalo, speedHalo: () => speedHalo, speedway: () => speedway?.info(), speedLap: () => speedLap, helMetro: () => helMetro?.info(), skywheel: () => skywheel, helRails: () => helRails?.info(), railLines: () => railLines, helStations: () => helStations?.info(), helQuays: () => helQuays?.info(), helTunnels: () => helTunnels,
   drone: () => drone, input, portal: () => portal, rays: () => sunRays, ways: () => ways,
   hitches, card: cardFrames, cardTrust, hold, pace: steadyPace, dynres, spotSharp, cool, weigh, quiet, weighStart, weighList, holdTo, rattleAt, rattleInfo, occlusion,
   // advance the physics without rendering (used by automated tests)

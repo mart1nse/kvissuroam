@@ -309,6 +309,10 @@ def granite_wall(S, k, pts, top, col=RED_GRANITE, foot=None, part='ashlar', t=0.
             if inner is not None: b0, b1 = min(b0, inner - 0.2), min(b1, inner - 0.2)
             if behind and (b0 < h0 or b1 < h1): k.face(part, [q(s0, -t, min(b0, h0)), q(s1, -t, min(b1, h1)), q(s1, -t, h1), q(s0, -t, h0)], dim(col, 0.94), (-o[0], -o[1], 0)); k.face('stone', [q(s0, -t, h0), q(s1, -t, h1), q(s1, -t - over, h1), q(s0, -t - over, h0)], dim(cc, 0.8), (0, 0, -1))
         for s, sg in ((0, -1), (L, 1)): k.face('stone', [q(s, over, tp(s) - coping), q(s, -t - over, tp(s) - coping), q(s, -t - over, tp(s)), q(s, over, tp(s))], cc, (d[0] * sg, d[1] * sg, 0))
+        for s, sg, end in ((0, -1, a is pts[0]), (L, 1, b is pts[-1])):              # (where it ends one looks at its end: closed down into the ground, or its coping hung there by itself)
+            if not end or tuple(pts[0]) == tuple(pts[-1]): continue
+            g = min(gy(s), *(M.ground(a[0] + d[0] * (s + sg * e) - o[0] * w, a[1] + d[1] * (s + sg * e) - o[1] * w) for e in (0, 0.6) for w in (0, t))) - deep
+            if g < tp(s) - coping: k.face(part, [q(s, 0, g), q(s, -t, g), q(s, -t, tp(s) - coping), q(s, 0, tp(s) - coping)], dim(col, 0.94), (d[0] * sg, d[1] * sg, 0))
         if solid: S.wall((a[0] - o[0] * t / 2, a[1] - o[1] * t / 2), (b[0] - o[0] * t / 2, b[1] - o[1] * t / 2), top=max(ta, tb), low=low, half=t / 2)
 
 

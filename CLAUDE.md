@@ -3611,7 +3611,8 @@ along the streets, Biķernieki's lamps, flags, signs, cabinets and crowd bars, a
 ## Nothing hangs over the ground (30 Dec 2026)
 Martin, with four pictures from Helsinki: "Some fences barriers and bollards low poles hanging in the air".
 - A height asked once for a whole ring, row or fence hangs where the ground falls away from it: each post asks `M.ground` at its own place. The laser saw a statue's own base as ground, so never take a square's height at its statue. A wall's list of
-  heights is as long as its list of points, or its last stretch is left out while the railing on it stays. `granite_wall` draws its own back down to the ground now.
+  heights is as long as its list of points, or its last stretch is left out while the railing on it stays. `granite_wall` draws its own back down to the ground now. So too its open ends (the same day,
+  of Uspenski's: "this part seems in the air"); better still, a wall on a hill goes on until it meets something. Pavement the registers have where a bank stands today is cut by a line in `tools/hel/pavestray.py`.
 - After a bake of any place: `<venv python> tools/bake/floating.py hel|hml|riga|tln|tartu|rpl <place>` (some seconds; numpy and bpy). It names what ends in the air or has no back, with a view for `tools/hel/shots.mjs`: look before mending, as most
   of what it names in a whole city hangs in life too or stands on a floor the camera is under.
 

@@ -103,6 +103,7 @@ export function createRails(scene, world, { phone = false, shadows = true, when 
     R = tracks; cells.again();
     if (NORTH) underLeaves(steelMat());
     if (NORTH || RAIN) for (const m of [streetMat(), steelMat()]) warm.soon(m, { shadows });      // (their programs as the city starts, not as the first track comes near)
+    if (RIGA || NORTH) warm.soon(wireMat(), { shadows: false, bare: true });      // (and the wires' over them)
   }
 
   // where along a track, with its way there

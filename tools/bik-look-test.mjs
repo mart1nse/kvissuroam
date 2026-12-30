@@ -50,7 +50,7 @@ for (const part of ['computer', 'phone']) {
   ok(Object.values(r.on).every((v) => v === 1), `whole on all three tracks ${JSON.stringify(r.on)}`);
   ok(r.way.filter(([d]) => d <= 290).every((w) => w[1] === 1) && r.way.filter(([d]) => d >= 602).every((w) => w[1] === 0), 'whole to 300 m, none from 600 m');
   ok(r.way.every((w, i) => !i || Math.abs(w[2] - r.way[i - 1][2]) < 4), 'the haze goes over by under 4 m in 2 m of way');
-  ok(r.city.haze1 === (await p.evaluate(() => __game.placeLook.base('haze1'))) && Math.abs(r.city.haze1 - 360) < 1 && r.city.haze0 === 0, `the city's own values past it (haze ${r.city.haze0} to ${r.city.haze1}, ${r.city.haze2})`);
+  ok(r.city.haze1 === (await p.evaluate(() => __game.placeLook.base('haze1'))) && Math.abs(r.city.haze1 - 360) < 1 && Math.abs(r.city.haze0 - 220) < 1 && r.city.fdark === 0.55, `the city's own values past it (haze ${r.city.haze0} to ${r.city.haze1}, ${r.city.haze2})`);
   ok(JSON.stringify(r.city) === JSON.stringify(r.city2) && JSON.stringify(r.back) === JSON.stringify(spawn), 'there and back again to the last figure');
   // (No program is made by it: a page crossing over and back five times and one standing still had the same 155, 29 Dec 2026. Not held here: the
   // place goes on bringing in its own things, each with its program, for a minute after the road opens.)

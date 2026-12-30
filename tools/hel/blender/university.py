@@ -29,7 +29,7 @@ low = min(M.ground(*q(s, 10.4)) for s in (s0, 42, s1)); steps(S, k, q(s0, 6.0), 
 W = S.turn(k, S.o, 0, f)
 for s, g in ((s0 - 1.0, -1), (s1 + 1.0, 1)):
     a, b = q(s - 1.0, 9.6), q(s + 1.0, 4.4); top = Y + 0.12
-    granite_wall(S, k, [q(s - 1, 1.3), q(s - 1, 9.4), q(s + 1, 9.4), q(s + 1, 1.3)][::-1], top, FOOT, t=1.0, over=0.05)
+    granite_wall(S, k, [q(s - 1, 1.3), q(s - 1, 9.4), q(s + 1, 9.4), q(s + 1, 1.3)], top, FOOT, t=1.0, over=0.05)
     p = S.uv(q(s, 8.4)); W.box('stone', p[0] - .5, p[0] + .5, p[1] - .5, p[1] + .5, top, top + .3, P); W.lathe('metal', *p, [(0.24, top + .3), (0.16, top + .55), (0.09, top + .8), (0.08, top + 2.9), (0.13, top + 3.0), (0.06, top + 3.1)], IRON, 8)
     W.lathe('milk', *p, [(0.13, top + 3.1), (0.23, top + 3.55)], 0xfff0d8, 6, cap=False); W.lathe('metal', *p, [(0.28, top + 3.55), (0.28, top + 3.6), (0.1, top + 3.8), (0.04, top + 3.95)], IRON, 6); S.post(*q(s, 8.4), 0.3, top + 3)
 k.shade(2.0, 26, 0.7, others=[f]); f.shade(0.7, 14, 0.6, others=[k])

@@ -21,7 +21,7 @@ export { createTimber } from '../world/riga/timber.js';
 export { createPetals } from '../world/riga/petals.js';
 // (the Old Town's iron signs, neon, window boxes, lines of lights and the gateways one looks in through, src/world/riga/oldtown.js)
 export { createOldTown } from '../world/riga/oldtown.js';
-export const SKY_FIRST = 'AFTER RAIN';      // (the sky its pages open with, src/sky/styles.js; Martin, 26 Dec 2026: "Riga sky to after rain default")
+export const SKY_FIRST = 'STAR SILK';      // (the sky its pages open with, src/sky/styles.js; Martin, 30 Dec 2026: "sky slik theme is super beautiful, lets put that one as default"; AFTER RAIN from 26 Dec)
 // (what its SKY pill and the sliders' first line, RIGA THEME, go through: Martin, 25 Dec 2026: "Let's try all? Add a new slide for easier flicking between the new ones")
 // (and "leave only after rain, teal orange, stardrift, storm heart and nebula. delete other riga presets", 30 Dec 2026, with the galaxy he had built further)
 export const SKY_THEMES = ['AFTER RAIN', 'TEAL AND ORANGE', 'STARDRIFT', 'STORM HEART', 'NEBULA', 'MILKY WAY', 'STAR SILK'];
@@ -40,7 +40,7 @@ export { createAmbience } from '../world/riga/ambience.js';
 export { createCarLights, CAR_BEAMS, CAR_AIR } from '../cars/carlights.js';
 export { createWorldLamps, WORLD_BEAMS } from '../cars/worldlamps.js';
 export const CAR_DARK = () => 0.8;
-export const CAR_BURN = 1.25;      // (over the 0.8: this evening is a bright one)      // (how dark its evenings are for them: AFTER RAIN is dusk, not night)
+export const CAR_BURN = 1.25;      // (over the 0.8: this evening is a bright one; how dark its evenings are for them: dusk, not night)
 // (the street lamps' light through the crowns, leaf shadows on road and walls: Helsinki's own, Martin's 19 of twenty)
 export { createLampLight } from '../lamplight.js';
 // (the rooms behind its windows, what they and its shops throw on the pavement: Martin, 27 Dec 2026)

@@ -1,7 +1,7 @@
 // Riga among the other cities, on the built game's own server (behind ?riga=1; Martin, 27 Dec 2026: "do extensive testing on all latvia"):
 //   city    without the key nothing says Riga or can open it; with it Riga is a seventh city with a room, a lap and boards of its own, and the
 //           driving screen's row goes there from Tartu and Helsinki and back
-//   race    two players there see each other, vote a race and drive it whole, three laps of the rallycross: both finish in the time they drove, the winner first; then one watches
+//   race    two players there see each other, vote a race and drive it whole, one lap of the rallycross: both finish in the time they drove, the winner first; then one watches
 //           the other, and each one's lap of the race is taken by Riga's room
 //   npm run build, then node --import ./tools/draw-nothing.mjs tools/riga-city-test.mjs [only=city|race] [port=<a running wrangler dev>]
 //   (each part some 4 minutes; the two can run side by side, each with a server of its own)
@@ -92,8 +92,8 @@ if (only.includes('city')) {
 
 if (only.includes('race')) {
   console.log('two players');
-  // the race's own course, Biķernieki's rallycross, three laps of it (src/race/bikrxrace.js); the best and the last word of each lap are the page's own
-  const P = JSON.parse(readFileSync(new URL('../src/race/bikrx.json', import.meta.url))).pts.filter((q, i) => i % 2 === 0), N = P.length, ROUNDS = 3;
+  // the race's own course, Biķernieki's rallycross, as many laps as a race has (src/race/bikrxrace.js); the best and the last word of each lap are the page's own
+  const P = JSON.parse(readFileSync(new URL('../src/race/bikrx.json', import.meta.url))).pts.filter((q, i) => i % 2 === 0), N = P.length, ROUNDS = +/BIKRX_LAPS = (\d+)/.exec(readFileSync(new URL('../src/race/bikrxrace.js', import.meta.url), 'utf8'))[1];
   // a drive of it as a good one goes: by its bends (`g`, m/s2 to the side), its brakes and what the car pulls, a place every tenth
   const lap = (g, side, power) => {
     const line = P.map((q, i) => { const a = P[(i + N - 1) % N], c = P[(i + 1) % N], l = Math.hypot(c[0] - a[0], c[1] - a[1]); return [q[0] - (c[1] - a[1]) / l * side, q[1] + (c[0] - a[0]) / l * side]; });

@@ -10,6 +10,7 @@ import * as THREE from 'three';
 import { jobs } from '../../jobs.js';
 import { nearby } from '../../still.js';
 import { underLeaves } from '../leaftop.js';
+import { keepWet } from '../wettop.js';
 import { packedSteps } from '../../ktx2.js';
 import { skyPics } from '../../sky/skypics.js';
 import { bakedCopies, bakedLot, bakedMesh, bakedModels } from '../tln/bake.js';
@@ -68,25 +69,38 @@ const WORN = !/[?&]swworn=0/.test(globalThis.location?.search || ''), WORN_OUT =
 const ruts = WORN && RUTS ? createRuts({ find, L, RX, RZ, WL, WR }) : null;                                     // (its ruts and ridges under the wheels: speedruts.js)
 // A computer reads the light and the packed ground from a picture four times as fine across and twice along once that is in (FINE, below; Martin, the same evening: "looks a bit
 // soft and low resolution when more far away ... on computers if there is room, then perhaps indeed make it sharper"): `sharp` is the soft picture until then, whose first two channels are the same.
-function wornShale(m, worn, turns, phone, sharp) {
+// And the white line is in the shale, not a strip laid on it, and the shale goes on inside it (`verge`: the same material on a rim of its own; Martin, 30 Dec 2026, of a still of the
+// inside of a bend: "the transition to the inside corner around the white line ... should perhaps be more unified"): a hand wide, dusty, buried here and there, as wide as it is in every dot, so it does not blink.
+const LINE = [0.03, 0.18];                        // (m out from the inner edge)
+function wornShale(m, worn, turns, phone, sharp, verge = false) {
   m.onBeforeCompile = (sh) => {
     sh.uniforms.uWorn = { value: worn }; sh.uniforms.uSharp = sharp;
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nuniform sampler2D uWorn;${phone ? '' : '\nuniform sampler2D uSharp;'}`)
       .replace('#include <color_fragment>', `#include <color_fragment>
       {
-        vec2 at = vec2(vMapUv.x / ${turns.toFixed(1)}, vMapUv.y * ${(TILE / WORN_OUT).toFixed(4)});
+        vec2 at = vec2(vMapUv.x / ${turns.toFixed(1)}, ${verge ? 'abs(vMapUv.y)' : 'vMapUv.y'} * ${(TILE / WORN_OUT).toFixed(4)});
         vec3 w = texture2D(uWorn, at).rgb;${phone ? '' : `
-        w.rg = texture2D(uSharp, at).rg;`}
+        w.rg = texture2D(uSharp, at).rg;`}${verge ? `
+        float away = clamp(-vMapUv.y * ${(TILE / 0.9).toFixed(3)}, 0.0, 1.0);
+        w = mix(w, vec3(0.5, 0.0, 0.34), away);` : ''}
         float t = sampledDiffuseColor.g / 0.52;
         float lo = smoothstep(0.24, 0.62, w.b + 0.30 * (t - 1.0));
         float pk = smoothstep(0.08, 0.78, w.g - 0.16 * (t - 1.0)) * (1.0 - lo);
         ${phone ? 'float big = 1.0 + 0.5 * (t - 1.0);' : 'float big = 1.0; if (lo > 0.0) big = 1.0 + 1.5 * (texture2D(map, vMapUv.yx * 1.63).g / 0.52 - 1.0);'}
         diffuseColor.rgb *= mix(1.0, 1.0 / max(t, 0.4), 0.55 * pk);
-        diffuseColor.rgb *= mix(vec3(1.0), vec3(0.55, 0.48, 0.41), pk) * mix(vec3(1.0), vec3(1.17, 1.14, 1.09) * big, lo);
-        diffuseColor.rgb *= clamp(2.0 * w.r, 0.35, 1.7);
+        diffuseColor.rgb *= mix(vec3(1.0), vec3(0.65, 0.585, 0.52), pk) * mix(vec3(1.0), vec3(1.13, 1.105, 1.065) * big, lo);
+        diffuseColor.rgb *= clamp(mix(1.0, 2.0 * w.r, 0.76), 0.54, 1.5);${verge ? `
+        diffuseColor.a = smoothstep(0.30, 0.62, diffuseColor.a + 0.45 * (t - 1.0));` : `
+        float q = vMapUv.y * ${TILE.toFixed(1)}, dot_ = max(fwidth(q), 0.004);
+        float line = (clamp(q + 0.5 * dot_, ${LINE[0]}, ${LINE[1]}) - clamp(q - 0.5 * dot_, ${LINE[0]}, ${LINE[1]})) / dot_;
+        if (line > 0.0) {
+          float lies = textureLod(map, vec2(vMapUv.x * 0.37, 0.31), 2.0).g / 0.52 - 1.0;
+          line *= 0.9 - 0.78 * smoothstep(-0.12, 0.34, 0.9 * lies + 0.35 * w.b + 0.55 * (t - 1.0));
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.62, 0.59, 0.55) * (0.82 + 0.18 * t), line);
+        }`}
       }`);
   };
-  m.customProgramCacheKey = () => `speedway worn ${turns} ${phone}`;
+  m.customProgramCacheKey = () => `speedway worn ${turns} ${phone} ${verge}`;
 }
 
 // ---- before the map squares load (src/world/riga/world.js)
@@ -115,8 +129,9 @@ export function speedWorld(world) {
   world.wallSwing = true;                         // (and a hard hit throws the car off and round: only at what says `scrub`, so here alone in Riga)
 }
 
-// ---- how near its fine form, how far any of it (m); what is not here goes by squares of ground
-const REACH = { st: [70, 900], temp: [60, 600], mast: [60, 900], stage: [55, 500], tent: [45, 400] }, SMALL = [38, 260], SQUARE = 50;
+// ---- how near its fine form, how far any of it (m); what is not here goes by squares of ground. KEPT: a good computer keeps the stands fine from anywhere on the oval (Martin, 30 Dec 2026:
+// "th egrandstand detail can perhaps in good computers be kept an dnot built in and out every lap")
+const REACH = { st: [70, 900], temp: [60, 600], mast: [60, 900], stage: [55, 500], tent: [45, 400] }, KEPT = { st: [270, 900], temp: [270, 600], mast: [120, 900] }, SMALL = [38, 260], SQUARE = 50;
 const NET_UP = 0.02, TILE = 4;                    // (m the net lies over its own heights; m the shale's picture covers)
 const SW_BENDS = [[80, 215], [262, 397]];         // (course points of the two bends, as src/race/speedwayrules.js)
 const TAPE_UP = 2.6, TAPE_V = 14;                 // the tapes' way up the posts (m), and how fast they fly
@@ -127,6 +142,7 @@ export function createSpeedway(scene, world, { shadows = true, phone = false, su
   scene.add(group);
   // the ground as it was measured, and the shale's top as it is drawn: the ruts evened over its own corners' distance, never under the map's ground
   const h = (x, z) => world.heightAt(x, z) - (ruts ? ruts.at(x, z) : 0), top = (x, z) => h(x, z) + (ruts ? ruts.even(x, z) : 0), f = phone ? 0.6 : 1;
+  const reach = fine ? { ...REACH, ...KEPT } : REACH;
   const sharp = { value: null };                 // (what the shale's program reads its light and packed ground from: wornShale)
   let built = false, done = false, tape = null, tapeY = 0, tapeV = 0, cones = null, flying = 0;
 
@@ -148,6 +164,7 @@ export function createSpeedway(scene, world, { shadows = true, phone = false, su
     if (ruts) { let in_ = false; ruts.load().then(() => { in_ = true; }); while (!in_) yield 'wait'; if (ruts.here) world.rutTug = ruts.tug; }
     yield* shale();
     yield* paint();
+    yield* flag();
     // ---- the start's tapes, a piece of their own: they fly up
     const ty = h(PLAN.start.x, PLAN.start.z);
     tape = M.tape.map(({ part, geo }) => { const m = bakedMesh(part, geo, { x: PLAN.start.x, y: ty, z: PLAN.start.z, yaw: PLAN.start.yaw, shadows, within: 160 * f, name: 'speedway tapes' }); m.scale.x = PLAN.start.wide / 12; m.updateMatrix(); m.userData.y = ty; group.add(m); return m; });
@@ -156,7 +173,7 @@ export function createSpeedway(scene, world, { shadows = true, phone = false, su
     for (const [name, x, z, yaw, up] of PLAN.things) {
       if (!M[name]) { console.warn(`speedway: no model ${name}`); continue; }
       if (name === 'cone') { row.push([x, h(x, z), z, yaw]); continue; }
-      const kind = REACH[name.replace(/\d+$|f$/, '')], key = kind ? `${name} ${x}` : `${Math.floor(x / SQUARE)} ${Math.floor(z / SQUARE)}`;
+      const kind = reach[name.replace(/\d+$|f$/, '')], key = kind ? `${name} ${x}` : `${Math.floor(x / SQUARE)} ${Math.floor(z / SQUARE)}`;
       let l = lots.get(key);
       if (!l) lots.set(key, (l = { reach: kind || SMALL, fine: [], far: [] }));
       const y = h(x, z) + up;
@@ -238,6 +255,56 @@ export function createSpeedway(scene, world, { shadows = true, phone = false, su
     const m = new THREE.Mesh(g, mat);
     m.name = 'speedway shale'; m.userData.noOcc = true; m.receiveShadow = true; m.matrixAutoUpdate = false; m.userData.ahead = true;
     group.add(m);
+    if (!map || !worn) return;
+    yield 'frame';
+    // what the wheels have carried over the line: a rim inside it, the same shale, greyer and with weeds in it, its edge in grains and nowhere the same width
+    const VC = phone ? 3 : 5, V = 3.4, vn = rows * (VC + 1), vp = new Float32Array(vn * 3), vc = new Uint8Array(vn * 4), vu = new Float32Array(vn * 2), vi = new Uint16Array((rows - 1) * VC * 6);
+    k = t = 0;
+    for (let r = 0; r < rows; r++) {
+      const i = r === rows - 1 ? 0 : Math.min(N - 1, r * step), reach = 1.9 + 0.8 * (ridge(i / 9) + ridge(20 + i / 3.7) * 0.6);
+      for (let c = 0; c <= VC; c++, k++) {
+        const q = V * (c / VC) ** 1.3, x = L[i][0] - RX[i] * q, z = L[i][1] - RZ[i] * q, weed = 0.5 * Math.max(0, ridge(i / 2.3 + c * 13) + 0.15) * Math.min(1, q / 0.8), grey = Math.min(1, q / 1.6);
+        vp[k * 3] = x; vp[k * 3 + 1] = h(x, z) + 0.006; vp[k * 3 + 2] = z; vu[k * 2] = r * turns; vu[k * 2 + 1] = -q / TILE;
+        tint(i, 0, vc, k * 4, 0);
+        const a = (vc[k * 4] + vc[k * 4 + 1] + vc[k * 4 + 2]) / 3;
+        vc[k * 4] += (a - vc[k * 4]) * 0.45 * grey - 60 * weed; vc[k * 4 + 1] += (a - vc[k * 4 + 1]) * 0.45 * grey - 22 * weed; vc[k * 4 + 2] += (a - vc[k * 4 + 2]) * 0.45 * grey - 62 * weed;
+        vc[k * 4 + 3] = c === VC ? 0 : 255 * Math.min(1, Math.max(0, 0.5 + (reach - q) / 1.6));
+        if (r < rows - 1 && c < VC) { const a = k, b = k + VC + 1; vi[t++] = a; vi[t++] = b; vi[t++] = a + 1; vi[t++] = a + 1; vi[t++] = b; vi[t++] = b + 1; }
+      }
+      if (jobs.late()) yield;
+    }
+    const vg = new THREE.BufferGeometry();
+    vg.setAttribute('position', new THREE.BufferAttribute(vp, 3)); vg.setAttribute('color', new THREE.BufferAttribute(vc, 4, true)); vg.setAttribute('uv', new THREE.BufferAttribute(vu, 2)); vg.setIndex(new THREE.BufferAttribute(vi, 1));
+    vg.computeVertexNormals(); vg.computeBoundingBox(); vg.computeBoundingSphere(); vg.userData.boxed = true;
+    const vm = new THREE.MeshLambertMaterial({ map, vertexColors: true, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
+    wornShale(vm, worn, turns * (rows - 1), phone, sharp, true); underLeaves(vm); keepWet(vm);
+    const rim = new THREE.Mesh(vg, vm);
+    rim.name = 'speedway rim'; rim.userData.noOcc = true; rim.receiveShadow = true; rim.matrixAutoUpdate = false; rim.userData.ahead = true; rim.renderOrder = -1;
+    group.add(rim);
+  }
+  // the long flag of Latvia over the seats of the two stands by the start line: cloth that Blender let fall there (tools/riga/speedway/blender/flag.py)
+  function* flag() {
+    let b, map; const FLAG = [-14.6, 7.3, 5.4];   // (MID there)
+    fetch(`${import.meta.env.BASE_URL}data/riga/bake/speedway-flag.bin`).then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null).then((x) => { b = x; });
+    picture('speedway-flag.webp', 2048, 512, phone).then((m) => { if (m) m.colorSpace = THREE.SRGBColorSpace; map = m; });
+    while (b === undefined || map === undefined) yield 'wait';
+    if (!b || !map) return;
+    jobs.upload(map); yield;
+    const [nu, nv] = new Uint16Array(b, 0, 2), p = new Int16Array(b, 4), n = nu * nv, S = PLAN.things.find((t) => t[0] === 'st3'), c = Math.cos(S[3]), s = Math.sin(S[3]), y0 = h(S[1], S[2]) + S[4];
+    const pos = new Float32Array(n * 3), uv = new Float32Array(n * 2), idx = new Uint16Array((nu - 1) * (nv - 1) * 6);
+    for (let j = 0, k = 0, t = 0; j < nv; j++) for (let i = 0; i < nu; i++, k++) {
+      const u = p[k * 3] / 500 + FLAG[0], v = p[k * 3 + 1] / 500 + FLAG[1];
+      pos[k * 3] = S[1] + u * c + v * s; pos[k * 3 + 1] = y0 + p[k * 3 + 2] / 500 + FLAG[2]; pos[k * 3 + 2] = S[2] - u * s + v * c;
+      uv[k * 2] = i / (nu - 1); uv[k * 2 + 1] = j / (nv - 1);
+      if (i < nu - 1 && j < nv - 1) { const a = k, d = k + nu; idx[t++] = a; idx[t++] = d; idx[t++] = a + 1; idx[t++] = a + 1; idx[t++] = d; idx[t++] = d + 1; }
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setIndex(new THREE.BufferAttribute(idx, 1));
+    g.computeVertexNormals(); g.computeBoundingBox(); g.computeBoundingSphere(); g.userData.boxed = true;
+    const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ map, side: THREE.DoubleSide }));
+    m.name = 'speedway flag'; m.receiveShadow = true; m.matrixAutoUpdate = false; m.userData.ahead = true; m.userData.within = 900 * f;
+    group.add(m);
+    yield;
   }
   // (across the track v 0 at the strip, 1 at the fence; `plain` 1 without the picture of the wear: a darker groove where the bends are ridden, thrown up against the fence)
   const SAND = new THREE.Color(0xab967a).multiplyScalar(1 / 0.52), lines = new Float32Array(64).map((_, i) => Math.sin(i * 12.9898) * 43758.5453 % 1);
@@ -248,11 +315,9 @@ export function createSpeedway(scene, world, { shadows = true, phone = false, su
     const k = 1 - plain * (0.13 * Math.exp(-d * d) - 0.10 * ridge((v + sway) * 23) - 0.05 * ridge(40 + (v - sway * 0.6) * 57) + 0.10 * heap) + 0.05 * Math.sin(s * 9 + v * 4) * (1 - heap), warm = 1 + 0.05 * ridge(20 + i / 17 + v * 3);
     col[o] = Math.min(255, Math.round(255 * SAND.r * k * warm)); col[o + 1] = Math.min(255, Math.round(255 * SAND.g * k)); col[o + 2] = Math.min(255, Math.round(255 * SAND.b * k / warm)); col[o + 3] = 255;
   }
-  // the white strip along the grass, the start line over the shale and the four riders' places before it
+  // the start line over the shale and the four riders' places before it
   function* paint() {
     const p = flatPaint(top, 0.012), WHITE = 0xe2ddd8;
-    const near = (i, q) => { const j = wrap(i); return [P[j][0] + RX[j] * q, P[j][1] + RZ[j] * q]; };
-    for (let i = 0; i < N; i++) { p.quad(near(i, -WL[i]), near(i + 1, -WL[wrap(i + 1)]), near(i + 1, 0.32 - WL[wrap(i + 1)]), near(i, 0.32 - WL[i]), WHITE, 1); if (jobs.late()) yield; }
     const F = SW.finish, dx = RZ[F], dz = -RX[F], spot = (a, q) => [P[F][0] + dx * a + RX[F] * q, P[F][1] + dz * a + RZ[F] * q];
     const bar = (a, b, q, e, n = 1) => p.quad(spot(a, q), spot(a, e), spot(b, e), spot(b, q), WHITE, n);
     bar(-0.1, 0.1, -WL[F], WR[F] - 0.1, 40);

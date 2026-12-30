@@ -18,7 +18,7 @@ Frame as the city's: x = E - 506000, z = 312000 - N (EPSG:3059). `edges.json`: b
 2. `ground.py <heights.npz>` (the circuit's half metre laser grid, in the project's folder): banking, concrete, surfaces, trees and blocks out of the way. Safe to run again.
 3. `paint.py` (with a file name it only makes a picture to look at): the two photo tiles, then their KTX2: copy the two JPGs with `meta.json` into an empty `ortho` folder,
    `BASISU=<basisu> node tools/bake/ortho-ktx2.mjs <that folder>`, and copy the two `.ktx2` back.
-4. `blender/speedstands.py`, `speedthings.py`, `shale.py`, `worn.py` -> `public/data/riga/bake/speedway*`
+4. `blender/speedstands.py`, `speedthings.py`, `shale.py`, `worn.py`, `flag.py` -> `public/data/riga/bake/speedway*`
 5. `plan.py` -> `src/world/riga/speedway-plan.json`: every bay, thing and box. It stops if one stands in another.
 
 After a new bake of the two squares, or the circuit's `again.sh`: 2 and 3 once more, last.
@@ -27,7 +27,7 @@ After a new bake of the two squares, or the circuit's `again.sh`: 2 and 3 once m
 - `src/world/riga/speedway.js`: before the squares load its solids, and gravel to the wheels exactly from the white line to the fence; then in the work queue what is drawn. The shale is one mesh of its
   own (its picture runs with the track); cones and the starting tapes give way.
 - `src/race/speedwayrules.js` course and rules, `speedlap.js` what `main.js` asks of the lap (clock, H, map, start lane). `speedline.json` is its outline on the cards.
-- Limits: all four wheels over the white line and 0.2 m +2 s, past 1.2 m +5 s, once in each part of the lap; 50 m the wrong way ends it. On the outside stands the fence.
+- Limits: two wheels over the white line and 0.2 m +2 s (`edge` in `speedwayrules.js`; Martin, 30 Dec 2026), all four past 1.2 m +5 s, once in each part of the lap; 50 m the wrong way ends it. On the outside stands the fence.
 
 ## The worn line and what is thrown out of it (29 Dec 2026)
 
@@ -64,3 +64,13 @@ shale, so riding it does not pay. Under 11.5 s no lap is believed.
 - A car's own tracks look the same (29 Dec 2026, Martin: "the car shoudl leave the exact same deep tracks that look liek the ones there are now? i think the physics of the track and ridges can remain the same",
   "the worn in tracks perhaps need to be from wider tyres? as we are going around with cars and not motos"): `LOOK.SHALE` in `src/skidmarks.js`, wherever a world says `shaleAt(x, z)`. Its lines there
   (`shaleField`, `shaleMark`) are `worn.py`'s rut and ridge lit by the same sun and in `wornShale`'s colours: a change to one is a change to the other. Rolling tyres leave them too. No wheel feels them.
+
+## The flag, the white line, the stands from afar (30 Dec 2026)
+Martin: "one idea with the logn latvian flag for the grandstands", "in blender anw tih high quality and some small wavy wrinkles"; "the transition to the inside corner around the white line ... more unified";
+"th egrandstand detail can perhaps in good computers be kept"; "done down the darker patches ... just a touch"; "the timing small hut ... on the outer side of the barrier".
+- `blender/flag.py` (4 minutes; `keep`: a minute, the cloth as it fell last time): 38.7 by 7.1 m of cloth let fall by Blender over the seats of st3 and st4, over two ways and the gap. The game has its shape (161 by 30 points,
+  28 KB) and one picture with its folds lit (43 KB), one drawing (`flag` in `speedway.js`). A car never meets it.
+- The white line is drawn by the shale's own program (`LINE`), as wide as it is in every dot, buried here and there; the shale goes on some 2 m inside it as a see-through rim (`speedway rim`), grain by grain into the
+  pale sand. Limits, surfaces and heights are as they were.
+- `KEPT`: a good computer keeps the stands fine within 270 m, so from anywhere on the oval; phones and weak computers go by `REACH`.
+- How dark the worn tracks are: the two colours and the clamp in `wornShale`, and the same in `shaleMark` (`src/skidmarks.js`): change both.

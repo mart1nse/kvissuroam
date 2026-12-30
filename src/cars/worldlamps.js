@@ -30,7 +30,7 @@ const now = { pic: null, was: null, at: new THREE.Vector4(), have: 0, deep: 0 };
 
 export const WORLD_BEAMS = {
   defines: BASE.defines, size: BASE.size,
-  uniforms: () => { const b = BASE.uniforms(), u = { uBeams: b.uBeams, tWorld: { value: null }, tWorldWas: { value: null }, uWorldAt: { value: new THREE.Vector4() }, uWorldHave: { value: 0 } }; for (const k of ['tStones', 'uMapX', 'uMapZ']) if (b[k]) u[k] = b[k]; return u; },
+  uniforms: () => { const b = BASE.uniforms(), u = { uBeams: b.uBeams, tWorld: { value: null }, tWorldWas: { value: null }, uWorldAt: { value: new THREE.Vector4() }, uWorldHave: { value: 0 } }; for (const k of ['tStones', 'uMapX', 'uMapZ', 'uStony']) if (b[k]) u[k] = b[k]; return u; },
   glsl: /* glsl */ `
 uniform float uBeams, uWorldHave;
 uniform sampler2D tWorld, tWorldWas;  // the cars' light on what this frame shows, at half its size, and the last frame's

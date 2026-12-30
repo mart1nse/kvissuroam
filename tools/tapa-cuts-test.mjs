@@ -21,7 +21,7 @@ const root = new URL('..', import.meta.url).href;
 const TRACK = { tapa: ['src/race/taparules.js', 'TAPA_RX', 'TAPA_CHECK', { v: 19, free: 0.5, midAt: 600, cutAt: [326, 352, 1] }],
   vantaa: ['src/race/vantaarules.js', 'VANTAA_RX', 'VANTAA_CHECK', { v: 24, free: 0.2, midAt: 700, cutAt: [70, 110, 1] }],
   bikrx: ['src/race/bikrxrules.js', 'BIKRX_RX', 'BIKRX_CHECK', { v: 20, free: 0.5, midAt: 700, cutAt: [432, 486, 1] }],
-  speedway: ['src/race/speedwayrules.js', 'SPEED_RX', 'SPEED_CHECK', { v: 17, free: 0.2, midAt: 20, cutAt: [100, 190, 1] }],
+  speedway: ['src/race/speedwayrules.js', 'SPEED_RX', 'SPEED_CHECK', { v: 17, free: 0.2, edge: 1, midAt: 20, cutAt: [100, 190, 1] }],
   ahvenisto: ['src/race/ahvrxrules.js', 'AHVRX_RX', 'AHVRX_CHECK', { v: 15, free: 0.5, kinks: true, midAt: 520, midSide: -1, cutAt: [264, 306, -1], relax: ['src/race/ahvrxrelax.js', 'AHVRX_RELAX'] }] }[process.argv.find((a) => a.startsWith('track='))?.slice(6) || 'tapa'];
 const R = (await import(root + TRACK[0]))[TRACK[1]], CFG = TRACK[3];
 const { BACK_MAX } = await import(root + 'src/race/rxwheels.js');
@@ -60,13 +60,15 @@ for (const [name, f] of [['the middle', () => 0], ['two wheels over the left bor
   // (the change from one side to the other over some 20 m, as a car does)
   const m = Array.from({ length: N }, (_, i) => f(i)), s = m.map((_, i) => { let q = 0; for (let k = -10; k <= 10; k++) q += m[wrap(i + k)]; const lim = beyond(i, q >= 0 ? 1 : -1, CFG.free - 0.2); return Math.sign(q) * Math.min(Math.abs(q) / 21, Math.abs(lim)); });
   const d = drive(round((i) => (name.startsWith('four') ? s[i] : m[i])));
+  // (over a border where two wheels cost: 2 s in every part of the lap)
+  if (CFG.edge && name.includes('left')) { check(!d.why && d.pen === 2 * WHEELS.parts, `a lap with ${name} costs 2 s in each of its ${WHEELS.parts} parts`, d.why || `+${d.pen} s`); continue; }
   check(!d.why && !d.pen && lapDone(d.st), `a lap along ${name} counts with no seconds`, d.why ? `${d.why} at ${d.at}` : `+${d.pen} s`);
 }
 // ---- the limits beside every tenth point, 20 m along each border
 {
   const [LO, MID, HI] = [CFG.free - 0.1, CFG.free + 0.1, CFG.free + 1.2].map((v) => +v.toFixed(1)), got = { [LO]: {}, [MID]: {}, [HI]: {} };
   for (const m of [LO, MID, HI]) for (const side of [1, -1]) for (let i = 0; i < N; i += 10) {
-    if (Math.abs(i - FINISH_I) < 20 || Math.abs(i - FINISH_I) > N - 20 || drawn(i, side, 14)) continue;
+    if (Math.abs(i - FINISH_I) < 20 || Math.abs(i - FINISH_I) > N - 20 || drawn(i, side, 14) || (CFG.edge === side && m === LO)) continue;
     const pts = []; let mouth = false;
     for (let k = -4; k <= 4; k++) { const q = at(wrap(i + k), beyond(wrap(i + k), side, m)); pts.push(q); mouth ||= [0, 1.5, 3, 4].some((e) => R.inCorridor(...at(wrap(i + k), beyond(wrap(i + k), side, e - 1)))); }
     if (mouth) continue;                   // (the start straight's mouth is the track's)
@@ -86,6 +88,18 @@ for (const [name, f] of [['the middle', () => 0], ['two wheels over the left bor
   const row = (m) => Array.from({ length: 9 }, (_, k) => at(i - 4 + k, m)), sd = CFG.midSide || 1;
   const seq = [row(beyond(i, sd, CFG.free + 0.2)), row(0), row(beyond(i, sd, CFG.free + 0.3)), row(beyond(i, sd, 1.8)), row(beyond(i, sd, 1.9))].map((p) => { drive(p, { st }); return st.pen; });
   check(seq.join() === '2,2,2,5,5', 'once a part of the lap, first a little and then far: 5 s in all', seq.join(' '));
+}
+// ---- the border that two wheels are enough for: the near pair 0.1 m past it is free, 0.3 m costs 2 s, beside every tenth point; also askew, as in a slide
+if (CFG.edge) {
+  const got = {}, near = (m, turn) => { for (let i = 0; i < N; i += 10) {
+    const st = newLap(); st.i = i; st.sec = R.where(...at(i, 0)).sec;
+    const s = CFG.edge, yaw = Math.atan2(P[wrap(i + 1)][0] - P[wrap(i - 1)][0], -(P[wrap(i + 1)][1] - P[wrap(i - 1)][1])) + turn;
+    // (the middle moved out until the second deepest wheel is m past)
+    let e = 0; while (e < WL[i] + 6 && WHEELS.pair(...at(i, s * e), yaw, DIMS, i) < m) e += 0.01;
+    judgeStep(st, ...at(i, s * e), 0.1, yaw, DIMS); const k = `${m}/${turn}`; (got[k] ||= {})[st.pen] = (got[k][st.pen] || 0) + 1;
+  } };
+  for (const turn of [0, 0.5, -0.5]) { near(0.1, turn); near(0.3, turn); }
+  check(Object.entries(got).every(([k, v]) => Object.keys(v).join() === (k.startsWith('0.1') ? '0' : '2')), 'two wheels 0.1 m over the white line are free, 0.3 m cost 2 s, straight or in a slide', JSON.stringify(got));
 }
 // ---- the ground drawn further out
 if (ZONES.length) {

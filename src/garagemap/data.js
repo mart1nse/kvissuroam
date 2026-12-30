@@ -36,7 +36,7 @@ const LIST = {
   thunder: { name: 'HELSINKI THUNDER', short: 'THUNDER', city: 'helsinki', gid: 'toome', km: 3.0, about: '1997 street circuit', s: 6 },
   malmi: { name: 'MALMI DRAG', city: 'helsinki', gid: 'drag', km: .2, about: 'Drag strip', s: 2 },
   bikernieki: { name: 'BIKERNIEKI', city: 'riga', gid: 'toome', km: 3.7, about: 'Forest circuit', s: 6 },
-  bikrx: { name: 'BIKERNIEKI RALLYCROSS', city: 'riga', gid: 'rx', km: 1.28, about: 'Online races, 3 laps', s: 3, place: 'BIKERNIEKI' },
+  bikrx: { name: 'BIKERNIEKI RALLYCROSS', city: 'riga', gid: 'rx', km: 1.28, about: 'Online races, 1 lap', s: 3, place: 'BIKERNIEKI' },
   speedway: { name: 'BIKERNIEKI SPEEDWAY', short: 'SPEEDWAY', city: 'riga', gid: 'speed', km: .38, about: 'Shale oval', s: 2 },
 };
 export const T = Object.fromEntries(Object.entries(LIST).filter(([, t]) => CITY[t.city]));

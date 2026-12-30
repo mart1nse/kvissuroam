@@ -61,7 +61,13 @@ check('1 did not vote for a race', await p.evaluate(() => !document.body.classLi
 b = await pose();
 await hold('ArrowUp', ([x, z]) => Math.hypot(__game.drone().pose.x - x, __game.drone().pose.z - z) > 25, [b.x, b.z]);
 c = await pose(); check('up arrow flies the way it looks', ((c.x - b.x) * Math.sin(b.yaw) - (c.z - b.z) * Math.cos(b.yaw)) > 15);
-check('the car stood still meanwhile', Math.hypot(c.cx - car0[0], c.cz - car0[1]) < 0.5 && c.kmh < 1);
+for (const [k, side, n] of [['Digit4', 1, '4 is right'], ['Digit3', -1, '3 is left']]) {
+  b = await pose(); await hold(k, ([x, z]) => Math.hypot(__game.drone().pose.x - x, __game.drone().pose.z - z) > 12, [b.x, b.z]);
+  c = await pose(); const dx = c.x - b.x, dz = c.z - b.z, q = (dx * Math.cos(b.yaw) + dz * Math.sin(b.yaw)) * side, s = dx * Math.sin(b.yaw) - dz * Math.cos(b.yaw);
+  check(`${n}, without turning`, q > 9 && Math.abs(c.yaw - b.yaw) < 0.02, `${q.toFixed(1)} m aside, ${s.toFixed(1)} on, ${(c.yaw - b.yaw).toFixed(3)} rad`);
+}
+check('its line of keys fits the screen', await p.evaluate(() => { const r = document.querySelector('#drone .hint').getBoundingClientRect(); return r.left > 0 && r.right < innerWidth; }));
+c = await pose(); check('the car stood still meanwhile', Math.hypot(c.cx - car0[0], c.cz - car0[1]) < 0.5 && c.kmh < 1);
 const wheel = (d, n) => p.evaluate(([d, n]) => { for (let i = 0; i < n; i++) document.querySelector('canvas').dispatchEvent(new WheelEvent('wheel', { deltaY: d, bubbles: true, cancelable: true })); }, [d, n]);
 await wheel(-100, 40); check('scrolling in is a long lens, 50 times', await until(() => __game.camera.fov < 1.25 && __game.drone().pose.lens > 49, null, 15000), await p.evaluate(() => __game.camera.fov.toFixed(2)));
 check('with a little blur, sharp where it looks', await until(() => __game.drone().tele > 0.8 && __game.drone().sight > 3 && __game.drone().sight < 400, null, 10000), await p.evaluate(() => `${__game.drone().tele.toFixed(2)}, ${__game.drone().sight.toFixed(0)} m`));

@@ -18,6 +18,8 @@ import { nearby, haze } from '../../still.js';
 import { AHVENISTO } from '../../race/circuit.js';
 import { trackEdge } from '../../race/trackedge.js';
 import { SURFACE } from '../data.js';
+import { addSnags } from '../../cars/snag.js';
+import { snagBlocks } from '../snagblocks.js';
 import { thinFade, THIN, THIN_ON } from '../thinfade.js';
 import { grainy, metreUV } from '../grain.js';
 import { cutSquares } from '../cutsquares.js';
@@ -39,7 +41,7 @@ import { FORK_SIGN, START_FORK, createForkSign } from './forksign.js';
 import { buildGantry } from './gantry.js';
 import { buildPaddock, paddockSolids, askBaked, FIN_BAKE } from './paddock.js';
 import { LIFE, askLife, buildLife, lifeTick } from './life.js';
-import { SCRUB, scrubAt, POSTS, seenWorld, seenSolids, seenMesh, seenFaces } from './seen.js';
+import { SCRUB, scrubAt, railSnags, POSTS, seenWorld, seenSolids, seenMesh, seenFaces } from './seen.js';
 import { LEAVES, layLeaves, leafTick } from './leaves.js';
 import { FALLEN_EVERYWHERE } from '../fin/nature.js';               // (then the city's own fallen leaves lie here too)
 import { createTrackLitter, LITTER } from './tracklitter.js';
@@ -67,6 +69,7 @@ const KERBS = RAILS.kerbs || [];
 const KERB_W = 1.0, KERB_STRIPE = 1.2;
 // every rail and wall there is: the circuit's own and the drift layout's (drift.js)
 const RUNS = [...RAILS.runs, ...DRIFT_RUNS];
+let SNAGS = [];                                    // the pieces that stand out of its rails and walls (seen.js railSnags)
 // the barriers' paint, as Martin's photos show them all round the circuit: blue and white in turns
 const BLUE = new THREE.Color(0x2c5fae), WHITE = new THREE.Color(0xeceef0), HOLE = new THREE.Color(0x30343a);
 // (in the woods too, in sections of some 4 m: the recordings of 23 Dec 2026 show no bare steel anywhere; posts galvanised)
@@ -309,6 +312,7 @@ export function ahvenistoWorld(world) {
   // run, whose walls give: physics.js; what stands behind the cloth covers takes none: those cost enough as they give, and a hit there is to stay soft)
   const lap = solids.concat(paddockSolids(), seenSolids().filter((b) => !(covers && b.cover) && !overDeck(b.x, b.z)));
   world.addSolids(lap.map((b) => ({ ...b, scrub: scrubAt(b.x, b.z) })));
+  addSnags(world, SNAGS = railSnags(solids));                  // (and what catches whoever rides a rail round a bend: src/cars/snag.js)
   world.wallSwing = true;                        // (a hard hit on any of it throws the car off and round: physics.js wallSwing)
   if (covers) world.addSolids(backSolids());
   if (bridge) bridge.scrub = SCRUB;              // (the bridge's own railings: data.js railPush)
@@ -731,6 +735,7 @@ export function createAhvenisto(scene, world, { shadows = true, phone = false, s
       for (const c of cone.meshes) { c.castShadow = shadows; haze.inAside(c, false); }
     }
     yield;
+    for (const [kind, list] of [['rail', SNAGS.filter((s) => s.high < 0.8)], ['concrete', SNAGS.filter((s) => s.high >= 0.8)]]) if (list.length) { const m = snagBlocks(kind, list, (x, z) => world.heightAt(x, z), { within: phone ? 130 : 240 }); haze.inAside(m, false); on.add(m); }
     // (the fence's and the lamps' posts as Blender units, one shape each at every distance: 80 and 140 triangles)
     yield* on.flush();
     if (fences.length) for (const m of placeUnits(kit.fence, fences, { within: 260, name: 'fence post' })) { haze.inAside(m, false); on.add(m); }

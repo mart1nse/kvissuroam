@@ -4,6 +4,7 @@
 // tests read it too.
 import LAP from '../../race/thunder.json';
 import SHAPE from './thunder-shape.json';
+import { snagsAlong } from '../../cars/snag.js';
 
 export const P = LAP.pts, N = P.length, BAY = 2.4;            // (BAY: a slab of the wall)
 export const HEIGHTS = SHAPE.y;
@@ -18,7 +19,9 @@ export const GAPS = [
 // ---- how much of a car's speed the walls and the tyres take while it leans on them (src/cars/physics.js wallScrub). Martin, 26 Dec 2026: "review scenarios of
 // riding the walls fro quicker corner speed": with none, a car steered round a bend by the wall on its outside, hardly braking, was 1.5 to 2 s a bend quicker
 // than one on the road; with this much no such way was found in any bend (tools/thunder-limits-test.mjs), and a light touch, 3 degrees at 140 km/h, costs some 10 km/h
-export const SCRUB = 0.7;
+// It was 0.7 until 30 Dec 2026 (he: "reduce the potential cheating places stickyness by quite a lot, but try to solve it by spinning the car"): the walls hold a car a third as
+// much now, and blocks that stand 10 cm out of them throw whoever rides one round (wallSnags below, src/cars/snag.js)
+export const SCRUB = 0.2;
 // and that much only along the outside of the turns, [side, from, to], from some 20 m before one to some 35 m past it, where a car is carried out to the wall
 // (he, the same evening: "reduce the stickyness of the walls in helsinki thunder in the places it will not gain much time. leave the stickyness to to the outer
 // edges of turns"). Everywhere else, two thirds of the walls, a touch costs hardly more than at any other wall.
@@ -253,11 +256,15 @@ export function wallBoxes() {
       j++; last = q; pts.push(q);
     }
     const dx = last[0] - first[0], dz = last[1] - first[1], l = Math.sqrt(dx * dx + dz * dz), ax = (s.side * dz) / l, az = (-s.side * dx) / l, mid = THICK / 2;
-    out.push({ x: (first[0] + last[0]) / 2 + ax * mid, z: (first[1] + last[1]) / 2 + az * mid, yaw: Math.atan2(ax, az), hx: l / 2 + 0.03, hz: THICK / 2, st: s.st, ax, az, scrub: scrubAt(s.side, s.st) });
+    out.push({ x: (first[0] + last[0]) / 2 + ax * mid, z: (first[1] + last[1]) / 2 + az * mid, yaw: Math.atan2(ax, az), hx: l / 2 + 0.03, hz: THICK / 2, st: s.st, side: s.side, ax, az, scrub: scrubAt(s.side, s.st) });
     i = j + 1;
   }
   return out;
 }
+
+// the blocks that stand 10 cm out of those walls along the turns' outsides (src/cars/snag.js), none where a row of tyres stands before the wall
+export const SNAG_GAP = 12;
+export const wallSnags = () => snagsAlong(wallBoxes().filter((b) => b.scrub === SCRUB && !TYRE_ROWS.some(([side, a, z]) => side === b.side && b.st >= a - 3 && b.st <= z + 1)).map((b) => ({ ...b, ox: -b.ax, oz: -b.az })), SNAG_GAP);
 
 // ---- where a point is by the course: its nearest station, how far past the nearer edge (m, <= 0 on it); i -1: over 20 m off
 const CELL = 10, grid = new Map(), key = (c, r) => c * 100003 + r;

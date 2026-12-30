@@ -72,6 +72,11 @@ Frame: EPSG:3067 and N2000, x = E - 386000, z = 6682000 - N, y = H (metres). The
   The same evening ("reduce the stickyness of the walls in helsinki thunder in the places it will not gain much time. leave the stickyness to to the outer edges of turns") it went down to 0.1 but for the
   outside of each turn, from some 20 m before it to some 35 m past it (`OUTER`, 42 % of the walls), and the search ran again with the walls so: the 190E, the LFA and the GT3 RS round all 13 bends, no way along
   a wall quicker than the best on the road. A touch of 3 degrees at 140 km/h on a straight costs some 2 km/h now, 13 on the outside of a bend.
+  Since 30 Dec 2026 the wall no longer holds a car there (Martin: "reduce the potential cheating places stickyness by quite a lot, but try to solve it by spinning the car in these areas ... take like
+  10cm of the wall out abruptly"): `SCRUB` 0.2 for 0.7, and every 12 m along those outsides a block stands 10 cm out of the wall (`wallSnags`; what it does to a car `src/cars/snag.js`, how it looks
+  `src/world/snagblocks.js`; none where a row of tyres stands). Riding the wall at 120 km/h the first one turns a car half round and more; at 18 km/h or a hand off the wall nobody knows of them. The rows of
+  tyres take what a hard hit had (`CRASH_OWE` in `src/cars/tyrewall.js`), or a car used the hairpin's as its brake. Searched again, the M3 and the LFA in all 13 bends, the GT3 RS and the 190E in the hairpin: no way along a
+  wall beats the road (0.08 s at most, a single brush, which is the search's own noise).
 - The start and finish line has the game's black gantry with LINNARING alone on it (`src/world/hel/thundergantry.js`; he, the same evening), its towers right behind the walls.
 - What the server holds a lap to (`worker/seenline.js`, `node tools/lap-cheat-test.mjs`): `tools/fin/README.md`, "What a lap is held to on the server"; the same for both cities.
 - The run-off that costs nothing (`src/race/thunderrelax.js`): the mouth of the side street behind the opening at 1,574 to 1,587 m, as he drew it.

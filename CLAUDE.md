@@ -2281,7 +2281,7 @@ build, no relaxed budgets. `tools/fin/README.md` has the data, the frame, the to
   road costs: a wall made soft anywhere else is searched for a quicker way along it first. `node tools/soft-wall-test.mjs` (no page, some seconds).
 - Its rails and hard walls take a car's speed for as long as it leans on them (26 Dec 2026; Martin: "do cheating and edge case and innovative approaches checks"; `SCRUB` in `src/world/hml/seen.js`,
   Helsinki Thunder's way): along one bend's rail an M3 was 1.3 s quicker than on the road. `node tools/soft-wall-test.mjs`. Only on the outsides where riding could win time since 27 Dec (`OUTER` there; he: "leave stickyness only to the places where potential time win and
-  even there use some spin animation"), a seventh elsewhere, and a hard hit throws the car off and round (`world.wallSwing`): a bend, rail or wall that moves is searched again. And the server holds a lap in both cities to the places it saw the car at, its time,
+  even there use some spin animation"), half as much elsewhere, and a hard hit throws the car off and round (`world.wallSwing`): a bend, rail or wall that moves is searched again. And the server holds a lap in both cities to the places it saw the car at, its time,
   car and name (`worker/seenline.js`, `node tools/lap-cheat-test.mjs`): a new city's room gets its name in `LINE_ROOMS`.
 - The rallycross there, and three tracks on one start line (25 Dec 2026; Martin: "start whichever trac you want going over the start line and thien yiyu have options where
   turn by your won. without separate modes per se"; `tools/fin/README.md`, "The rallycross"): circuit, drift course and rallycross (`rx` of Hämeenlinna's room) share the main straight, and the
@@ -3067,9 +3067,12 @@ Helsinki's room (`LAP_MIN.helsinki`); `tools/hel/thunder/README.md` has the fram
   in `src/cars/physics.js`. A box of `world.addSolids` or a pier says `scrub`; one that does not is as it was, to the last figure. Without it a bend taken flat out along the wall was 1.5 to 2 s
   quicker than on the road, and the first records there were driven so (the Focus 9 s of a lap at the walls, the GT3 RS 19). Another lap between walls wants it from its first day. A hit takes more than a touch, or a slow car's quickest brake is the tyres.
   Since that evening so much only along the outside of the turns (`OUTER` there, `scrubAt(side, station)`; he: "reduce the stickyness of the walls ... in the places it will not gain much time. leave the
-  stickyness to to the outer edges of turns"): the other walls, three fifths, take a seventh of it (`SCRUB_LIGHT`). A changed bend moves its line in that list; `thunder-limits-test.mjs` finds an outside left out.
+  stickyness to to the outer edges of turns"): the other walls, three fifths, take half of it (`SCRUB_LIGHT`). A changed bend moves its line in that list; `thunder-limits-test.mjs` finds an outside left out.
   And a hard hit there does not stop a car dead (the same night; he: "Make it bounce or spin so the speed drop is not so severe"): `world.wallSwing` throws it off, turns it round and takes the rest in the
   next second; its rows of tyres are bodies that spring back (`spring`, `home` of `addTyreWall`; `src/world/hel/thundertyres.js`). Another lap that wants either says so by those; with a figure changed, search the bends again.
+  And no wall holds a car as if it were glued there (30 Dec 2026; he: "reduce the potential cheating places stickyness by quite a lot, but try to solve it by spinning the car", "take like 10cm of the wall out abruptly"): there, at
+  Ahvenisto and on the speedway `SCRUB` is 0.2 (0.7 until then), and where riding could win a block stands 10 cm out of the wall every 12 m: `addSnags(world, snagsAlong(boxes, 12))` (`src/cars/snag.js`; drawn by
+  `src/world/snagblocks.js`, at the same places). It spins whoever slides along the wall; slowly, or a hand off it, nobody meets it. Another wall that could be ridden gets the same two, never more `scrub`.
 - One opening leads to ground that costs nothing (the same day; he, of the limits drawn on a picture from above: "looks good! added one run off allowance"): `src/race/thunderrelax.js`, as
   Ahvenisto's `ahvrelax.js`. After any change to the course, the walls, the limits or that line: `node tools/thunder-limits-test.mjs` (no page, seconds), and `node tools/race/pace-geometric.mjs thunder`.
 

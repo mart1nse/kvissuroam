@@ -11,6 +11,7 @@
 //    tools/fin/ahvenisto-earth.py).
 import { AHVENISTO } from '../../race/circuit.js';
 import { SURFACE, surfaceArea } from '../data.js';
+import { snagsAlong } from '../../cars/snag.js';
 import RX from '../../race/ahvrx.json';
 import SHAPE from './ahvenisto-shape.json';
 import RAILS from './rails.js';
@@ -192,7 +193,8 @@ export function seenWorld(world) {
 // hel/thunderplan.js SCRUB). Martin, 26 Dec 2026: "do cheating and edge case and innovative approaches checks for ahvenisto": the steel rail on the outside
 // of a bend steered a car round it that hardly braked, with no penalty: 1.3 s quicker at 1,400 to 1,600 m, a third of a second in the
 // first bend. With it every such ride found is slower than the road (tools/soft-wall-test.mjs)
-export const SCRUB = 0.7;
+// 0.7 until 30 Dec 2026 (he: it "slows down a lot" with hardly any movement of the car): little now, and railSnags below throw whoever rides a rail round
+export const SCRUB = 0.2;
 // and that much only where riding it could win anything (he, the next day: "leave stickyness only to the places where potential time win and even there use some
 // spin animation"; Helsinki Thunder's way): along the outside of the bends whose quickest ride along the wall comes near the road's when it takes only
 // SCRUB_LIGHT, [side of the lap (1 right), from m, to m], and of the rallycross's own on its way round. Everywhere else a touch costs hardly more than at any
@@ -204,16 +206,27 @@ export const OUTER_RX = [[1, 40, 66], [1, 196, 230], [-1, 234, 270]];
 const WALL_REACH = 17;
 const beside = (pts, step, zones, x, z) => {
   const N = pts.length, on = (i) => pts[((i % N) + N) % N];
-  return zones.some(([side, from, to]) => {
+  for (const [side, from, to] of zones) {
     let best = WALL_REACH * WALL_REACH, at = null;
     for (let i = Math.round(from / step); i <= Math.round(to / step); i++) { const p = on(i), d = (p[0] - x) ** 2 + (p[1] - z) ** 2; if (d < best) { best = d; at = i; } }
-    if (at === null) return false;
+    if (at === null) continue;
     const a = on(at - 1), b = on(at + 1), p = on(at), dx = b[0] - a[0], dz = b[1] - a[1], along = ((x - p[0]) * dx + (z - p[1]) * dz) / Math.hypot(dx, dz);
     // (past a zone's end is not beside it)
-    return Math.abs(along) < step + 1 && side * ((z - p[1]) * dx - (x - p[0]) * dz) > 0;
-  });
+    if (Math.abs(along) < step + 1 && side * ((z - p[1]) * dx - (x - p[0]) * dz) > 0) return p;
+  }
+  return null;
 };
-export const scrubAt = (x, z) => (beside(P, AHVENISTO.length / N, OUTER, x, z) || beside(RX.pts, RX.length / RX.pts.length, OUTER_RX, x, z) ? SCRUB : SCRUB_LIGHT);
+// (the point of the course whose bend a place stands outside of, null: no such place)
+const bendBy = (x, z) => beside(P, AHVENISTO.length / N, OUTER, x, z) || beside(RX.pts, RX.length / RX.pts.length, OUTER_RX, x, z);
+export const scrubAt = (x, z) => (bendBy(x, z) ? SCRUB : SCRUB_LIGHT);
+// and the pieces that stand 10 cm out of those rails and walls, on the road's side (src/cars/snag.js): boxes in order along each
+export const SNAG_GAP = 12;
+export const railSnags = (boxes) => snagsAlong(boxes.flatMap((b) => {
+  const p = b.hx > 0.4 && bendBy(b.x, b.z);
+  if (!p) return [];
+  const nx = Math.sin(b.yaw), nz = Math.cos(b.yaw), s = (p[0] - b.x) * nx + (p[1] - b.z) * nz < 0 ? -1 : 1;
+  return [{ ...b, ox: nx * s, oz: nz * s }];
+}), SNAG_GAP);
 // ---- what a car meets of it (world.addSolids): boxes, hx along, hz across (`cover`: a covered wall's, which gives: softcovers.js)
 let solidList = null;
 export function seenSolids() {

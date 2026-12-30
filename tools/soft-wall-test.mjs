@@ -14,11 +14,12 @@ globalThis.location = { search: '?fin=1&city=hameenlinna', href: 'http://localho
 const vite = await createServer({ configFile: false, root: new URL('..', import.meta.url).pathname, server: { middlewareMode: true, hmr: false, ws: false, watch: null }, appType: 'custom', optimizeDeps: { noDiscovery: true, include: [] }, logLevel: 'error' });
 const load = (f) => vite.ssrLoadModule(f);
 const { softCovers, backSolids } = await load('/src/world/hml/softcovers.js');
-const { sheets, seenSolids, SCRUB, SCRUB_LIGHT, scrubAt } = await load('/src/world/hml/seen.js');
+const { sheets, seenSolids, SCRUB, SCRUB_LIGHT, scrubAt, railSnags } = await load('/src/world/hml/seen.js');
 const RAILS = (await load('/src/world/hml/rails.js')).default;
 const { createCar, stepCar } = await load('/src/cars/physics.js');
 const { tickTyreWalls, mendTyreWalls } = await load('/src/cars/tyrewall.js');
 const { CARS } = await load('/src/cars/specs.js');
+const { addSnags, snagsAlong } = await load('/src/cars/snag.js');
 const LAP = JSON.parse(readFileSync(new URL('../src/race/ahvenisto.json', import.meta.url))), P = LAP.pts, N = P.length, HW = LAP.hw, DT = 1 / 60;
 let fails = 0;
 const ok = (c, what) => { if (!c) { fails++; console.log('  FAIL', what); } return c; };
@@ -41,6 +42,7 @@ function worldOf(kind) {
     solidsNear(x, z, reach, out) { out.length = 0; const seen = new Set(); cells({ x, z }, reach, (k) => { for (const b of grid.get(k) || []) if (!seen.has(b)) { seen.add(b); if (Math.abs(b.x - x) <= reach + b.hx + b.hz && Math.abs(b.z - z) <= reach + b.hx + b.hz) out.push(b); } }); return out; } };
   const covers = kind === 'soft' ? softCovers(W) : null, list = railBoxes.concat(kind === 'soft' ? backSolids().map((b) => ({ ...b, back: true })) : kind === 'hard' ? seenSolids().filter((b) => b.cover) : []).map((b) => ({ ...b, scrub: kind === 'soft' && !b.back ? scrubAt(b.x, b.z) : 0 }));   // (the game's own; the other two as nothing took any speed)
   W.wallSwing = kind === 'soft';
+  if (kind === 'soft') addSnags(W, railSnags(railBoxes));
   for (const b of list) cells(b, Math.hypot(b.hx, b.hz), (k) => { if (!grid.has(k)) grid.set(k, []); grid.get(k).push(b); });
   return Object.assign(W, { covers, kind });
 }
@@ -212,7 +214,7 @@ if (process.argv[2] !== 'search') {
     return o; };
   const says = (o) => `${Math.round(o.soon)} km/h a quarter of a second later, ${Math.round(o.later)} after one, swung ${Math.round(o.swung)} deg, leaning ${o.lean.toFixed(0)}`;
   for (const id of ['m3', 'w201', 'gt3rs']) {
-    const dead = slam(flat(SCRUB, false), id, 120, 20), much = slam(flat(SCRUB, true), id, 120, 20), little = slam(flat(SCRUB_LIGHT, true), id, 120, 20);
+    const dead = slam(flat(0.7, false), id, 120, 20), much = slam(flat(SCRUB, true), id, 120, 20), little = slam(flat(SCRUB_LIGHT, true), id, 120, 20);
     console.log(`${id}, 120 km/h at 20 deg: ${says(much)}; where walls take little ${says(little)}; before, everywhere: ${says(dead)}`);
     ok(much.soon > dead.soon + 20 && much.soon > 40 && much.swung > 15 && much.lean > 3 && much.lean < 30 && little.swung > 15, `${id}: a hard hit swings the car and does not stop it dead`);
     const plain = slam(flat(0, false), id, 120, 3, true), touch = slam(flat(SCRUB_LIGHT, true), id, 120, 3, true), rub = slam(flat(SCRUB, true), id, 120, 3, true);

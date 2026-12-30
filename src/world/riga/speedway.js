@@ -17,6 +17,8 @@ import { bakedCopies, bakedLot, bakedMesh, bakedModels } from '../tln/bake.js';
 import { createShelf } from '../shelf.js';
 import { flatPaint } from '../tln/culture.js';
 import { SURFACE } from '../data.js';
+import { addSnags, snagsAlong } from '../../cars/snag.js';
+import { snagBlocks } from '../snagblocks.js';
 import { createSpeedLoose } from './speedloose.js';
 import { createRuts, RUTS } from './speedruts.js';
 import SW from '../../race/speedway.json';
@@ -51,7 +53,11 @@ function find(x, z) {
 // (metres past the shale: over 0 on the grass inside or behind the fence)
 const outOf = (f) => (f.q < 0 ? -f.q - WL[f.i] : f.q - WR[f.i]);
 const inside = (x, z) => { const f = find(x, z); return f.i >= 0 && f.q < WR[f.i] + 0.5; };
-const FENCE_SCRUB = 0.7;                          // what the fence takes of a car's speed while it leans on it (Helsinki Thunder's, src/world/hel/thunderplan.js): riding it round a bend never pays
+const FENCE_SCRUB = 0.2;                          // what the fence takes of a car's speed while it leans on it (Helsinki Thunder's, src/world/hel/thunderplan.js), with posts that stand 10 cm out of it and throw a car round: riding it round a bend never pays
+
+// its posts that stand 10 cm out into the shale, one every FENCE_GAP m (src/cars/snag.js; Martin, 30 Dec 2026)
+const fenceSnags = () => snagsAlong(PLAN.solids.filter((s) => s[6]).map(([x, z, yaw, hx, hz]) => { const f = find(x, z), nx = Math.sin(yaw), nz = Math.cos(yaw), s = nx * RX[f.i] + nz * RZ[f.i] > 0 ? -1 : 1; return { x, z, yaw, hx, hz, ox: nx * s, oz: nz * s }; }), FENCE_GAP);
+const FENCE_GAP = 12;
 
 // (a phone's half as fine)
 async function picture(file, wide, high, phone) {
@@ -131,6 +137,7 @@ export function speedWorld(world) {
   world.addSolids(PLAN.solids.map(([x, z, yaw, hx, hz, tall, fence]) => ({ x, z, yaw, hx, hz, tall, ...(fence ? { scrub: FENCE_SCRUB } : {}) })));
   if (ruts) world.addBump({ x0, z0, x1, z1, noKerb: true, clearOf: () => true, at: ruts.at });
   if (WORN) world.shaleAt = (x, z) => { if (x < x0 || x >= x1 || z < z0 || z >= z1) return false; const f = find(x, z); return f.i >= 0 && f.q > -WL[f.i] && f.q < WR[f.i]; };      // (where a tyre leaves a track like the worn ones: src/skidmarks.js)
+  addSnags(world, fenceSnags());                  // (and the posts that catch whoever rides it: src/cars/snag.js)
   world.wallSwing = true;                         // (and a hard hit throws the car off and round: only at what says `scrub`, so here alone in Riga)
 }
 
@@ -213,6 +220,7 @@ export function createSpeedway(scene, world, { shadows = true, phone = false, su
       if (jobs.late()) yield;
     }
     for (const l of quarters.values()) { share(l); yield; }
+    on.add(snagBlocks('post', fenceSnags(), h, { within: 200 * f, name: 'speedway posts' }));
     yield* on.flush();
     // ---- the row of cones along the grass, a car sends them flying
     if (row.length) { cones = { made: bakedCopies(M.cone, row, { shadows: false, within: 140 * f, name: 'speedway cones' }), all: row.map(([x, y, z, yaw]) => ({ x, y, z, yaw, X: x, Y: y, Z: z, vx: 0, vy: 0, vz: 0, turn: 0, spin: 0, hit: false })) }; for (const m of cones.made) { m.boundingSphere.radius += 25; group.add(m); } }

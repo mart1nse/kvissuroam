@@ -14,6 +14,7 @@ import { swims, swim, swimFloor, swimSunk } from './swim.js';
 import { bonnetStep } from './bonnet.js';
 import { crashHit, crashStep } from './crash.js';
 import { PAD, ARM, RUB, giveOf, deep, find, cushion } from './softwall.js';
+import { snagStep } from './snag.js';
 import { HANG, CLEAR, TIPPED, edgeStart, edgeStep, edgeFly } from './tip.js';
 
 const G = 9.81;
@@ -284,6 +285,8 @@ export function createCar(spec, pose) {
     inWater: false, waterTime: 0, sunk: false, waterLevel: 0, waterIn: 0,   // (waterIn: how fast it was coming down as it went in, m/s, for the splash)
     hit: 0,                      // strength of the last impact (m/s), decays
     railV: 0,                    // speed into a railing that scrubs (a deck's `scrub`), for whoever draws its marks; they set it back to 0
+    tyreV: 0,                    // how hard (m/s) the hit on a row of tyres it is in has been so far (tyrewall.js)
+    snag: null,                  // the block of a wall it is on just now (snag.js)
     crash: null,                 // on its way onto its roof, or lying on it (crash.js), until resetCar
     a: L * spec.cgFront, b: L * (1 - spec.cgFront),
     iz: spec.mass * (0.5 * L) ** 2 * 1.15,
@@ -2641,6 +2644,9 @@ function moved(car, world, dt, rising, onRoof, stn, tip, sf, sr, dipOnly) {
       }
     }
   }
+
+  // (the blocks that stand out of a wall where riding it could pay: snag.js; not on a drift run, whose walls give)
+  if (world.snags !== undefined && world.softWalls !== true) snagStep(car, world, fx, fz, rx, rz, hl, hwid);
 
   // ---- body attitude
   car.y = Math.max(car.hy, restY - 0.06);     // the drawn wheels may sink a little, not through the road

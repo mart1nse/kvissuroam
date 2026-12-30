@@ -12802,6 +12802,11 @@ Commits merged in the 24 h before the run:
 
 3 OVER: 459 of 462 judged figures within budget.
 
+What the three were, looked into the same night:
+- `boxPart` thrown out of fast code 93 / 40: mended in PR #2843 (3 laps clean; the old code was over again in 2 of 9 laps). In one of those laps `packed` read 42.
+- Laptop drive over 33 ms 206 / 180: today's main against 785bad86, driven in turn twice, 105 and 80 against 54 and 76, medians the same (25.5, 24.9 against 24.8, 25.4): the machine's hour, all inside.
+- New phone, shadow setting switched while driving 1 / 0: 2 runs of 5 with it, no run caught it with the frame's trace on. Open; no cause found.
+
 | Check | Figure | Budget | Result |
 |---|---|---|---|
 | Phone canvases at DRIVE | 23 | 230 | OK |

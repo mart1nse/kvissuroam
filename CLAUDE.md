@@ -3681,3 +3681,5 @@ Focus, Impreza), the GT3 RS the sixth; only the Murciélago's stood still.
   relaistic. cabrio"; `tools/cars/p356/README.md`): its shapes and one small picture are files the car worker fetches (`readyP356`), half the car and one
   wheel, on four materials other parked cars wear already, so no program more. Its place is a line in a `..._CARS` list as any parked car's, never a
   shape in a place's own `Parts`; a tyre much narrower or wider than today's says so in `TYRES` (`src/world/parked.js`), or the shade at its foot has a hole.
+- Every car stands equally far before CHASE and CLOSE, measured from its own back end (30 Dec 2026, Martin, the Subaru the benchmark; `src/cars/viewdist.js`, where both views' distances by speed are too). A new or
+  longer car gets its line in `REAR` there; `node tools/view-dist-test.mjs page` (dev server, half a minute) says the figure.

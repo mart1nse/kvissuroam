@@ -16,6 +16,7 @@
 //   so the glow, the grade and the kept picture all have it.
 // Four small passes, two pictures of a quarter of the frame's pixels; the programs are made with the finish's (`look.warm`). On a computer's
 // rungs with the effects; a phone and the lower rungs keep the picture round the car (WETA.y 0). `?wetmirror=0` the same everywhere.
+import { sizeTo } from './sized.js';
 import * as THREE from 'three';
 
 const VERT = /* glsl */ `in vec3 position; in vec2 uv; out vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position, 1.0); }`;
@@ -214,7 +215,7 @@ export function createWetMirror({ env, prev, fade, gain, noise }) {
     // ground a little more (ROAD KEPT SHARPER). The same drawings: only how that last one's alpha is blended.
     draw(frame, camera, pass, w, h, now, blur = null, cars = NONE, world = null) {
       const a = Math.max(2, w >> 1), b = Math.max(2, h >> 1);
-      if (pics[0].width !== a || pics[0].height !== b) for (const p of pics) p.setSize(a, b);
+      if (pics[0].width !== a || pics[0].height !== b) for (const p of pics) sizeTo(p, a, b);
       no = (no + 1) % 64;
       U.tNow.value = frame.texture; U.tDepth.value = frame.depthTexture;
       U.uSize.value.set(w, h); U.uHalf.value.set(a, b);

@@ -23,6 +23,7 @@
 // - no halo round what stands out of a wall by a few centimetres (a casing, a sill, a joint): that was what read as dirt;
 // - edges that stand out, a kerb's, a step's, a barrier's top, a house's corner, worn lighter (`edges` WORN EDGES): one more point close by, asked
 //   whether the surface falls away there. It is said in the same channel, over 1.
+import { sizeTo } from './sized.js';
 import { shadowRead } from './shadowread.js';
 import * as THREE from 'three';
 
@@ -263,7 +264,7 @@ export function createCorner({ phone = false, deep = false, was, shared }) {
     // another size, and it begins anew)
     draw(w, h, camera, pass, frameNo, keep) {
       const a = Math.max(2, w >> 1), b = Math.max(2, h >> 1);
-      if (kept[0].width !== a || kept[0].height !== b) { for (const k of kept) k.setSize(a, b); last = -9; }
+      if (kept[0].width !== a || kept[0].height !== b) { for (const k of kept) sizeTo(k, a, b); last = -9; }
       u.uKeep.value = keep && last === frameNo - 1 ? 1 : 0;
       api.follows = u.uKeep.value > 0;      // (`before` is the frame before's)
       last = frameNo;

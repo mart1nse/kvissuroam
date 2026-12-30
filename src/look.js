@@ -21,6 +21,7 @@
 // With `up` over 1 the canvas is that much sharper than the frame drawn into the picture, and this pass does the
 // stretching itself: each screen pixel from the frame's four nearest with a little sharpening, the glow smooth by
 // its nature, and the fine grain at the screen's own sharpness, which is what hides the softness.
+import { sizeTo, unsize } from './sized.js';
 import * as THREE from 'three';
 import { WETA } from './wetalpha.js';
 import { ALPHA } from './firstdraw.js';
@@ -770,13 +771,13 @@ export function createLook(renderer, { samples = 0, stretch = false, temporal = 
     // every frame read all of it back to bring them together, for edges whose steps are a pixel of a fine screen;
     // ?aa4=1 keeps four. Set before setSize, which makes the buffers anew when the size changes)
     const want = w * h > BIG_FRAME && !AA4 ? Math.min(2, samples) : samples;
-    if (frame.samples !== want) { frame.samples = want; frame.dispose(); }
-    frame.setSize(w, h);
-    dn.forEach((t, i) => t.setSize(Math.max(2, w >> (i + 2)), Math.max(2, h >> (i + 2))));
-    upT.forEach((t, i) => t.setSize(dn[i].width, dn[i].height));
-    soft.forEach((t, i) => t.setSize(dn[i].width, dn[i].height));
-    lightT.setSize(dn[0].width, dn[0].height);
-    if (lightK) { for (const k of lightK) k.setSize(dn[0].width, dn[0].height); rays.kept.cut(); }
+    if (frame.samples !== want) { frame.samples = want; unsize(frame); }
+    sizeTo(frame, w, h);
+    dn.forEach((t, i) => sizeTo(t, Math.max(2, w >> (i + 2)), Math.max(2, h >> (i + 2))));
+    upT.forEach((t, i) => sizeTo(t, dn[i].width, dn[i].height));
+    soft.forEach((t, i) => sizeTo(t, dn[i].width, dn[i].height));
+    sizeTo(lightT, dn[0].width, dn[0].height);
+    if (lightK) { for (const k of lightK) sizeTo(k, dn[0].width, dn[0].height); rays.kept.cut(); }
   }
   // The scene as it is, where the finish could not be made or is switched off: the canvas has no depths of its own under the finish, so the scene goes into the frame's picture, copied whole
   function bare(scene, camera) {

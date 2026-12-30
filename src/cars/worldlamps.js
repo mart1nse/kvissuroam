@@ -11,6 +11,7 @@
 // It is one small pass at half the frame each way, before the wet road's mirror; the light goes into a picture, and the pass that builds the picture up over the frames (CARLIT of
 // src/temporal.js) reads this frame's and the last one's where the beams were worked out before, so nothing trails behind a car. No lamp in the scene, no list made a frame.
 // `?worldlamps=0`: the beams alone. The look's `clworld` (LAMPS ON THE WORLD): all of it but the beams, 0 to 2.
+import { sizeTo } from '../sized.js';
 import * as THREE from 'three';
 import { CAR_BEAMS as BASE } from './carlights.js';
 import { dried } from '../wetalpha.js';
@@ -369,7 +370,7 @@ export function createWorldLamps({ noise, phone = false, light: C }) {
       U.uWalls.value = many;
       which = 1 - which; no = (no + 1) % 64;
       const pic = pics[which];
-      if (pic.width !== a || pic.height !== b) { for (const q of pics) q.setSize(a, b); now.have = 0; }
+      if (pic.width !== a || pic.height !== b) { for (const q of pics) sizeTo(q, a, b); now.have = 0; }
       U.tNow.value = frame.texture; U.tDepth.value = frame.depthTexture; U.uInv.value.copy(camera.projectionMatrixInverse); U.uEye.value.setFromMatrix4(camera.matrixWorld); U.uCam.value.set(e[12], e[13], e[14]);
       U.uDot.value.set(no & 1, (no >> 1) & 1);
       pass(mat, pic);

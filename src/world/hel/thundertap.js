@@ -1,7 +1,8 @@
 // How the Anderson's boards round the Helsinki Thunder circuit show that they can be pressed (Martin, 30 Dec 2026, of five drafts: "have the drip happen in all the andersons
 // logos, can be with lower freequency and not make any graphics heavier. regarding the link I like to loose corner, coult the loose corner thext be the text tap in addiiton to the
 // arrow? make it open every now and then. perhaps thunder spawn is always open"). A drop falls into the mark every 8 s and its rings run out over the cloth, turning the letters
-// they pass teal (black on a teal board); every other time the board's lower right corner comes loose behind them, TAP and an arrow under it. `?adtap=0` without.
+// they pass teal (black on a teal board); every other time the board's upper left corner comes loose after them, TAP and an arrow under it. By the mark, never over the name (he, the
+// same day: "make the corner where the logo is on the left be opening up? then it would not go over the text"). `?adtap=0` without.
 //
 // All of it is lines in the one program the boards were drawn with already: no shape, picture or drawing more, nothing worked out on the page but the clock. A corner says which board
 // it is by two bytes (`aTap`), the corners' program works out how far its drop and its corner are, and only an Anderson's own dots look at it. What is asked in dots is the
@@ -45,7 +46,7 @@ float tw = max( fwidth( tq.x ), fwidth( tq.y ) );
 if ( vTap.z > 0.5 ) {
 	bool small = tq.x > 766.0, teal = small ? tq.y > 114.0 : tq.y > 148.0;
 	// (from the board's left upper corner; k: this board's size beside the long one's)
-	float k = small ? 0.52 : 1.0, wide = small ? 256.0 : 764.0, high = small ? 112.0 : 146.0;
+	float k = small ? 0.52 : 1.0;
 	vec2 p = tq - vec2( small ? 768.0 : 0.0, teal ? ( small ? 116.0 : 150.0 ) : 0.0 );
 	vec3 tTeal = vec3( 0.0, 0.352, 0.27 ), tInk = vec3( 0.016, 0.0144, 0.0176 ), tNew = teal ? tInk : tTeal;
 	float ink = clamp( 1.0 - diffuseColor.r / 0.72, 0.0, 1.0 ), cloth = 1.0 - ink;
@@ -68,15 +69,16 @@ if ( vTap.z > 0.5 ) {
 		}
 		diffuseColor.rgb = mix( diffuseColor.rgb, tNew, fade * max( lit * ink, 0.75 * line * cloth ) );
 	}
-	// ---- the loose corner: how far from the board's right side, how far over its foot
+	// ---- the loose corner: how far from the board's left side, how far under its top (on the small one it ends beside the mark)
 	if ( vTap.y > 0.01 ) {
-		vec2 c = vec2( wide - p.x, high - p.y ) / k, leg = vec2( 218.0, 88.0 ) * vTap.y;
-		float len = length( leg ), over = dot( c, leg.yx ) / len - leg.x * leg.y / len, s = dot( c - vec2( leg.x, 0.0 ), vec2( - leg.x, leg.y ) ) / ( len * len ), aw = tw / k;
+		float kc = small ? 0.6 : 1.0;
+		vec2 c = p / kc, leg = vec2( 190.0, 106.0 ) * vTap.y;
+		float len = length( leg ), over = dot( c, leg.yx ) / len - leg.x * leg.y / len, s = dot( c - vec2( leg.x, 0.0 ), vec2( - leg.x, leg.y ) ) / ( len * len ), aw = tw / kc;
 		// (the flap: a curved triangle folded up over the cloth)
-		float tip = 34.0 * vTap.y * pow( clamp( s < 0.74 ? s / 0.74 : ( 1.0 - s ) / 0.26, 0.0, 1.0 ), 0.8 );
+		float tip = 30.0 * vTap.y * pow( clamp( s < 0.74 ? s / 0.74 : ( 1.0 - s ) / 0.26, 0.0, 1.0 ), 0.8 );
 		if ( over < 0.0 ) {
 			vec3 b = tTeal * ( 0.62 + 0.38 * smoothstep( 0.0, 16.0, - over ) );
-			b = mix( b, vec3( 1.15 ), smoothstep( 2.9 + aw, 2.9 - aw, tapWord( vec2( 109.0 - c.x, c.y - 9.0 ) * 1.13 ) ) );
+			b = mix( b, vec3( 1.15 ), smoothstep( 2.9 + aw, 2.9 - aw, tapWord( vec2( c.x - 10.0, 38.0 - c.y ) * 1.13 ) ) );
 			diffuseColor.rgb = b;
 		} else if ( s > 0.0 && s < 1.0 ) {
 			diffuseColor.rgb *= 1.0 - 0.42 * smoothstep( 16.0, 0.0, over - tip ) * smoothstep( 0.0, 10.0, tip );

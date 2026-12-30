@@ -1,7 +1,7 @@
 // (first: it watches every canvas the game paints, for the graphics being lost in the background)
 import { createRichFlip, herePose } from './richflip.js';
 import { GAVE_WAY, highBad, highFrame, highPicked } from './highword.js';
-import { NEW_IPHONE, IPHONE, IOS, goPage } from './iphone.js';
+import { NEW_IPHONE, IPHONE, IOS, OWN_PROCESS, goPage } from './iphone.js';
 import { gfxLoss } from './gfxloss.js';
 import { EARLY, watchEarly } from './early.js';
 import { LIGHTER, PAGES, wholeLook } from './lighter.js';
@@ -1027,8 +1027,11 @@ function wholeCars() {
 function deathClue() {
   return { at: mode === 'loading' ? 'load' : mode !== 'drive' ? 'garage' : driveBarUp ? 'bar' : Math.round((performance.now() - Math.max(driveT, openT)) / 1000),
     g: drivenOnce ? -1 : Math.round((performance.now() - menuT) / 1000),
-    o: mp?.count || 0, k: mp?.kinds || 0, w: carModels?.carWork?.() || jobs.first, e: EARLY, l: LIGHTER, n: PAGES };
+    o: mp?.count || 0, k: mp?.kinds || 0, w: RIGA ? hiddenAt() : carModels?.carWork?.() || jobs.first, e: EARLY, l: LIGHTER, n: PAGES, c: OWN_PROCESS };
 }
+// (a city still behind its key is named nowhere on /stats, nor what is built there: which of its tracks the car is at as a number, 1 the circuit, 2 the rallycross, 3 the speedway, 0 none of
+// them; the graphics level; `b` while something is being built. 30 Dec 2026, Martin: "iphone 13, speedway, with chrome crashed unfortunately", and such a page had left no word)
+const hiddenAt = () => `t${speedLap && speedLap.away(car.x, car.z) < 320 ? 3 : rx?.on ? 2 : race?.near ? 1 : 0} l${gfx.level}${jobs.first ? ' b' : ''}`;
 // how far the camera sees (the extra low level pulls it in): the haze ends just before it, the sky dome follows
 // A place's own haze (Martin, 14 Dec 2026: "Distance haze tuned per place, so detail fades out before it's needed",
 // tried in Rapla; ?haze=0 the one haze of everywhere else). Rapla's kart track lies in a clearing of the woods: the
@@ -3262,8 +3265,8 @@ async function boot() {
   if (thunder) bindThunderAds(() => thunder.adBoards, camera, canvas, (url) => (adViews ? adViews.open('ht', url) : window.open(url, '_blank', 'noopener')));
   helMetro = HEL ? createMetro(scene, world, { shadows: !isTouch, phone: isTouch || !!xlow }) : null;             // the metro's viaduct and station over it (src/world/hel/metro.js)
   skywheel = HEL_PREVIEW ? createSkywheel(scene, world, { shadows: !isTouch, note: (t, ms) => hud.note(t, ms) }) : null;      // the SkyWheel that takes a car once round (src/world/hel/skywheel.js)
-  helRails = (NEW_PREVIEW || TLN_PREVIEW) && params.get('rails') !== '0' ? createHelRails(scene, world, { shadows: !isTouch, phone: isTouch || !!xlow, when: tramsNear }) : null;      // the railway, the trams' tracks and all their wires (src/world/hel/rails.js)
-  helStations = helRails && createHelStations(scene, world, { shadows: !isTouch, phone: isTouch || !!xlow, when: tramsNear });      // the platforms, the trains at them, the trams at their stops (src/world/hel/stations.js)
+  helRails = (NEW_PREVIEW || TLN_PREVIEW) && params.get('rails') !== '0' ? createHelRails(scene, world, { shadows: !isTouch, phone: isTouch || !!xlow, when: RIGA ? null : tramsNear }) : null;      // the railway, the trams' tracks and all their wires (src/world/hel/rails.js)
+  helStations = helRails && createHelStations(scene, world, { shadows: !isTouch, phone: isTouch || !!xlow, when: RIGA ? null : tramsNear });      // the platforms, the trains at them, the trams at their stops (src/world/hel/stations.js)
   helTunnels = HEL ? createTunnels(scene, world, { shadows: !isTouch, phone: isTouch || !!xlow }) : null;      // the road tunnels under its hills (src/world/hel/tunnels.js)
   rigaRiver = RIGA ? createRigaRiver(scene, world, { phone: isTouch, shadows: !isTouch }) : null;      // the embankment's parapet and steps, the railway bridge's arches, boats and ships (src/world/riga/river.js)
   railLines = (RIGA ? createRigaLines : HEL && helStations ? createHelLines : TALLINN && helRails ? createTlnLines : null)?.(scene, { phone: isTouch || !!xlow, shadows: !isTouch, send: sendTex, when: tramsNear }) || null;      // Riga's, Helsinki's and Tallinn's trams and trains (src/world/lines.js)

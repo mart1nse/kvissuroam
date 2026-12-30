@@ -8,6 +8,8 @@
 // loads only once the garage has stood up with nobody touching anything for QUIET (Martin, 3 Dec 2026: reloaded
 // while looking through the garage, "do it only in case of a longer inactivity in the garage, like 5 min, otherwise
 // let players play"). A page that is driving, or where somebody is there, is left alone and plays on the old build.
+import { loadAgain } from './iphone.js';
+
 const AWAY = 3 * 60e3;          // hidden this long before the check (a glance at another app is not worth a request)
 const SITTING = 15 * 60e3;      // and every so often while the garage stays up in view
 const QUIET = 5 * 60e3;         // a newer build loads after this long in the garage with no key, touch, mouse or pad
@@ -33,7 +35,7 @@ export function watchFresh({ idle, since, onStale, quiet = QUIET }) {
   function go() {
     if (!stale || document.hidden || !idle() || (Date.now() - since() < quiet && !(Date.now() - backAt < BACK))) return;
     onStale?.();
-    location.reload();
+    loadAgain();
   }
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) { hiddenAt = Date.now(); return; }

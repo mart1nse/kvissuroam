@@ -58,22 +58,31 @@ let lost = [];
 for (const t of [now - 9000, now - 9000, now - 8900, now - 4000, now]) lost = oneMore(lost, t);
 check(lost.length === 3 && oneMore(lost, 0) === lost, 'the same death told twice counts once');
 check(stepOf(oneMore(oneMore(day(5), now - 60000), now - 5000), now) === 1, 'the third page thrown out in a day opens the next one with less of the look');
-// another page of the game takes this one's place on an iPhone or iPad alone (goPage in src/iphone.js)
-const phone = async (ua) => {
-  let went = '';
+// another page of the game takes this one's place on an iPhone or iPad alone, each time at the other of the game's two addresses (goPage in src/iphone.js; on a real page: tools/second-page-test.mjs)
+const phone = async (ua, page, act = (m) => m.goPage('/?city=parnu')) => {
+  let went = '', left = 0;
+  const at = 'https://play.example/?city=tartu#a';
   Object.defineProperty(globalThis, 'navigator', { value: { userAgent: ua, maxTouchPoints: 5 }, configurable: true });
-  globalThis.location = { search: '', set href(u) { went = `kept ${u}`; }, replace(u) { went = `replaced ${u}`; } };
-  (await import(`../src/iphone.js?${encodeURIComponent(ua)}`)).goPage('/?city=parnu');
-  return went;
+  globalThis.window = { __page: page };
+  globalThis.window.parent = globalThis.window;
+  globalThis.location = { search: '?city=tartu', origin: 'https://play.example', get href() { return at; }, set href(u) { went = `kept ${u}`; }, replace(u) { went = `replaced ${u}`; }, reload() { went = 'reloaded'; } };
+  const m = await import(`../src/iphone.js?${encodeURIComponent(ua)}${JSON.stringify(page)}`);
+  m.onLeave(() => { left++; });
+  act(m);
+  delete globalThis.window;
+  return `${went} ${left}`;
 };
-check(await phone('Mozilla/5.0 (iPhone; CPU iPhone OS 27_0 like Mac OS X) AppleWebKit/605.1.15 CriOS/150.0 Mobile Safari/604.1') === 'replaced /?city=parnu',
-  'an iPhone\'s change of city takes the place of the page before, which Safari\'s engine would keep whole');
-check(await phone('Mozilla/5.0 (Linux; Android 16) AppleWebKit/537.36 Chrome/150.0 Mobile Safari/537.36') === 'kept /?city=parnu', 'any other browser keeps its way back');
+const IP = 'Mozilla/5.0 (iPhone; CPU iPhone OS 27_0 like Mac OS X) AppleWebKit/605.1.15 CriOS/150.0 Mobile Safari/604.1', AN = 'Mozilla/5.0 (Linux; Android 16) AppleWebKit/537.36 Chrome/150.0 Mobile Safari/537.36';
+check(await phone(IP, { second: false }) === 'replaced https://play.example/play?city=parnu 1',
+  'an iPhone\'s change of city takes the place of the page before, which Safari\'s engine would keep whole, at the second address, its marks taken away first');
+check(await phone(IP, { second: true }) === 'replaced https://play.example/?city=parnu 1', 'and from there at the first');
+check(await phone(IP, { second: true, n: 1 }, (m) => m.loadAgain()) === 'replaced https://play.example/?city=tartu 1', 'a page loaded again the same way, with nothing after a # (it would stay where it is)');
+check(await phone(AN, { second: false }) === 'kept /?city=parnu 0' && await phone(AN, { second: false, n: 1 }, (m) => m.loadAgain()) === 'reloaded 0', 'any other browser keeps its way back, and its reload');
 // the statistics
 const { addBundle } = await import('../worker/stats.js');
 const t = {};
 addBundle(t, { v: 1, city: 'tartu', dth: {
-  '844x390|chrome|v18|e0|page|0-5|o5-14|k0|parked passat': 1, '844x390|chrome|v18|e1|card|garage|o0|k0|-': 2, '844x390|chrome|v18|e2l1|page|90+|o0|k0|-': 1, '844x390|chrome|v18|e2l1n2|page|90+|o0|k0|-': 1, '844x390|chrome|v18|e2l3|page|90+|o0|k0|-': 1,
+  '844x390|chrome|v18|e0|page|0-5|o5-14|k0|parked passat': 1, '844x390|chrome|v18|e1|card|garage|o0|k0|-': 2, '844x390|chrome|v18|e2l1|page|90+|o0|k0|-': 1, '844x390|chrome|v18|e2l1n2c|page|90+|o0|k0|-': 1, '844x390|chrome|v18|e2l3|page|90+|o0|k0|-': 1,
   '874x402|safari|v27|e0|tab|garage60|o0|k0|-': 1, '844x390|chrome|v27|e0|page|back|o1-4|k0|-': 1, '844x390|chrome|v27|e0|page|garage5|o0|k0|-': 1,
   '844x390|chrome|v18|e0|page|<b>|o0|k0|x': 1, '844x390|opera|v18|e0|page|0-5|o0|k0|x': 1, '844x390|chrome|v18|e7|page|0-5|o0|k0|x': 1 } });
 check(Object.keys(t.dth || {}).length === 6, 'the six real lines of a page that died are counted, five made-up ones are not');
@@ -82,5 +91,9 @@ check(Object.keys(t.death || {}).length === 1, 'and so are graphics taken away, 
 const full = {};
 for (let i = 0; i < 9; i++) addBundle(full, { v: 1, city: 'tartu', dth: Object.fromEntries(Array.from({ length: 100 }, (_, k) => [`844x390|chrome|v18|e0|page|0-5|o0|k0|job ${i} ${k}`, 1])) });
 check(Object.keys(full.dth).length === 300, 'and no more than 300 different ones a day');
+// (a city still behind its key: its line lies apart, without the city's name, and nothing else of it is told)
+const hidden = {};
+addBundle(hidden, { v: 1, dtx: { '844x390|chrome|v18|e0n2c|page|20-40|o0|k0|t3 l5 b': 1, '844x390|chrome|v18|e0|page|20-40|o0|k0|<b>': 1 } });
+check(JSON.stringify(hidden.dtx) === '{"844x390|chrome|v18|e0n2c|page|20-40|o0|k0|t3 l5 b":1}' && !hidden.dth, 'a hidden city\'s line lies apart from the others');
 console.log(bad ? `${bad} wrong` : 'all as it should be');
 process.exit(bad ? 1 : 0);

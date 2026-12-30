@@ -17,6 +17,7 @@
 // This module is imported first in main.js, so it sees every canvas the game paints.
 // ?glreload=0 turns the reload off (the old black picture, for comparison).
 import { lostAt } from './lighter.js';
+import { loadAgain } from './iphone.js';
 
 const RESUME = 'kvissuroam.resume';
 const TRIES = 'kvissuroam.glReloads';
@@ -76,7 +77,7 @@ function reload() {
     const st = getState();
     if (st) sessionStorage.setItem(RESUME, JSON.stringify({ ...st, t: Date.now(), why: lost }));
   } catch {}
-  location.reload();
+  loadAgain();
 }
 
 export const gfxLoss = {
@@ -117,7 +118,7 @@ export const gfxLoss = {
   },
   // the page looks every 8 s whether it may have them again, and then opens by itself: five times in half an hour at most (each time a little lighter:
   // src/careful.js, src/early.js, src/lighter.js; Chrome gives them back after some two minutes). The screen stays on meanwhile, where the phone allows it
-  whenBack(go = () => location.reload(), every = 8000) {
+  whenBack(go = loadAgain, every = 8000) {
     let tries = [];
     try { tries = JSON.parse(sessionStorage.getItem(AGAIN) || '[]').filter((t) => Date.now() - t < 1800e3); } catch { /* none kept */ }
     if (tries.length >= 5) return;

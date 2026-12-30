@@ -33,6 +33,7 @@ async function sure(get) {
   }
 }
 (async () => {
+  if (window.__page?.leaving) return;      // (on to the other address, for a process of its own: the first script of index.html)
   await onItsSide();      // (an iPhone held upright: src/turn.js)
   const look = FIN_LOOK ? sure(() => import('./cities/newlook.js')) : LEAN_SHADE ? sure(() => import('./cities/leanshade.js')) : null;      // (the new sky and trees, src/sky/ and src/trees/)
   const more = EE_MORE ? sure(() => import('./cities/estonia.js')) : null;      // (what the four Estonian cities got later, behind ?fin=1)

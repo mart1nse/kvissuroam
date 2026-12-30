@@ -10,6 +10,8 @@
 //
 // Not with `on` false (?off=100, Martin's hidden test tab beside a driving one; ?onetab=0), nor in a browser without
 // Web Locks (an http address on the local network, a browser from before 2022): there every tab plays, as before.
+import { IOS } from './iphone.js';
+
 const LOCK = 'linnaring-online';
 
 export function createOneTab({ on = true, onLost } = {}) {
@@ -54,7 +56,14 @@ export function createOneTab({ on = true, onLost } = {}) {
     // is the rule on in this tab at all?
     get on() { return !!locks; },
     // at the start: true when no other tab plays
-    first: ask({ ifAvailable: true }),
+    first: (async () => {
+      // (an iPhone's next page of this very tab can begin before the last one has let go, each in a process of its own: goPage in src/iphone.js. So it asks for 1.5 s)
+      for (let i = 0; ; i++) {
+        if (await ask({ ifAvailable: true })) return true;
+        if (!IOS || i > 5) return false;
+        await new Promise((ok) => setTimeout(ok, 250));
+      }
+    })(),
     // CONTINUE HERE: taken from whichever tab has it
     take: () => (mine ? Promise.resolve(true) : ask({ steal: true })),
     // only if nobody has it

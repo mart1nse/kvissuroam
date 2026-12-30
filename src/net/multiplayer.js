@@ -22,6 +22,7 @@ import { escapeHtml, fmtTime } from '../race/race.js';
 import { STEALTH } from './stealth.js';
 import { KUDOS_GAP_S, KUDOS_PAIR, KUDOS_KEEP, KUDOS_UNDO_S, kudosFrom, kudosFair, kudosLast } from './kudosrules.js';
 import { jobs } from '../jobs.js';
+import { onLeave } from '../iphone.js';
 import { oneGo } from '../still.js';
 import { outside } from '../hitches.js';
 import { POSE_DEC, pack, unpack, replayAt, turnedAbout } from '../race/replay.js';
@@ -512,7 +513,9 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
     try { w = sessionStorage.getItem('kvissuroam.pw') || ''; sessionStorage.removeItem('kvissuroam.pw'); } catch { /* none */ }
     return /^[a-z0-9]{8,12}$/.test(w) ? w : Math.random().toString(36).slice(2, 12).padEnd(8, '0');
   })();
-  addEventListener('pagehide', () => { try { sessionStorage.setItem('kvissuroam.pw', PAGE_W); } catch { /* none */ } });
+  const goes = () => { try { sessionStorage.setItem('kvissuroam.pw', PAGE_W); } catch { /* none */ } };
+  addEventListener('pagehide', goes);
+  onLeave(goes);
   // (and taken again when the page comes back from the browser's back-forward cache)
   addEventListener('pageshow', () => { try { sessionStorage.removeItem('kvissuroam.pw'); } catch { /* none */ } });
   function send(m) { if (ws && ws.readyState === 1) ws.send(typeof m === 'string' ? m : JSON.stringify(m)); }

@@ -61,7 +61,7 @@ if (ON && IOS) {
 // How many pages of the game an iPhone's tab has held in one go, this one with them (a page that was thrown out takes its process with it, so the count begins anew): said with a
 // page that died (src/stats.js `dth`), to tell a page after a change of city from one that was alone from the start (goPage in src/iphone.js)
 export const PAGES = (() => {
-  if (!IOS) return 1;
+  if (!IOS || globalThis.__page?.leaving) return 1;      // (a page that is only on its way: index.html's first script)
   try {
     const n = own ? 1 : 1 + (Number(sessionStorage.getItem('kvissuroam.pages')) || 0);
     sessionStorage.setItem('kvissuroam.pages', n);

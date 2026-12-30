@@ -8,14 +8,15 @@
 // only a slot of 4096 and a small rank made from it (`u`), shared with thousands of others: see worker/uniq.js.
 
 import { CITY } from './city.js';
-import { SCREEN, IOS_BROWSER, IPHONE, NEW_IPHONE, IOS } from './iphone.js';
+import { SCREEN, IOS_BROWSER, IPHONE, NEW_IPHONE, IOS, onLeave } from './iphone.js';
 
 const HEAT = 250;                // heat map squares, metres (the same as HEAT in worker/stats.js)
 
 const params = new URLSearchParams(location.search);
 // (never in stealth mode, ?off=100: see net/stealth.js)
-// (and none from a city still hidden behind its key: Riga behind ?riga=1, 24 Dec 2026)
-const on = CITY !== 'riga' && params.get('off') !== '100' && (params.get('stats') === '1' || (location.hostname === 'www.linnaring.com' && !navigator.webdriver && params.get('stats') !== '0'));
+// (and none from a city still hidden behind its key: Riga behind ?riga=1, 24 Dec 2026. But an iPhone's page of it that died leaves its one line, which names neither: `dtx`, 30 Dec 2026)
+const counts = params.get('off') !== '100' && (params.get('stats') === '1' || (location.hostname === 'www.linnaring.com' && !navigator.webdriver && params.get('stats') !== '0'));
+const on = CITY !== 'riga' && counts;
 const EVERY = 300000;
 
 const fresh = () => ({ v: 1, menu: 0, drive: 0, km: 0, car: {}, inp: {}, view: {}, gfx: {}, fps: {}, heat: {}, laps: {}, quit: {}, lapCar: {}, lapTry: {}, smash: {}, misc: {}, trouble: {}, death: {}, dth: {}, frz: {}, frw: {}, hit: {}, hitT: {}, stage: {}, stageCar: {}, runT: {}, runKm: {}, ad: {}, tl: {}, tlCar: {}, wgt: {}, chip: {}, err: [] });
@@ -76,6 +77,20 @@ function device(isTouch) {
   const l = (navigator.language || '').slice(0, 2).toLowerCase();
   const lang = ['et', 'en', 'ru', 'fi', 'lv', 'de'].includes(l) ? l : 'other';
   return { dev, os, br, lang };
+}
+
+// An iPhone's or iPad's page that died on screen, or whose graphics were taken away there (src/gfxloss.js), in its own words of a second
+// before (24 Dec 2026, Martin: "review the start as well, the chrome crashe issues on iPhone 13"; src/main.js deathClue): the screen, the browser,
+// the system, the lighter start's step (src/early.js), how much less of the look and how many pages of the game the tab had held in one go, from two on (src/lighter.js; `c`: this one in a
+// process of its own, src/iphone.js), where it was (or how many seconds after DRIVE), how many others were online and how many of their kinds of car drawn whole, and what it was building
+// (`what`: the page, its graphics, or a page found gone in a new tab, which is as a rule a browser closed by hand)
+function deathLine(death, gone) {
+  const lost = !!gone && !gone.away, last = lost ? gone.clue : death?.clue, what = lost ? 'card' : death?.doubtful ? 'tab' : 'page';
+  if (!last) return '';
+  const at = typeof last.at === 'number' ? ['0-5', '5-10', '10-20', '20-40', '40-90', '90+'][[5, 10, 20, 40, 90, Infinity].findIndex((x) => last.at < x)] : last.at === 'garage' && last.g != null ? (last.g < 0 ? 'back' : `garage${last.g < 10 ? 0 : last.g < 60 ? 10 : 60}`) : last.at || '?';
+  const v = (/Version\/(\d+)/.exec(navigator.userAgent) || / OS (\d+)_/.exec(navigator.userAgent) || [0, '?'])[1];
+  const o = last.o == null ? '?' : last.o < 1 ? '0' : last.o < 5 ? '1-4' : last.o < 15 ? '5-14' : '15+';
+  return [SCREEN, IOS_BROWSER, `v${v}`, `e${last.e ?? '?'}${last.l ? `l${last.l}` : ''}${last.n > 1 ? `n${Math.min(9, last.n)}${last.c ? 'c' : ''}` : ''}`, what, at, `o${o}`, `k${Math.min(9, last.k ?? 0)}`, String(last.w || '-').replace(/[^\w -]/g, '').slice(0, 30) || '-'].join('|');
 }
 
 const empty = (o) => !first && !o.menu && !o.drive && !o.err.length
@@ -260,7 +275,11 @@ export const stats = {
   hitch(h) { if (on) try { hitch(h); } catch { /* never in the way of the game */ } },
   // once, at the start: what kind of device this is
   start({ isTouch, lite, software, death, gone = null, kind = '', plain = false, lean = false }) {
-    if (!on) return;
+    if (!on) {
+      const line = counts && IOS ? deathLine(death, gone) : '';
+      if (line) fetch('/api/stats', { method: 'POST', body: JSON.stringify({ v: 1, dtx: { [line]: 1 } }), headers: { 'content-type': 'application/json' } }).catch(() => {});
+      return;
+    }
     let ret = false, crash = '';
     try {
       ret = !!(localStorage.getItem('kvissuroam.name') || localStorage.getItem('kvissuroam.car'));
@@ -291,22 +310,14 @@ export const stats = {
       const ios = first.os === 'iOS' ? ['s' + SCREEN, IOS_BROWSER] : [];
       inc(b.death, [first.dev, first.os, `m${dm}`, `L${death.level + 1}`, `c${death.cap + 1}`, lost ? 'card' : crash || 'tab', `t${t}`, `h${h}`, `x${x}`, ...ios].join('|'));
     }
-    // An iPhone's or iPad's page that died on screen, or whose graphics were taken away there (src/gfxloss.js), in its own words of a second
-    // before (24 Dec 2026, Martin: "review the start as well, the chrome crashe issues on iPhone 13"; src/main.js deathClue): the screen, the browser,
-    // the system, the lighter start's step (src/early.js), how much less of the look and how many pages of the game the tab had held in one go, from two on (src/lighter.js), where it was (or how many seconds after DRIVE), how many others were online and
-    // how many of their kinds of car drawn whole, and what it was building
-    // (`what`: the page, its graphics, or a page found gone in a new tab, which is as a rule a browser closed by hand)
-    const last = first.os === 'iOS' ? (lost ? gone.clue : death?.clue) : null, what = lost ? 'card' : death?.doubtful ? 'tab' : 'page';
-    if (last) {
-      const at = typeof last.at === 'number' ? ['0-5', '5-10', '10-20', '20-40', '40-90', '90+'][[5, 10, 20, 40, 90, Infinity].findIndex((x) => last.at < x)] : last.at === 'garage' && last.g != null ? (last.g < 0 ? 'back' : `garage${last.g < 10 ? 0 : last.g < 60 ? 10 : 60}`) : last.at || '?';
-      const v = (/Version\/(\d+)/.exec(navigator.userAgent) || / OS (\d+)_/.exec(navigator.userAgent) || [0, '?'])[1];
-      const o = last.o == null ? '?' : last.o < 1 ? '0' : last.o < 5 ? '1-4' : last.o < 15 ? '5-14' : '15+';
-      inc(b.dth, [SCREEN, IOS_BROWSER, `v${v}`, `e${last.e ?? '?'}${last.l ? `l${last.l}` : ''}${last.n > 1 ? `n${Math.min(9, last.n)}` : ''}`, what, at, `o${o}`, `k${Math.min(9, last.k ?? 0)}`, String(last.w || '-').replace(/[^\w -]/g, '').slice(0, 30) || '-'].join('|'));
-    }
+    const line = first.os === 'iOS' ? deathLine(death, gone) : '';
+    if (line) inc(b.dth, line);
     this.phase('load');
     addEventListener('error', (e) => this.error(`${e.message || 'error'}${e.filename ? ` @ ${e.filename}:${e.lineno}` : ''}`));
     addEventListener('unhandledrejection', (e) => this.error(`promise: ${e.reason?.message || e.reason}`));
-    addEventListener('pagehide', () => { try { sessionStorage.removeItem('kvissuroam.alive'); } catch {} send(true, true); });
+    const closed = () => { try { sessionStorage.removeItem('kvissuroam.alive'); } catch {} };
+    addEventListener('pagehide', () => { closed(); send(true, true); });
+    onLeave(closed);
     document.addEventListener('visibilitychange', () => { if (document.hidden) send(true); });
     setTimeout(() => send(), 20000);
     setInterval(() => { if (!document.hidden && performance.now() - sent > EVERY - 1000) send(); }, 30000);

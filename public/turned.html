@@ -26,6 +26,10 @@
 (function () {
   var MARK = 'kvissuroam.turned', kept = {};
   try { kept = JSON.parse(sessionStorage.getItem(MARK)) || {}; } catch (e) { /* storage blocked */ }
+  // (an iPhone's page of the game with a process of its own: the frame has this page's. This file is /turned2 too, with another header; `used`: a page of the game was in this process
+  // before. Read by the game in the frame, whose changes of page go through this one: goPage in src/iphone.js, and the first script of index.html)
+  var second = location.pathname === '/turned2', used = window.name === 'linnaring';
+  if (!used) { window.name = window.name || 'linnaring'; try { sessionStorage.removeItem('kvissuroam.went'); } catch (e) { /* storage blocked */ } }
   // (the address is the game's own again, for whoever reloads or shares it: src/turn.js comes back here by the mark)
   var search = location.search;
   try { history.replaceState(null, '', '/' + search); } catch (e) { /* as it is */ }
@@ -70,7 +74,7 @@
   // for the game in the frame (src/turn.js)
   var asked = false;
   window.__turned = {
-    ref: String(kept.ref || ''),
+    ref: String(kept.ref || ''), second: second, used: used,
     get side() { return straight ? 0 : side; },
     // the screen turned once and is upright again, and somebody wants the picture turned
     turn: function () { straight = false; lay(); },

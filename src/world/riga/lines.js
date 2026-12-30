@@ -3,6 +3,7 @@
 // lines.json (tools/riga/lines.py) and boats.json (tools/riga/boats.py); the shapes tools/riga/blender/lines.py, the trams and their picture trams.py, the
 // trains and theirs trains.py.
 import { DATA, RIGA_PREVIEW } from '../../city.js';
+import { TOUCH } from '../../touch.js';
 import { createLines, signOf, train } from '../lines.js';
 import { Line } from './timetable.js';
 
@@ -70,5 +71,10 @@ const KIT = {
     return kind.endsWith('mid') ? { set: v ? 'vbetween' : 'ebetween', half: v ? 13 : 9.8 } : { set: `${kind[0]}${ends++ % 2 ? 'last' : 'first'}`, half };
   },
 };
+
+// Whether they are wanted yet: on a phone nothing of them is fetched or built while the car is at Biķernieki's three tracks (30 Dec 2026, an iPhone 13's page gone at
+// the speedway: 1.7 MB of files and 6 MB of such a page's start for what nobody sees there). The nearest rail is over 600 m from this box, and a phone sees 520 m
+// at most. (The trolleybuses' poles, wires and those that stand at their stops are right by the tracks: hel/rails.js and hel/stations.js, there from the start.)
+export const tramsNear = (x, z) => !TOUCH || x < 6950 || x > 8450 || z < -2800 || z > -950;
 
 export const createRigaLines = (scene, o) => (RIGA_PREVIEW ? createLines(scene, KIT, o) : null);

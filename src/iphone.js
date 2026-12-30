@@ -20,6 +20,33 @@ export const IOS = /iPhone|iPod|iPad/.test(ua) || (/Macintosh/.test(ua) && navig
 export const IOS_BROWSER = /CriOS/.test(ua) ? 'chrome' : /FxiOS|EdgiOS|OPiOS|GSA\//.test(ua) ? 'other' : 'safari';
 // To another page of the game: another city, or this one with the whole look again. Safari's engine keeps a page that is left, whole, for a way back to it (the swipe from the screen's
 // edge), the game's open connection or not. So after a change of city two cities lay in one process: 1,480 MB at rest and 1,970 at most while the new one loaded, against 1,130 and 1,440
-// where the new page takes the old one's place in the tab's history, for then the old one goes at once (28 Dec 2026, what was left of an iPhone 13's crashes; measured in that engine
-// here, Tartu to Tallinn). There the way back leaves the game; every other browser keeps its own.
-export const goPage = (url) => { if (IOS) location.replace(url); else location.href = url; };
+// where the new page takes the old one's place in the tab's history (28 Dec 2026, what was left of an iPhone 13's crashes; measured in that engine here, Tartu to Tallinn). There the
+// way back leaves the game; every other browser keeps its own.
+// And each page gets a process of its own there (30 Dec 2026, that phone at Riga's speedway). Taking its place was not enough: the old page's memory lies in the tab's process as garbage until the
+// engine clears it, which it does when its heap has about doubled, however long one waits, and the new city is unpacked on top. Four cities in one tab held 1,107, 1,302, 1,650 and 1,503 MB
+// at most, and iOS ends such a page at some 2,000. What starts a new process is an answer whose Cross-Origin-Opener-Policy is another than the last page's. So the game's page
+// stands at a second address with that header, /play (tools/vite-second.mjs, public/_headers), and each change of page goes from one address to the other: 1,105 to 1,140 each, with no page
+// between and no wait. The page puts its address back to / at once and finds out by itself where a process was used before (index.html, its first script). Lying on its side in a frame it is
+// the page round it that changes (public/turned.html), as the frame has the process of that one. Older than iOS 15.2: as before. node tools/second-page-test.mjs
+//
+// The next page then begins while this one is still being put away: its first scripts run before this one's `pagehide`. So the marks that say "a page of the game is open here" (the crash
+// guard's, src/quality.js, the statistics', src/stats.js) are taken away before we go, or the next page could take them for those of a page that died: `onLeave(f)`.
+const before = [];
+export const onLeave = (f) => { before.push(f); };
+export function leave() {
+  for (const f of before) try { f(); } catch { /* the others all the same */ }
+  try { sessionStorage.setItem('kvissuroam.went', (Number(sessionStorage.getItem('kvissuroam.went')) || 0) + 1); } catch { /* storage blocked */ }
+}
+const round = (() => { try { return window.parent !== window ? window.parent.__turned || null : null; } catch { return null; } })();
+export function goPage(url) {
+  if (!IOS) { location.href = url; return; }
+  const u = new URL(url, location.href);
+  leave();
+  if (round) { window.parent.location.replace((round.second ? '/turned.html' : '/turned2') + u.search); return; }
+  if (u.origin === location.origin && u.pathname === '/') { if (window.__page?.second) u.hash = ''; else u.pathname = '/play'; }      // (to its own address with a # in it no page is loaded)
+  location.replace(u.href);
+}
+// this page once more
+export const loadAgain = () => { if (IOS) goPage(location.href); else location.reload(); };
+// whether this page has a process of its own there
+export const OWN_PROCESS = (() => { try { return IOS && !(round || window.__page).used; } catch { return false; } })();

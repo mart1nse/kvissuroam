@@ -30,7 +30,8 @@ const FOV = 55, T0 = Math.tan(FOV * Math.PI / 360), WIDE = 0.58, TELE = 50, CALM
 const BLUR = 0.95, BLUR_FROM = 1.4, BLUR_ALL = 4, SEES = 400;
 const LOW_TILT = -1.45, HIGH_TILT = 0.35;
 
-const KEYS = { ArrowUp: 'ahead', ArrowDown: 'back', ArrowLeft: 'left', ArrowRight: 'right', Digit1: 'up', Numpad1: 'up', Digit2: 'down', Numpad2: 'down' };
+const KEYS = { ArrowUp: 'ahead', ArrowDown: 'back', ArrowLeft: 'left', ArrowRight: 'right', Digit1: 'up', Numpad1: 'up', Digit2: 'down', Numpad2: 'down',
+  Digit3: 'west', Numpad3: 'west', Digit4: 'east', Numpad4: 'east' };      // (to its own left and right without turning: he, 30 Dec 2026, "could 3 and 4 move left and right (not turn but move)")
 const WASD = { KeyW: 'ahead', KeyS: 'back', KeyA: 'left', KeyD: 'right' };
 // (keys that would do something to the car or to the view meanwhile)
 const REST = new Set(['Space', 'KeyB', 'KeyA', 'KeyZ', 'KeyX', 'KeyY', 'Tab', 'KeyU', 'KeyK', 'KeyQ', 'KeyE', 'KeyW', 'KeyS', 'ShiftLeft', 'ShiftRight', 'Digit5', 'Digit6', 'Numpad5', 'Numpad6', 'KeyP', 'Backspace']);
@@ -39,7 +40,7 @@ const smooth = (t) => t * t * (3 - 2 * t);
 // o: { root: the HUD, canvas, input, busy(): a screen lies over the road, may(): whether it can go up now (says why itself), started(), landed(),
 //      fade(0..1): the view's darkness, settle(): what stands near the car is made again, which is waited for while settling() }
 export function createDrone(o) {
-  const held = { ahead: 0, back: 0, left: 0, right: 0, up: 0, down: 0 };
+  const held = { ahead: 0, back: 0, left: 0, right: 0, up: 0, down: 0, west: 0, east: 0 };
   // (what holds the car meanwhile: its brake, then its handbrake)
   const hold = { up: 0, down: 0, left: 0, right: 0, steer: 0, handbrake: 0, look: 0, boost: 0, flip: 0, steerDirect: false };
   const aim = { x: 0, y: 0, z: 0 };         // the ground some way before it, for the sun's shadow
@@ -60,7 +61,7 @@ export function createDrone(o) {
       el = document.createElement('div');
       el.id = 'drone';
       el.innerHTML = '<div class="who"><b>DRONE</b><span><i class="h">0</i> M UP</span><span><i class="d">0</i> M TO YOUR CAR</span><span><i class="z">1.0</i>×</span></div>'
-        + '<div class="hint"><span><kbd class="mv">↑ ↓</kbd>FLY</span><span><kbd class="tn">← →</kbd>TURN</span><span><kbd>1</kbd>UP</span><span><kbd>2</kbd>DOWN</span><span><kbd>MOUSE</kbd>DRAG TO LOOK</span><span><kbd>SCROLL</kbd>ZOOM</span><span><kbd class="bk">D</kbd>BACK TO YOUR CAR</span></div>';
+        + '<div class="hint"><span><kbd class="mv">↑ ↓</kbd>FLY</span><span><kbd class="tn">← →</kbd>TURN</span><span><kbd>1</kbd>UP</span><span><kbd>2</kbd>DOWN</span><span><kbd>3 4</kbd>LEFT, RIGHT</span><span><kbd>MOUSE</kbd>DRAG TO LOOK</span><span><kbd>SCROLL</kbd>ZOOM</span><span><kbd class="bk">D</kbd>BACK TO YOUR CAR</span></div>';
       o.root.appendChild(el);
       elH = el.querySelector('.h'); elZ = el.querySelector('.z'); elD = el.querySelector('.d'); elKey = el.querySelector('.bk');
     }
@@ -154,9 +155,12 @@ export function createDrone(o) {
     vYaw += (turn * TURN / Math.max(1, lens) - vYaw) * (1 - Math.exp(-TURN_EASE * dt));
     yaw += vYaw * dt;
     if (yaw > Math.PI) yaw -= 2 * Math.PI; else if (yaw < -Math.PI) yaw += 2 * Math.PI;
-    const s = (SLOW + (FAST - SLOW) * Math.min(1, Math.max(0, h / FAST_AT))) * Math.max(-1, Math.min(1, ahead)) / Math.sqrt(calm);
-    vx += (Math.sin(yaw) * s - vx) * e;
-    vz += (-Math.cos(yaw) * s - vz) * e;
+    // (forward and sideways at once is no faster than either; sideways the picture itself goes by, so a long lens slows that as much as it brings things near)
+    let s = Math.max(-1, Math.min(1, ahead)), q = still ? 0 : held.east - held.west;
+    const pace = (SLOW + (FAST - SLOW) * Math.min(1, Math.max(0, h / FAST_AT))) / Math.max(1, Math.sqrt(s * s + q * q));
+    s *= pace / Math.sqrt(calm); q *= pace / calm;
+    vx += (Math.sin(yaw) * s + Math.cos(yaw) * q - vx) * e;
+    vz += (-Math.cos(yaw) * s + Math.sin(yaw) * q - vz) * e;
     vy += (Math.max(-1, Math.min(1, rise)) * RISE / calm - vy) * (1 - Math.exp(-4 * dt));
     // (its reach: what takes it further from the car fades out before the end of it)
     const ox = x - car.x, oz = z - car.z, od = Math.sqrt(ox * ox + oz * oz);

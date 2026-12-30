@@ -213,16 +213,17 @@ S.house(1073, 377, 9852, WHITE, hide=True); S.house(1005, 317.5, 9899, WHITE, hi
 # ---------------------------------------------------------------- the square: Alexander II on his red granite, four figures round him, the chains, the lamps
 u, v = S.uv((378.6, 9948.3)); y = M.ground(378.6, 9948.3); RED, BR = 0xa8705f, 0x5d6b62
 t = S.turn(k, (378.6, 9948.3), 0, f)
-for n, (w, h0, h1) in enumerate(((3.3, 0, 0.35), (2.9, 0.35, 0.7), (2.3, 0.7, 1.7))): t.box('stone', -w, w, -w, w, y + h0 - (0.4 if n == 0 else 0), y + h1, dim(RED, 1.0 + 0.04 * n))
+for n, (w, h0, h1) in enumerate(((3.3, 0, 0.35), (2.9, 0.35, 0.7), (2.3, 0.7, 1.7))): t.box('stone', -w, w, -w, w, y + h0 - (0.9 if n == 0 else 0), y + h1, dim(RED, 1.0 + 0.04 * n))
 P = [(-1.45, 1.45), (1.45, 1.45), (1.45, -1.45), (-1.45, -1.45)]
 t.mould(P, [(0.35, y + 1.7), (0.35, y + 1.95), (0.1, y + 2.2), (0, y + 2.3), (0, y + 5.0), (0.12, y + 5.1), (0.34, y + 5.35), (0.34, y + 5.6), (-0.3, y + 5.7)], RED, part='stone'); t.box('stone', -1.2, 1.2, -1.2, 1.2, y + 5.6, y + 6.0, RED)
 t.figure(0, 0, y + 6.0, 3.3, BR, seed=1, part='metal')
 for n in range(4): q = t.turn(deg=90 * n); q.figure(-0.55, 2.05, y + 1.7, 2.3, BR, seed=n, part='metal', holds=0.8 if n == 1 else 0); q.figure(0.6, 2.0, y + 1.7, 1.9, dim(BR, 1.1), seed=n + 1, part='metal')
 S.post(378.6, 9948.3, 3.3, y + 2.0)
+foot = [min(M.ground(378.6 + (7.6 + e) * math.cos(math.pi * n / 8), 9948.3 + (7.6 + e) * math.sin(math.pi * n / 8)) for e in (-0.2, 0, 0.2)) for n in range(17)]      # (each post on its own ground: the statue's own is a metre higher)
 for n in range(16):
-    a = 2 * math.pi * n / 16; b = 2 * math.pi * (n + 1) / 16; r = 7.6; p, q = (r * math.cos(a), r * math.sin(a)), (r * math.cos(b), r * math.sin(b))
+    y, y1 = foot[n], foot[(n + 1) % 16]; a = 2 * math.pi * n / 16; b = 2 * math.pi * (n + 1) / 16; r = 7.6; p, q = (r * math.cos(a), r * math.sin(a)), (r * math.cos(b), r * math.sin(b))
     t.lathe('stone', *p, [(0.2, y - 0.2), (0.17, y + 0.6), (0.2, y + 0.66), (0.12, y + 0.8)], G, 8); m = ((p[0] + q[0]) / 2, (p[1] + q[1]) / 2)
-    t.small().tube('metal', [(*p, y + 0.6), (*m, y + 0.36), (*q, y + 0.6)], 0.022, IRON, 4)
+    t.small().tube('metal', [(*p, y + 0.6), (*m, (y + y1) / 2 + 0.36), (*q, y1 + 0.6)], 0.022, IRON, 4)
 
 k.shade(2.2, 30, 0.7, others=[f]); f.shade(0.8, 16, 0.6, others=[k])
 S.save({'main': k, 'fine': f})

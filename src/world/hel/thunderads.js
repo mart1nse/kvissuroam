@@ -3,6 +3,7 @@
 // all others of their stretch and a phone's page lets go of their shapes, so a press asks a list of flat rectangles, one a board
 // (thunder.js `adBoards`), and only while something is pressed or a mouse moves.
 import * as THREE from 'three';
+import { tapOver } from './thundertap.js';
 
 export const ANDERSONS_URL = 'https://andersonbeer.com/', REACH = 140;
 // each model's face: half its width, its foot and its top, how far it stands before its own middle (things.py: onwall, hung, standing, band)
@@ -44,24 +45,25 @@ export function bindThunderAds(getBoards, camera, el, open) {
   const caster = new THREE.Raycaster(), ndc = new THREE.Vector2();
   const hit = (x, y) => {
     const boards = getBoards();
-    if (!boards?.length) return false;
+    if (!boards?.length) return -1;
     const r = el.getBoundingClientRect();
     ndc.set(((x - r.left) / r.width) * 2 - 1, -((y - r.top) / r.height) * 2 + 1);
     caster.setFromCamera(ndc, camera);
-    return !!boardOn(caster.ray, boards);
+    return boards.indexOf(boardOn(caster.ray, boards));
   };
   let down = null, asked = 0, mine = false;                                // (mine: the pointer cursor is ours to take away)
   el.addEventListener('pointerdown', (e) => { down = { x: e.clientX, y: e.clientY, t: performance.now() }; }, { passive: true });
   el.addEventListener('click', (e) => {
     if (!down || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 12 || performance.now() - down.t > 800) return;
-    if (hit(e.clientX, e.clientY)) open(ANDERSONS_URL);
+    if (hit(e.clientX, e.clientY) >= 0) open(ANDERSONS_URL);
   });
   el.addEventListener('pointermove', (e) => {
     if (e.pointerType !== 'mouse') return;
     const now = performance.now();
     if (now - asked < 120) return;
     asked = now;
-    const on = hit(e.clientX, e.clientY);
+    const id = hit(e.clientX, e.clientY), on = id >= 0;
+    tapOver(id);                                                           // (its corner comes up: thundertap.js)
     if (on) el.style.cursor = 'pointer';
     else if (mine) el.style.cursor = '';
     mine = on;

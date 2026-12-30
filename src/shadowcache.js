@@ -182,7 +182,7 @@ export function createShadowCache(renderer, sun, scene, { parts = 1, calm = fals
       for (let j = 1; j < parts; j++) if (load[j] < load[k]) k = j;
       let far = false;
       if (b) { mid.copy(b.center).applyMatrix4(o.matrixWorld); far = Math.hypot(mid.x - c.x, mid.z - c.z) > b.radius + 180; }
-      if (!far) load[k] += 300 + ((g.index ? g.index.count : g.attributes.position?.count || 0) / 3) * (o.isInstancedMesh ? Math.max(1, o.count) : 1);
+      if (!far) load[k] += 300 + ((g.index ? Math.min(g.index.count, g.drawRange.count) : g.attributes.position?.count || 0) / 3) * (o.isInstancedMesh ? Math.max(1, o.count) : 1);
       o.layers.mask = (o.layers.mask & all) | (SHARE << k);
     }
   }

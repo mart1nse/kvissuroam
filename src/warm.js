@@ -131,7 +131,8 @@ const big = (o) => { const g = o.geometry; return !!g && !sent.has(g) && !!g.att
 // wood floors, the undergrowth and the tyre piles go the same way). Its buffers not yet sent, the copies' places and
 // colours too, go ahead with it, about 1.5 MB a frame with the rest.
 const sentAttr = new WeakSet();
-const arrOf = (a) => (a && !a.isInterleavedBufferAttribute ? a.array : null);
+// (a stretch of a shelf, src/world/shelf.js: the shelf goes whole, once)
+const arrOf = (a) => (a && (!a.isInterleavedBufferAttribute || a.data.shelf) ? a.array : null), keyOf = (a) => (a?.data?.shelf ? a.data : a);
 // (and a list that shares its numbers with others, only of a piece that says `ahead`: the roadside props' packed colours)
 const listOf = (a) => (a ? (a.isInterleavedBufferAttribute ? a.data.array : a.array) : null);
 // (and anything else of some size since 27 Dec 2026, now that a list sent ahead costs no drawing: a square's ground is a megabyte, and what stood out of view as it was let in went to the
@@ -142,9 +143,9 @@ function aheadOf(o) {
   if (!arrOf(pos)) return null;
   const out = [];
   const list = o.userData.ahead ? listOf : arrOf;
-  for (const k in g.attributes) { const a = g.attributes[k]; if (list(a) && !sentAttr.has(a)) out.push([pos, k, a, null]); }
+  for (const k in g.attributes) { const a = g.attributes[k]; if (list(a) && !sentAttr.has(keyOf(a))) out.push([pos, k, a, null]); }
   if (g.index?.array && !sentAttr.has(g.index)) out.push([pos, '', null, g.index]);
-  if (o.isInstancedMesh) for (const [k, a] of [['instanceMatrix', o.instanceMatrix], ['instanceColor', o.instanceColor]]) if (arrOf(a) && !sentAttr.has(a)) out.push([pos, k, a, null]);
+  if (o.isInstancedMesh) for (const [k, a] of [['instanceMatrix', o.instanceMatrix], ['instanceColor', o.instanceColor]]) if (arrOf(a) && !sentAttr.has(keyOf(a))) out.push([pos, k, a, null]);
   return out;
 }
 function buffersOf(o) {
@@ -688,11 +689,11 @@ export const warm = {
           // whose own copy is let go once on the card has none left to read; cardonly.js, parked.js, lapline.js. Read
           // as it stood, its null threw out of the frame: "reading 'byteLength'", 18 Dec 2026)
           const arr = listOf(a || idx);
-          if (!arr) { sentAttr.add(a || idx); continue; }
+          if (!arr || sentAttr.has(keyOf(a || idx))) { sentAttr.add(keyOf(a || idx)); continue; }
           const n = arr.byteLength / 1048576;
           if ((mb > 0 || full) && mb + n > room) { all = false; break; }
           try { sendBuf(pos, name, a, idx, a && (a === o.instanceMatrix || a === o.instanceColor) ? o : o.geometry); } catch (err) { console.warn(err); }
-          sentAttr.add(a || idx); mb += n;
+          sentAttr.add(keyOf(a || idx)); mb += n;
         }
         if (!all) break;                 // (the rest of its buffers in the next frame, then it is let in)
         sent.add(o.geometry);

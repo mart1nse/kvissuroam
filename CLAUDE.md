@@ -3231,6 +3231,8 @@ and all tools in order, `tools/riga/parts/` each part's. A key of its own: `?fin
   STAR SILK's stars gather in bright clouds (the same day; he: "some brighter aroudn them when they gather more to one place", "star formations brightening and dimming"; `src/sky/starclouds.js`, `tools/sky/stars.py`, two pictures
   of Blender's, only under a galaxy sky): any style has them by `fxA`'s first figure over 2. What stands before them asks `starGlow` how much of their light comes through it. And a cloud before a dark sky gets no bright line all
   round ("rough white edges"): silver only where the sun is behind it, elsewhere its edge is frayed by torn wisps (`STARLIT` in `greatclouds.js`).
+  A sky's picture is drawn out several times on a wide screen (the same day; he: "make all it (so basically hole sky) sharper, with better reso"): what is to be sharp there is worked out in the pixel (each star, `starGrid`) or
+  drawn finer by the tile of threads, and only computers with a card of their own take the clouds twice as fine (`galaxy-l.bin`, `fine` in `src/sky/index.js`; `?skyfine=0`). Never a larger picture for a phone.
   And AFTER RAIN made as wet as a street is (the same evening; Martin, of a narrow street of the old town: "just a very touch darker scene ... bring out some street lights to make use of the wet look ...
   10 different ways how to make it more immersive ... Which natural elements would pop more"). Riga's page alone, each with a slider in `?tune=1`:
   - What is wet writes how much into the frame's alpha (`src/wetalpha.js`), and two things lie on it by that: the street mirrored (`src/wetmirror.js`, a computer with the effects; `?wetmirror=0`; the

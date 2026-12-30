@@ -1,6 +1,7 @@
 """The galaxy skies of Riga (src/sky/dreamclouds.js, GALAXY), after two pictures of Martin's, grown as dreams.py's are:
 
     python3 tools/sky/galaxies.py [--draft] [--only wall0,veil] [--sheet out.png] [--pack]        (numpy, scipy, numba, pillow; some 15 minutes)
+    python3 tools/sky/galaxies.py --large        (the same once more, twice as fine each way, for computers: galaxy-l.bin; half an hour a heap)
 
 Martin, 30 Dec 2026: "galaxy looks nuts. lets build on it further ... change up the clouds. have some movement within the cloud formations, let
 them do cloudy stuff ... try to recreate these. also combine elements of them to your own look, a more iterated even more stunning and ethereal".
@@ -15,7 +16,7 @@ The heaps are walked by the light as all clouds here are. The silk and the river
 something else: for the silk "eye" and "behind" are the way it flows (right and up, a half is none), which the game moves it by (greatclouds.js).
 Out: public/data/sky/galaxy.bin and galaxy-s.bin for phones.
 """
-import math, time, zlib
+import math, sys, time, zlib
 import numpy as np
 from numba import njit, prange
 from scipy.ndimage import gaussian_filter, map_coordinates
@@ -30,6 +31,14 @@ dreams.CELLS = {
     'wall0': dict(at=(0, 0, 832, 1024), up=8), 'river0': dict(at=(832, 0, 1216, 512)), 'bank0': dict(at=(832, 512, 1216, 512), up=8),
     'veil0': dict(at=(0, 1024, 1152, 768)), 'plume0': dict(at=(1152, 1024, 896, 768)),
 }
+
+
+# (Martin, 30 Dec 2026: "make all it (so basically hole sky) sharper, with better reso": twice the dots each way. A heap's own cells are only GRID times as
+# many each way, as they have to fit into the machine; Blender draws the finer picture of them)
+LARGE = '--large' in sys.argv; GRID = {'wall': 1.25, 'bank': 1.35}
+if LARGE:
+    sys.argv.remove('--large'); dreams.S, dreams.FILE, dreams.LARGE, dreams.KEEP = 4096, 'galaxy', True, '/tmp/sky/large'
+    for c in dreams.CELLS.values(): c['at'] = tuple(2 * v for v in c['at'])
 
 
 # ---- heaps with shelves at their foot
@@ -99,30 +108,32 @@ def silk(W, H, rng, seed, k, ribbons):
     A, U, V = (np.zeros((H, W), np.float64) for _ in range(3))
     for j, (way, wide, much, folds) in enumerate(ribbons):
         way = np.array(way, float); g = np.linspace(0, 1, len(way)); cx, cy, cw = CubicSpline(g, way[:, 0]), CubicSpline(g, way[:, 1]), PchipInterpolator(g, wide)
-        long = np.hypot(*np.diff(way, axis=0).T).sum(); m = int(many(k) * 0.8 * (0.35 + long * float(np.mean(wide)) * 3)); s, t = rng.uniform(-1, 1, m), rng.uniform(0, 1, m)
-        p = rng.uniform(0, 6.3, 9); own = rng.normal(0, 0.012, m)
+        long = np.hypot(*np.diff(way, axis=0).T).sum(); m = int(many(max(k, 1)) * 0.8 * (0.35 + long * float(np.mean(wide)) * 3)); s, t = rng.uniform(-1, 1, m), rng.uniform(0, 1, m)
+        p = rng.uniform(0, 6.3, 9); own = rng.normal(0, 0.012, m); more = np.random.default_rng(seed + j)
         def at(s, t):
             o = s + 0.20 * np.sin(folds * s + 4.2 * t + p[0]) + 0.13 * np.sin(1.9 * folds * s - 6.0 * t + p[1]) + 0.05 * np.sin(4.3 * folds * s + 9 * t + p[2]) + 0.020 * np.sin(10 * folds * s - 13 * t + p[6]) + 0.010 * np.sin(23 * folds * s + 17 * t + p[7])
             o = o + 0.16 * np.sin(5.2 * t + p[3] + 1.4 * s) * t + 0.9 * (t - 0.55).clip(0) * np.sin(7 * s + p[4]) * 0.5
             o = o + own
             q = np.clip(t + 0.045 * np.sin(3 * s + 5 * t + p[5]), 0, 1); dx, dy = cx(q, 1), cy(q, 1); l = np.hypot(dx, dy) + 1e-6; w = cw(q)
             return cx(q) - dy / l * w * o, cy(q) + dx / l * w * o
-        x, y = at(s, t); x2, y2 = at(s, np.minimum(1, t + 0.004)); dx, dy = x2 - x, y2 - y; l = np.hypot(dx, dy) + 1e-7
         # (how thick the hair lies: fine across, long along)
         hair = noise2(512, 4096, 0.045, 0.012, seed + j, 7); mist = noise2(512, 512, 0.010, 0.016, seed + 30 + j, 5)
-        iu, iv = (s * 0.5 + 0.5) * 4095, t * 511; h = map_coordinates(hair, (iv, iu), order=1); b = map_coordinates(mist, (iv, (s * 0.5 + 0.5) * 511), order=1)
-        w = much * (0.22 + 3.4 * np.clip(h - 0.38, 0, 1) ** 1.4) * np.clip(0.15 + 2.6 * (b - 0.32), 0, 1.6) * (1 - s ** 4) * np.sin(np.pi * t ** 0.8) ** 0.7
-        w = w * l / 0.004 * cw(t) / m * W * H / 40
-        px, py = x * H, y * H; ok = (px > 1) & (px < W - 2) & (py > 1) & (py < H - 2); px, py, w = px[ok], py[ok], w[ok]; dx, dy = (dx / l)[ok], (dy / l)[ok]
-        ix, iy = px.astype(int), py.astype(int); fx, fy = px - ix, py - iy
-        for P, c0 in ((A, w), (U, w * dx), (V, w * dy)):
-            for ox, oy, c in ((0, 0, (1 - fx) * (1 - fy)), (1, 0, fx * (1 - fy)), (0, 1, (1 - fx) * fy), (1, 1, fx * fy)): P += np.bincount((iy + oy) * W + ix + ox, c0 * c, H * W).reshape(H, W)
+        for share in range(1 if k >= 1 else 4):          # (four times the dots want four times the points: the shape's own, then others by the same rule)
+            if share: s, t, own = more.uniform(-1, 1, m), more.uniform(0, 1, m), more.normal(0, 0.012, m)
+            x, y = at(s, t); x2, y2 = at(s, np.minimum(1, t + 0.004)); dx, dy = x2 - x, y2 - y; l = np.hypot(dx, dy) + 1e-7
+            iu, iv = (s * 0.5 + 0.5) * 4095, t * 511; h = map_coordinates(hair, (iv, iu), order=1); b = map_coordinates(mist, (iv, (s * 0.5 + 0.5) * 511), order=1)
+            w = much * (0.22 + 3.4 * np.clip(h - 0.38, 0, 1) ** 1.4) * np.clip(0.15 + 2.6 * (b - 0.32), 0, 1.6) * (1 - s ** 4) * np.sin(np.pi * t ** 0.8) ** 0.7
+            w = w * l / 0.004 * cw(t) / m * W * H / 40
+            px, py = x * H, y * H; ok = (px > 1) & (px < W - 2) & (py > 1) & (py < H - 2); px, py, w = px[ok], py[ok], w[ok]; dx, dy = (dx / l)[ok], (dy / l)[ok]
+            ix, iy = px.astype(int), py.astype(int); fx, fy = px - ix, py - iy
+            for P, c0 in ((A, w), (U, w * dx), (V, w * dy)):
+                for ox, oy, c in ((0, 0, (1 - fx) * (1 - fy)), (1, 0, fx * (1 - fy)), (0, 1, (1 - fx) * fy), (1, 1, fx * fy)): P += np.bincount((iy + oy) * W + ix + ox, c0 * c, H * W).reshape(H, W)
     A /= np.percentile(A[A > 0], 97); s = 16 / k; wide = gaussian_filter(A, s) + 1e-4; U, V = gaussian_filter(U, s), gaussian_filter(V, s); l = np.hypot(U, V) + 1e-9; U, V = U / l, V / l
-    B = 0.62 * gaussian_filter(A, 0.7 / k) + 0.42 * gaussian_filter(A, 5 / k) + 0.55 * gaussian_filter(A, 22 / k)
+    B = 0.62 * gaussian_filter(A, 0.7 / max(k, 0.7)) + 0.42 * gaussian_filter(A, 5 / k) + 0.55 * gaussian_filter(A, 22 / k)
     a = ((1 - np.exp(-1.7 * B)) * border(H, W, 0.14)).astype(np.float32)
     im = np.zeros((H, W, 6), np.float32)
     # (right: how folded it is just there, against its surroundings; left: how much lies round it; above: even; eye, behind: the way it flows, right and up)
-    fold = np.clip((gaussian_filter(A, 1.4 / k) / (gaussian_filter(A, 20 / k) + 0.06) - 0.7) * 0.55, 0, 1.15)
+    fold = np.clip((gaussian_filter(A, 1.4 / max(k, 0.7)) / (gaussian_filter(A, 20 / k) + 0.06) - 0.7) * 0.55, 0, 1.15)
     for i, c in enumerate((fold, np.clip(gaussian_filter(A, 26 / k) * 1.3, 0, 1.15), 0.9 * np.ones_like(A), np.ones_like(A) * 0.5, 0.5 + 0.5 * U, 0.5 - 0.5 * V)): im[..., i] = c * a
     return im, a
 
@@ -148,7 +159,7 @@ def plume(name, W, H, rng, seed, k):
 # ---- the Milky Way, laid level, its foot at the left. right: rose, left: blue, above: gold, below: a few knots of pink; behind: how thick the stars lie
 def river(name, W, H, rng, seed, k):
     yy, xx = np.mgrid[0:H, 0:W].astype(np.float32); u, v = xx / W, yy / H
-    plain = lambda a, b, s, o=7: noise2(H, W, a * k, b * k, seed + s, o)
+    plain = lambda a, b, s, o=7: noise2(H, W, a * k, b * k, seed + s, o + (k < 1))
     wx, wy = plain(0.006, 0.009, 21, 5) - 0.5, plain(0.006, 0.009, 22, 5) - 0.5
     def n(a, b, s, o=8, much=0.20): return map_coordinates(plain(a, b, s, o), (np.clip(yy + much * H * wy, 0, H - 1), np.clip(xx + much * H * wx * 2.0, 0, W - 1)), order=1)
     q = (v - 0.5 - 0.10 * np.sin(3.4 * u + 0.4) * 0.6 - 0.12 * (plain(0.0025, 0.0025, 1, 3) - 0.5)) / 0.25
@@ -185,8 +196,9 @@ def make(name, c, draft=False):
     if name[:-1] not in dreams.SHAPES: return plainly(name, c, draft)
     from blendclouds import render
     t0 = time.time(); W, H = c['at'][2:]; W, H = (W // 2, H // 2) if draft else (W, H)
-    rng = np.random.default_rng(zlib.crc32(name.encode())); rho, unit, cell = dreams.SHAPES[name[:-1]](name, W, H, math.radians(c['up']), rng, int(rng.integers(1, 9999)))
-    im, A = render(rho, unit * cell, W, H, 12 if draft else 40)
+    rng = np.random.default_rng(zlib.crc32(name.encode())); g = GRID[name[:-1]] / 2 if LARGE else 1
+    rho, unit, cell = dreams.SHAPES[name[:-1]](name, int(W * g), int(H * g), math.radians(c['up']), rng, int(rng.integers(1, 9999)))
+    im, A = render(rho, unit * cell, W, H, 12 if draft else 24 if LARGE else 40)
     # (its foot goes into the haze, and the light behind it does not come through there: a thin shelf would stand as a white slab)
     xx, yy = np.linspace(0, 1, W)[None], np.linspace(1, 0, H)[:, None]; ease = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1))
     fade = ease(0, 0.05, np.minimum(xx, 1 - xx)) * ease(0, 0.03, 1 - yy) * ease(0.02, 0.20, yy + 0.05 * np.sin(9 * xx + 1.3))

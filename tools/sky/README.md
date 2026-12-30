@@ -89,8 +89,12 @@ clouds. have some movement within the cloud formations, let them do cloudy stuff
 - They move in themselves: each pixel's picture is carried along a flow for half a minute and goes over into the same begun anew, each spot in its own time (`GALAXY_GLSL`).
   Silk's flow is in its picture (the way its threads run, where the others keep the light from behind). Six reads for three, no piece or program more.
 - STAR SILK's star clouds (Martin, the same day: "enhance the stars", "star formations brightening and dimming"): `stars.py` -> `stars.bin`, `stars-s.bin` (a phone's), a minute and a quarter in Blender (`--draft` some seconds,
-  never merged). One picture of the whole sky says where the gas glows and in which turn each place breathes, one tile has some 9,000 stars with their halos and the torn wisps that fray the clouds' edges; `src/sky/starclouds.js` reads
-  them in the sky's own program, twice the tile where a page's sky is drawn, the gas alone for what the cars mirror. A new star cloud is a line in `clouds` in that tool.
+  never merged). One picture of the whole sky says where the gas glows and in which turn each place breathes, one tile has fine glowing threads and the torn wisps that fray the clouds' edges; `src/sky/starclouds.js` reads
+  them in the sky's own program, the gas alone for what the cars mirror. A new star cloud is a line in `clouds` in that tool.
+- Sharp at the screen's own size (Martin, the same day, of a screen 2,252 wide: "make all it (so basically hole sky) sharper, with better reso"). A picture over 80 degrees of sky is drawn out there, so: no star is in a picture,
+  each is worked out in the pixel (`starGrid`: four grids of cells, never smaller than a dot); the gas and the Milky Way get their fine drawing from the tile of threads; and computers with a card of their own take
+  `galaxy-l.bin`, the same clouds twice as fine each way (`galaxies.py --large`; 50 MB on the card for 17; `?skyfine=0`, `1`), phones, small chips and the lighter page what they had. In return `great.bin` comes only
+  to a sky that has great clouds, which this one has not. A new cloud there is baked both ways.
 - The white sun is the evening's own with slits (`fxA`'s second figure: over 1 it is that much larger).
 
 - A cloud lit through its whole body looks flat: `carved` draws its heads out from how far off each stands. A summit keeps clear of its cell's top edge, or it is cut straight.

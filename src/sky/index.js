@@ -6,7 +6,7 @@ import { createGreatClouds, KINDS } from './greatclouds.js';
 import { DREAM, VISION, GALAXY } from './dreamclouds.js';
 import { STAR_CLOUDS, STAR_PICS } from './starclouds.js';
 import { scud } from './scud.js';
-import { skyPics, skyPicsKind } from './skypics.js';
+import { skyPics, skyPicsKind, skyPacked } from './skypics.js';
 import { createStyles, STYLES } from './styles.js';
 import { createThemeLook } from './themes.js';
 import { SKY_KEPT } from '../city.js';
@@ -22,8 +22,9 @@ const DIR = `${import.meta.env.BASE_URL}data/sky/`;
 const clear = () => { const t = new THREE.DataTexture(new Uint8Array(4), 1, 1); t.needsUpdate = true; return { value: t }; };
 
 // send: a picture to the card (main.js sendTex); phone: the pictures at half size and fewer clouds; look: the style a page opens
-// with and how much of the old sky's colours is in the evening (styles.js)
-export function createNewSky(renderer, scene, { phone = false, send, look = {} }) {
+// with and how much of the old sky's colours is in the evening (styles.js); fine: a computer with a card of its own, which has the galaxy's clouds twice
+// as fine each way (`-l`, 50 MB on the card for 17: Martin, 30 Dec 2026, "make all it (so basically hole sky) sharper, with better reso")
+export function createNewSky(renderer, scene, { phone = false, fine = false, send, look = {} }) {
   const clouds = createRealClouds(scene, { phone }), U = clouds.uniforms, L = LAYERS.uLay.value, end = phone ? '-s' : '';
   const pics = { tA: clear(), tB: clear(), tC: clear() };      // (one set for the clouds and the scraps)
   Object.assign(U, pics); Object.assign(clouds.mesh.material.uniforms, pics);
@@ -37,10 +38,16 @@ export function createNewSky(renderer, scene, { phone = false, send, look = {} }
   skyPics(`${DIR}clouds${end}.bin`, (name, t) => { t.anisotropy = 1; t.needsUpdate = true; send(t); pics[`t${name}`].value = t; }, (info) => { clouds.ready(info); });
   // (the great clouds' three pictures come last, 5 MB each on a computer's card: one after another in the queue, 2 MB a step while somebody drives)
   const great = createGreatClouds(scene), greatPics = [], G = great.uniforms;
-  skyPics(`${DIR}great${end}.bin`, (name, t) => { t.anisotropy = 1; t.needsUpdate = true; greatPics.push([name, t]); }, (info) => jobs.add(function* () {
-    for (const [name, t] of greatPics.splice(0)) { if (jobs.live) yield* packedSteps(renderer, t); else send(t); G[`t${name}`].value = t; yield 'frame'; }
-    great.ready(info);
-  }, 'the great clouds'));
+  // (only once a style has any or somebody puts one in: Riga's galaxies have none, 17 MB of a computer's card and 4 of a phone's)
+  let greats = false;
+  const greatSoon = (want) => {
+    if (greats || !(want || STYLES[styles.style].great.some((v, i) => i < KINDS.length && v > 0))) return;
+    greats = true;
+    skyPics(`${DIR}great${end}.bin`, (name, t) => { t.anisotropy = 1; t.needsUpdate = true; greatPics.push([name, t]); }, (info) => jobs.add(function* () {
+      for (const [name, t] of greatPics.splice(0)) { if (jobs.live) yield* packedSteps(renderer, t); else send(t); G[`t${name}`].value = t; yield 'frame'; }
+      great.ready(info);
+    }, 'the great clouds'));
+  };
   // (the dream clouds of Riga's skies out of this world, their mesh and three pictures: only once a style that has some is on. A page that never
   // sees one holds and fetches nothing of them)
   const sets = [['dream', DREAM, null], ['vision', VISION, null], ['galaxy', GALAXY, null]];      // (a set's name in a style and its file's, what stands in it, the mesh once there is one)
@@ -50,7 +57,7 @@ export function createNewSky(renderer, scene, { phone = false, send, look = {} }
       const [key, what] = set;
       if (set[2] || !STYLES[styles.style][key]) continue;
       const made = set[2] = createGreatClouds(scene, what), got = [], D = made.uniforms;
-      skyPics(`${DIR}${key}${end}.bin`, (name, t) => { t.anisotropy = 1; t.needsUpdate = true; got.push([name, t]); }, (info) => jobs.add(function* () {
+      skyPics(`${DIR}${key}${key === 'galaxy' && fine && skyPacked() ? '-l' : end}.bin`, (name, t) => { t.anisotropy = 1; t.needsUpdate = true; got.push([name, t]); }, (info) => jobs.add(function* () {
         for (const [name, t] of got.splice(0)) { if (jobs.live) yield* packedSteps(renderer, t); else send(t); D[`t${name}`].value = t; yield 'frame'; }
         made.ready(info);
       }, 'the dream clouds'));
@@ -81,14 +88,14 @@ export function createNewSky(renderer, scene, { phone = false, send, look = {} }
   // (where the sky keeps its colour the clouds take theirs from the old sky's, and there is no other style to pick)
   if (SKY_KEPT) { want.sky = 0; want.skyold = 1; }
   const styles = createStyles({ style: want.sky, old: want.skyold, change: (t) => { KINDS.forEach((_, i) => great.put(i, t.great[i])); for (const [key, what, made] of sets) if (made) what.KINDS.forEach((_, i) => made.put(i, t[key][i])); clouds.amount = want.ccum * (heaps = t.great[KINDS.length]); told?.(t); }, settled: () => again?.() });
-  moonSoon(); dreamSoon(); starsSoon();
+  moonSoon(); greatSoon(); dreamSoon(); starsSoon();
   return {
     clouds, great, scud: scud(pics),
     // the look's values: how much cumulus, altocumulus and cirrus
     has: (k) => (k in want && !(SKY_KEPT && k.startsWith('sky'))) || kindOf(k) >= 0, get: (k) => (kindOf(k) >= 0 ? great.get(kindOf(k)) : want[k]),
     put(k, v) {
-      if (kindOf(k) >= 0) { great.put(kindOf(k), v); return; }
-      if (k === 'sky' || k === 'skyold') { const s = styles.style; if (k === 'sky' && Math.round(v) !== s) styleNow.leaving?.(); styles.set(k === 'sky' ? v : s, k === 'skyold' ? v : styles.old, was > 0); want.sky = styles.style; want.skyold = styles.old; moonSoon(); dreamSoon(); starsSoon(); if (s !== styles.style) theme?.wear(styles.style, was > 0); return; }
+      if (kindOf(k) >= 0) { if (v > 0) greatSoon(true); great.put(kindOf(k), v); return; }
+      if (k === 'sky' || k === 'skyold') { const s = styles.style; if (k === 'sky' && Math.round(v) !== s) styleNow.leaving?.(); styles.set(k === 'sky' ? v : s, k === 'skyold' ? v : styles.old, was > 0); want.sky = styles.style; want.skyold = styles.old; moonSoon(); greatSoon(); dreamSoon(); starsSoon(); if (s !== styles.style) theme?.wear(styles.style, was > 0); return; }
       want[k] = Math.min(1, Math.max(0, v)); if (k === 'ccum') clouds.amount = want.ccum * heaps; else if (k === 'calto') L.x = want.calto; else L.y = want.ccir;
     },
     // the styles' names, and who is told of their colours: change(tone) as they move, settled() when they stand

@@ -126,7 +126,7 @@ def make(name, c, draft=False):
     if draft: W, H = W // 2, H // 2
     rng = np.random.default_rng(zlib.crc32(name.encode())); seed = int(rng.integers(1, 9999)); kind = name[:-1]
     if kind in THIN:
-        im, A = THIN[kind](name, W, H, rng, seed, 2 if draft else 1)
+        im, A = THIN[kind](name, W, H, rng, seed, 2 if draft else 0.5 if LARGE else 1)
         print(f'{name}: {time.time() - t0:.0f} s', flush=True); return im, A
     rho, unit, cell = SHAPES[kind](name, W, H, math.radians(c['up']), rng, seed)
     yy, xx = np.mgrid[0:H, 0:W]
@@ -145,6 +145,7 @@ def make(name, c, draft=False):
 
 
 AFTER = {}                        # (kind: what is done to its finished picture)
+LARGE = False                     # (galaxies.py --large: cells twice as large, the computers' own file)
 KEEP, FILE = '/tmp/sky/parts', 'dream'          # (visions.py grows a second set with all of this)
 
 
@@ -157,22 +158,29 @@ def scraps(path):
     return {k: v[S * 7 // 8:] for k, v in out.items()}
 
 
+PAIRS = [('A', 'cover', 'above'), ('B', 'right', 'left'), ('C', 'eye', 'behind')]
+
+
 def pack(out, d=''):
     six = np.zeros((S, S, 6), np.float32); cov = np.zeros((S, S), np.float32)
+    e = 2 if LARGE else 1
     for n, c in CELLS.items():
         x, y, w, h = c['at']; f = np.load(f'{KEEP}/{n}{d}.npz'); im, A = f['im'].astype(np.float32), f['A'].astype(np.float32)
         if d: im, A = im.repeat(2, 0).repeat(2, 1), A.repeat(2, 0).repeat(2, 1)
         g = np.zeros_like(im)
-        k0, k1 = np.clip((A - 0.45) / 0.4, 0, 1), np.clip(gaussian_filter(A, 2.5) * 6, 0, 1)
-        nA, wA = np.maximum(gaussian_filter(A, 2.2), 1e-4), np.maximum(gaussian_filter(A, 10), 1e-4)
+        k0, k1 = np.clip((A - 0.45) / 0.4, 0, 1), np.clip(gaussian_filter(A, 2.5 * e) * 6, 0, 1)
+        nA, wA = np.maximum(gaussian_filter(A, 2.2 * e), 1e-4), np.maximum(gaussian_filter(A, 10 * e), 1e-4)
         for l in range(6):
-            near, wide = gaussian_filter(im[..., l], 2.2) / nA, gaussian_filter(im[..., l], 10) / wA
+            near, wide = gaussian_filter(im[..., l], 2.2 * e) / nA, gaussian_filter(im[..., l], 10 * e) / wA
             g[..., l] = im[..., l] / np.maximum(A, 0.4) * k0 + (near * k1 + wide * (1 - k1)) * (1 - k0)
         six[y:y + h, x:x + w], cov[y:y + h, x:x + w] = g, A
     way = ['right', 'left', 'above', 'below', 'eye', 'behind']
     pics = {'cover': cov, **{k: np.sqrt(np.clip(six[..., way.index(k)] / m, 0, 1)) for k, m in MOST.items()}}
+    if LARGE:          # (nothing here is frayed by great.bin's scraps; the last two lights at half the size: which way the silk flows, a heap's front and its silver)
+        for k in ('eye', 'behind'): pics[k] = (pics[k][::2, ::2] + pics[k][1::2, ::2] + pics[k][::2, 1::2] + pics[k][1::2, 1::2]) / 4
+        write(f'{out}/{FILE}-l', pics, PAIRS, {'most': MOST, 'cells': {n: list(c['at']) for n, c in CELLS.items()}, 'size': S}, small=False); return
     for k, v in scraps(os.path.join(ROOT, 'public/data/sky/great.bin')).items(): pics[k][S * 7 // 8:] = v
-    write(f'{out}/{FILE}', pics, [('A', 'cover', 'above'), ('B', 'right', 'left'), ('C', 'eye', 'behind')],
+    write(f'{out}/{FILE}', pics, PAIRS,
           {'most': MOST, 'cells': {n: list(c['at']) for n, c in CELLS.items()}, 'size': S})
 
 

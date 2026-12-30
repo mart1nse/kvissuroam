@@ -7,3 +7,9 @@
   Cache-Control: public, max-age=31536000, immutable
 /garage/*
   Cache-Control: public, max-age=3600
+# The game's page at its second address, and the page it lies on its side in: this line has an iPhone's browser start a new process for a page that comes from the first
+# address or goes back to it (goPage in src/iphone.js)
+/play
+  Cross-Origin-Opener-Policy: same-origin
+/turned2
+  Cross-Origin-Opener-Policy: same-origin

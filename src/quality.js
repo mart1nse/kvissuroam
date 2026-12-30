@@ -27,6 +27,7 @@
 // (far: how far the camera sees, in metres; only the extra low rung pulls it in, the haze with it)
 import { onePassOf } from './still.js';
 import { rungCost } from './chips.js';
+import { onLeave } from './iphone.js';
 // (0.55 and 0.45 until 19 Dec 2026, from that MacBook of 26 Nov. Since then the car's mirror and the frame's sharpness give way
 // a step at a time while the card's frames land at its limit (src/hold.js, src/dynres.js), and Martin asked AUTO to go down
 // only for real problems: "switching to auto should reduce it only when some actual problems", then of a review of every
@@ -629,9 +630,10 @@ export function createQuality(hooks, caps, opts = {}) {
   };
   // (a tab standing aside while another plays, src/onetab.js, draws no frames to keep its mark fresh: it keeps none,
   // or a game opened beside it 25 s on would take the stale mark for a page that died on screen)
-  let aside = false;
+  // (nor for 20 s once this page is to give way to another of ours, `onLeave` in src/iphone.js: on a slow line it stands until that one comes)
+  let aside = false, left = -Infinity;
   const markAlive = () => {
-    if (opts.headless || current < 0 || aside) return;
+    if (opts.headless || current < 0 || aside || performance.now() - left < 20000) return;
     const m = JSON.stringify({ ladder: ladderId, level: current, ...clue(), t: Date.now() });
     store(ALIVE, m);
     try { sess()?.setItem(ALIVE, m); } catch {}
@@ -642,6 +644,7 @@ export function createQuality(hooks, caps, opts = {}) {
   if (typeof document !== 'undefined') {
     document.addEventListener('visibilitychange', () => (document.hidden ? markGone() : markAlive()));
     addEventListener('pagehide', () => { markGone(); markOpen(false); });
+    onLeave(() => { left = performance.now(); markGone(); markOpen(false); });
     // (a page opened behind another tab, or whose loading ended with the game already in the background, is not on screen:
     // its mark stayed there until somebody looked, and another tab of the game took it for a page that had died)
     addEventListener('pageshow', () => { markOpen(true); if (!document.hidden) markAlive(); });

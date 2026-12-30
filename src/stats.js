@@ -8,7 +8,7 @@
 // only a slot of 4096 and a small rank made from it (`u`), shared with thousands of others: see worker/uniq.js.
 
 import { CITY } from './city.js';
-import { SCREEN, IOS_BROWSER, IPHONE, NEW_IPHONE, IOS } from './iphone.js';
+import { SCREEN, IOS_BROWSER, IPHONE, NEW_IPHONE, IOS, onLeave } from './iphone.js';
 
 const HEAT = 250;                // heat map squares, metres (the same as HEAT in worker/stats.js)
 
@@ -293,7 +293,7 @@ export const stats = {
     }
     // An iPhone's or iPad's page that died on screen, or whose graphics were taken away there (src/gfxloss.js), in its own words of a second
     // before (24 Dec 2026, Martin: "review the start as well, the chrome crashe issues on iPhone 13"; src/main.js deathClue): the screen, the browser,
-    // the system, the lighter start's step (src/early.js), how much less of the look and how many pages of the game the tab had held in one go, from two on (src/lighter.js), where it was (or how many seconds after DRIVE), how many others were online and
+    // the system, the lighter start's step (src/early.js), how much less of the look and how many pages of the game the tab had held in one go, from two on (src/lighter.js; `c`: this one in a process of its own, src/iphone.js), where it was (or how many seconds after DRIVE), how many others were online and
     // how many of their kinds of car drawn whole, and what it was building
     // (`what`: the page, its graphics, or a page found gone in a new tab, which is as a rule a browser closed by hand)
     const last = first.os === 'iOS' ? (lost ? gone.clue : death?.clue) : null, what = lost ? 'card' : death?.doubtful ? 'tab' : 'page';
@@ -301,12 +301,14 @@ export const stats = {
       const at = typeof last.at === 'number' ? ['0-5', '5-10', '10-20', '20-40', '40-90', '90+'][[5, 10, 20, 40, 90, Infinity].findIndex((x) => last.at < x)] : last.at === 'garage' && last.g != null ? (last.g < 0 ? 'back' : `garage${last.g < 10 ? 0 : last.g < 60 ? 10 : 60}`) : last.at || '?';
       const v = (/Version\/(\d+)/.exec(navigator.userAgent) || / OS (\d+)_/.exec(navigator.userAgent) || [0, '?'])[1];
       const o = last.o == null ? '?' : last.o < 1 ? '0' : last.o < 5 ? '1-4' : last.o < 15 ? '5-14' : '15+';
-      inc(b.dth, [SCREEN, IOS_BROWSER, `v${v}`, `e${last.e ?? '?'}${last.l ? `l${last.l}` : ''}${last.n > 1 ? `n${Math.min(9, last.n)}` : ''}`, what, at, `o${o}`, `k${Math.min(9, last.k ?? 0)}`, String(last.w || '-').replace(/[^\w -]/g, '').slice(0, 30) || '-'].join('|'));
+      inc(b.dth, [SCREEN, IOS_BROWSER, `v${v}`, `e${last.e ?? '?'}${last.l ? `l${last.l}` : ''}${last.n > 1 ? `n${Math.min(9, last.n)}${last.c ? 'c' : ''}` : ''}`, what, at, `o${o}`, `k${Math.min(9, last.k ?? 0)}`, String(last.w || '-').replace(/[^\w -]/g, '').slice(0, 30) || '-'].join('|'));
     }
     this.phase('load');
     addEventListener('error', (e) => this.error(`${e.message || 'error'}${e.filename ? ` @ ${e.filename}:${e.lineno}` : ''}`));
     addEventListener('unhandledrejection', (e) => this.error(`promise: ${e.reason?.message || e.reason}`));
-    addEventListener('pagehide', () => { try { sessionStorage.removeItem('kvissuroam.alive'); } catch {} send(true, true); });
+    const closed = () => { try { sessionStorage.removeItem('kvissuroam.alive'); } catch {} };
+    addEventListener('pagehide', () => { closed(); send(true, true); });
+    onLeave(closed);
     document.addEventListener('visibilitychange', () => { if (document.hidden) send(true); });
     setTimeout(() => send(), 20000);
     setInterval(() => { if (!document.hidden && performance.now() - sent > EVERY - 1000) send(); }, 30000);

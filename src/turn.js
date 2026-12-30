@@ -9,6 +9,8 @@
 //   an app's browser (Facebook, Instagram ...) is named, with a button to the phone's own
 // The game is loaded behind this screen all the while, as before, but on an iPhone (`onItsSide`). It is the page's first script (src/start.js), so the frame comes before most of the load.
 // /stats counts the visits played turned (`turned`). node tools/turn-test.mjs
+import { leave } from './iphone.js';
+
 const MARK = 'kvissuroam.turned';
 const HELD = 2000;           // ms on its side with the screen upright before the picture is turned by itself
 const FLAT = 6.5, UP = 5;    // m/s2: on its side when gravity lies so much along the short edge, and less than this along the long one
@@ -63,7 +65,8 @@ function lie(side = 0) {
   let ref = window.__arrivedRef || '';
   try { ref ||= new URL(document.referrer).hostname; } catch { /* none */ }
   try { sessionStorage.setItem(MARK, JSON.stringify({ side, ref })); } catch { /* storage blocked: the frame all the same */ }
-  location.replace(`/turned.html${location.search}`);
+  if (IOS) leave();
+  location.replace((IOS && !window.__page?.second ? '/turned2' : '/turned.html') + location.search);      // (an iPhone's second address: a process of its own, goPage in src/iphone.js)
 }
 
 // the browser's own way: true once the screen lies sideways
@@ -114,7 +117,7 @@ if (outer) {
 } else {
   let was = null;
   try { was = JSON.parse(sessionStorage.getItem(MARK)); } catch { /* none */ }
-  if (was && upright.matches) lie(was.side);      // (the page loaded again)
+  if (was && upright.matches && !window.__page?.leaving) lie(was.side);      // (the page loaded again)
   let turns = !upright.matches, from = 0, side = 0, n = 0;
   upright.addEventListener('change', () => { if (!upright.matches) turns = true; });
   const felt = (e) => {

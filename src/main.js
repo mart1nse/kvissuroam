@@ -1,7 +1,7 @@
 // (first: it watches every canvas the game paints, for the graphics being lost in the background)
 import { createRichFlip, herePose } from './richflip.js';
 import { GAVE_WAY, highBad, highFrame, highPicked } from './highword.js';
-import { NEW_IPHONE, IPHONE, IOS, goPage } from './iphone.js';
+import { NEW_IPHONE, IPHONE, IOS, OWN_PROCESS, goPage } from './iphone.js';
 import { gfxLoss } from './gfxloss.js';
 import { EARLY, watchEarly } from './early.js';
 import { LIGHTER, PAGES, wholeLook } from './lighter.js';
@@ -1026,7 +1026,7 @@ function wholeCars() {
 function deathClue() {
   return { at: mode === 'loading' ? 'load' : mode !== 'drive' ? 'garage' : driveBarUp ? 'bar' : Math.round((performance.now() - Math.max(driveT, openT)) / 1000),
     g: drivenOnce ? -1 : Math.round((performance.now() - menuT) / 1000),
-    o: mp?.count || 0, k: mp?.kinds || 0, w: carModels?.carWork?.() || jobs.first, e: EARLY, l: LIGHTER, n: PAGES };
+    o: mp?.count || 0, k: mp?.kinds || 0, w: carModels?.carWork?.() || jobs.first, e: EARLY, l: LIGHTER, n: PAGES, c: OWN_PROCESS };
 }
 // how far the camera sees (the extra low level pulls it in): the haze ends just before it, the sky dome follows
 // A place's own haze (Martin, 14 Dec 2026: "Distance haze tuned per place, so detail fades out before it's needed",

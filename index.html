@@ -3,6 +3,31 @@
 <head>
   <meta charset="utf-8" />
   <script>
+    // On an iPhone or iPad each page of the game is to get a process of its own (30 Dec 2026, an iPhone 13's crash at Riga's speedway; why and how: goPage in
+    // src/iphone.js). The game stands at two addresses, / and /play, the same file, whose answers say different things of who may share a process with the page:
+    // from one to the other the browser starts anew, from one to itself it goes on in the old one, with all that the last page held still in it. So:
+    //   second    this page came from /play; the address is put back to / at once
+    //   used      a page of the game was in this process before: a tab's own name stays with the process, so ours is still there. As a rule somebody loaded the page
+    //             again: on to the other address, before anything is loaded (`leaving`: src/start.js loads nothing then). Never round and round: `went` counts the
+    //             changes of page since the last fresh process, and an iPhone that knows nothing of all this (before iOS 15.2) goes on as it is from the second on
+    (function () {
+      var P = window.__page = { second: location.pathname === '/play', used: false, leaving: false }, ua = navigator.userAgent, rest = location.search + location.hash;
+      if (P.second) try { history.replaceState(history.state, '', '/' + rest); } catch (e) { /* as it is */ }
+      if (!/iPhone|iPod|iPad/.test(ua) && !(/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)) return;
+      if (window !== window.top) return;      // (lying on its side in a frame: public/turned.html does the same for the page round it)
+      try {
+        var S = sessionStorage, n = Number(S.getItem('kvissuroam.went')) || 0;
+        P.used = window.name === 'linnaring';
+        if (!P.used) { if (!window.name) window.name = 'linnaring'; S.removeItem('kvissuroam.went'); return; }
+        if (n > 1 || (!P.second && location.pathname !== '/')) return;
+        S.setItem('kvissuroam.went', n + 1);
+        P.leaving = true;
+        var side = S.getItem('kvissuroam.turned') && matchMedia('(orientation: portrait) and (pointer: coarse)').matches;      // (src/turn.js would go on to the turned page from here)
+        location.replace(P.second ? (side ? '/turned.html' : '/') + location.search : (side ? '/turned2' : '/play') + rest);      // (to its own address with a # in it no page is loaded)
+      } catch (e) { /* storage blocked: one page after another, as before */ }
+    })();
+  </script>
+  <script>
     // Come from the other city's garage (src/main.js offTo): that garage as it stood, put up again at once, with the
     // load's progress on its DRIVE button, so that changing city from the garage does not look like a restart.
     // (Its own head and body tags are written in two pieces: the build looks for those in this file's text.)
@@ -131,6 +156,7 @@
       }, 1000);
     })();
     (function () {
+      if (window.__page.leaving) return;
       var raw = null;
       try { raw = sessionStorage.getItem('kvissuroam.ghost'); sessionStorage.removeItem('kvissuroam.ghost'); } catch (e) { return; }
       if (!raw || new URLSearchParams(location.search).get('go') !== '1') return;
@@ -370,7 +396,7 @@
     // (Pärnu's room signs its own tickets: until 8 Dec 2026 a Pärnu page asked Tartu's here and had a lap ticket only once
     // its first hello was answered; open to all since 9 Dec 2026, ?audru=0 off, as src/city.js has it)
     var __pc = __tq.get('tln') !== '0' ? (__tq.get('city') || __tc) : '';
-    window.__lapTicket = fetch('/api/ticket' + (__pc === 'tallinn' ? '?city=tallinn' : __pc === 'parnu' && __tq.get('audru') !== '0' ? '?city=parnu' : __pc === 'rapla' && __tq.get('audru') !== '0' && __tq.get('rapla') !== '0' ? '?city=rapla' : __pc === 'hameenlinna' && __tq.get('fin') !== '0' && __tq.get('audru') !== '0' && __tq.get('rapla') !== '0' ? '?city=hameenlinna' : __pc === 'helsinki' && __tq.get('fin') !== '0' && __tq.get('audru') !== '0' && __tq.get('rapla') !== '0' ? '?city=helsinki' : __pc === 'riga' && __tq.get('riga') === '1' && __tq.get('audru') !== '0' && __tq.get('rapla') !== '0' ? '?city=riga' : ''), { cache: 'no-store' })
+    window.__lapTicket = window.__page.leaving ? Promise.resolve(null) : fetch('/api/ticket' + (__pc === 'tallinn' ? '?city=tallinn' : __pc === 'parnu' && __tq.get('audru') !== '0' ? '?city=parnu' : __pc === 'rapla' && __tq.get('audru') !== '0' && __tq.get('rapla') !== '0' ? '?city=rapla' : __pc === 'hameenlinna' && __tq.get('fin') !== '0' && __tq.get('audru') !== '0' && __tq.get('rapla') !== '0' ? '?city=hameenlinna' : __pc === 'helsinki' && __tq.get('fin') !== '0' && __tq.get('audru') !== '0' && __tq.get('rapla') !== '0' ? '?city=helsinki' : __pc === 'riga' && __tq.get('riga') === '1' && __tq.get('audru') !== '0' && __tq.get('rapla') !== '0' ? '?city=riga' : ''), { cache: 'no-store' })
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (j) { return j && typeof j.key === 'string' ? j.key : null; })
       .catch(function () { return null; });

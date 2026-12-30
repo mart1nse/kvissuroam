@@ -1,6 +1,7 @@
 // The runs beside Biķernieki's tracks as bays from end to end, and those of the rallycross track that give under a car (bikgive.js draws them): numbers
 // alone, no page needed (tools/bik-gives-test.mjs).
 import { addTyreWall } from '../../cars/tyrewall.js';
+import { addSnags } from '../../cars/snag.js';
 import { at } from './biktrack.js';
 import PLAN from './bikplan.js';
 
@@ -40,14 +41,45 @@ export const L = 5, PER = 10;
 // room: how far it goes back, m; keep: how much of that stays; r: a point's reach, its middle that far behind the face; deep: how thick what is pressed;
 // thin: how much of a push its back does not feel; rise: how it swells upwards; rub: how it holds a
 // car that leans along it (with less, a bend taken flat out along a wall was quicker than on the road: tools/bik-gives-test.mjs); near, reach: the fine form, any form, m
-const CLOTH = { room: 0.42, keep: 0.5, r: 0.42, deep: 0.64, thin: 0.35, rise: 0.10, slope: 0.21, rub: 2.6, near: 55, reach: 420, high: 0.95 };
+// 2.6 and 1.3 of rub until 30 Dec 2026: a car that touched one at 60 km/h and 30 degrees stood still (Martin: "riga rallycorss had some very sticky prts"). Little now, and whoever rides one
+// round a bend meets its poles (POLE: src/cars/snag.js), as at the other tracks' walls.
+const RUB = 0.6, WIDE_RUB = 1.1;            // (more only along the two wide bends' walls, where the poles alone would not do: a GT3 RS)
+const CLOTH = { room: 0.42, keep: 0.5, r: 0.42, deep: 0.64, thin: 0.35, rise: 0.10, slope: 0.21, rub: RUB, near: 55, reach: 420, high: 0.95 };
 const KIND = {
-  rxbank: { room: 0.28, keep: 0.12, r: 0.5, deep: 1.05, thin: 1, rise: 0.30, slope: 0.17, rub: 1.3, near: 36, reach: 360, high: 0.6, names: ['rxbank1', 'rxbank2'], far: 'rxbankfar', back: 'rxbankback' },
+  rxbank: { room: 0.28, keep: 0.12, r: 0.5, deep: 1.05, thin: 1, rise: 0.30, slope: 0.17, rub: 0.4, near: 36, reach: 360, high: 0.6, names: ['rxbank1', 'rxbank2'], far: 'rxbankfar', back: 'rxbankback' },
   belttyres: { ...CLOTH, near: 36, names: ['belttyres1', 'belttyres2'], far: 'belttyresfar' },
   ...Object.fromEntries(['pink', 'yellow', 'blue', 'violet', 'white', 'teal', 'coral', 'night'].map((c) => [`rx${c}`, CLOTH])),
 };
 // (the circuit's own belts stand firm: its laps were driven along them)
 export const gives = (run) => !!run[4] && !!KIND[run[0]];
+
+// Where a run ends against something firm: a car pressed into it runs into that thing's end and stops dead (at 90 km/h, 30 Dec 2026: "some parts which there was a softer wall before
+// the tires"). So behind the cloth of its last metres stands a slanting board, from as far back as the run goes out to that thing's own corner, and the car slides off along it.
+// `e` a face's end, (ux, uz) on out of the run, (bx, bz) into it: { x, z, yaw, hx, hz, tall } as world.addSolids has them, or null
+const RAMP = 2.6, AFTER = 2.6, PROUD = 0.3;
+function rampAt(ex, ez, ux, uz, bx, bz, room) {
+  let cu = 9, cw = -9;
+  for (const [X, Z, yaw, hx, hz] of PLAN.solids) {
+    if ((X - ex) ** 2 + (Z - ez) ** 2 > 140) continue;
+    const c = Math.cos(yaw), s = Math.sin(yaw), K = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => { const x = X + i * hx * c + j * hz * s - ex, z = Z - i * hx * s + j * hz * c - ez; return [x * ux + z * uz, -(x * bx + z * bz)]; }).sort((p, q) => p[0] - q[0]);
+    if (K[0][0] < -0.8 || K[0][0] > AFTER) continue;                                               // (its own firm back, or too far on)
+    const near = K[0][1] > K[1][1] || K[1][0] - K[0][0] > 1 ? K[0] : K[1];
+    if (near[1] > PROUD || near[1] < -room) continue;                                              // (what stands out before the wall is met as ever)
+    if (near[1] > cw) { cw = near[1]; cu = near[0]; }
+  }
+  if (cu > 8) return null;
+  const u0 = -RAMP, w0 = -room - 0.2, u1 = cu, w1 = cw + 0.02, l = Math.sqrt((u1 - u0) ** 2 + (w1 - w0) ** 2), hz = 0.12, tu = (u1 - u0) / l, tw = (w1 - w0) / l;
+  const u = (u0 + u1) / 2 + tw * hz, w = (w0 + w1) / 2 - tu * hz, dx = ux * tu - bx * tw, dz = uz * tu - bz * tw;
+  return { x: ex + ux * u - bx * w, z: ez + uz * u - bz * w, yaw: Math.atan2(-dz, dx), hx: l / 2, hz, tall: 0.9 };
+}
+// the places of its poles, 10 cm out of its face, where a run goes round the outside of a bend: [{ x, z, nx, nz }], as addSnags has them
+const TURN = 0.6, POLE = 2;
+function polesOf(bays) {
+  if (bays.length < 5) return [];
+  let turn = 0;
+  for (let i = 1; i < bays.length; i++) { const d = bays[i].yaw - bays[i - 1].yaw; turn += Math.atan2(Math.sin(d), Math.cos(d)); }
+  return (bays[0].back ? -turn : turn) < TURN ? [] : bays.filter((_, i) => i % POLE === 1).map((b) => ({ x: b.x, z: b.z, nx: -Math.sin(b.yaw), nz: -Math.cos(b.yaw), yaw: b.yaw }));
+}
 
 // every such run: its bays and, ten a bay, the points of its line in order from end to end
 export function bikGives(world) {
@@ -62,7 +94,14 @@ export function bikGives(world) {
         points.push({ x: b.x + u * c + K.r * s, z: b.z - u * s + K.r * c, bx: s, bz: c, room: K.room, tyres: 5, link: i * PER + j + 1 < bays.length * PER });
       }
     });
-    const W = addTyreWall(world, points, { name: 'soft wall', r: K.r, h: K.high / 5, most: 1, soft: { slope: K.slope, keep: K.keep, rub: K.rub } });
-    return { kind: run[0], K, bays, W };
+    const ramps = [0, bays.length - 1].map((i) => {
+      const b = bays[i], c = Math.cos(b.yaw), s = Math.sin(b.yaw), way = (i ? 1 : -1) * (b.back ? -1 : 1);
+      return bays.length > 1 ? rampAt(b.x + way * b.half * c, b.z - way * b.half * s, way * c, -way * s, s, c, K.room) : null;
+    }).filter(Boolean);
+    if (ramps.length && world.addSolids) world.addSolids(ramps);
+    const poles = polesOf(bays);
+    if (poles.length) addSnags(world, poles);
+    const W = addTyreWall(world, points, { name: 'soft wall', r: K.r, h: K.high / 5, most: 1, soft: { slope: K.slope, keep: K.keep, rub: poles.length && K.names === undefined ? WIDE_RUB : K.rub } });
+    return { kind: run[0], K, bays, W, poles, ramps };
   });
 }

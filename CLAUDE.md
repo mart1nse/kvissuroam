@@ -3071,8 +3071,9 @@ Helsinki's room (`LAP_MIN.helsinki`); `tools/hel/thunder/README.md` has the fram
   And a hard hit there does not stop a car dead (the same night; he: "Make it bounce or spin so the speed drop is not so severe"): `world.wallSwing` throws it off, turns it round and takes the rest in the
   next second; its rows of tyres are bodies that spring back (`spring`, `home` of `addTyreWall`; `src/world/hel/thundertyres.js`). Another lap that wants either says so by those; with a figure changed, search the bends again.
   And no wall holds a car as if it were glued there (30 Dec 2026; he: "reduce the potential cheating places stickyness by quite a lot, but try to solve it by spinning the car", "take like 10cm of the wall out abruptly"): there, at
-  Ahvenisto and on the speedway `SCRUB` is 0.2 (0.7 until then), and where riding could win a block stands 10 cm out of the wall every 12 m: `addSnags(world, snagsAlong(boxes, 12))` (`src/cars/snag.js`; drawn by
-  `src/world/snagblocks.js`, at the same places). It spins whoever slides along the wall; slowly, or a hand off it, nobody meets it. Another wall that could be ridden gets the same two, never more `scrub`.
+  Ahvenisto and on the speedway `SCRUB` is 0.2 (0.7 until then), and where riding could win a block stands 10 cm out of the wall every 12 m: `addSnags(world, snagsAlong(boxes, 12))` (`src/cars/snag.js`). What is seen
+  there is a fault somebody left (Martin, the same night: "like an old crash shite which is not mended rightly", "irregulatiry due to how the people put them together"), made in Blender: `railcrash` in Ahvenisto's rail (`tools/fin/blender/build.py`),
+  four fence sections on the speedway, slabs come forward in concrete (`src/world/snagblocks.js`); every bump has one, at its very place. It spins whoever slides along the wall; slowly, or a hand off it, nobody meets it. Another wall that could be ridden gets the same two, never more `scrub`.
 - One opening leads to ground that costs nothing (the same day; he, of the limits drawn on a picture from above: "looks good! added one run off allowance"): `src/race/thunderrelax.js`, as
   Ahvenisto's `ahvrelax.js`. After any change to the course, the walls, the limits or that line: `node tools/thunder-limits-test.mjs` (no page, seconds), and `node tools/race/pace-geometric.mjs thunder`.
 
@@ -3413,6 +3414,7 @@ pale part: "still some kind of gravel. something very flat and firm it seems". 1
 - Online races in Riga are one lap of it (30 Dec 2026, Martin) (`src/race/bikrxrace.js`, read by page and server alike); the circuit has timed laps alone.
 - Its tyre banks and the tyre walls outside its bends give under a car (29 Dec 2026; Martin: "soft so they compress a little", "a bit like the ahvenisto soft walls but perhaps not that
   much"; `src/world/riga/bikbays.js`, drawn by `bikgive.js`): how far is said there and in `rx/plan.py` alike, then `node tools/bik-gives-test.mjs` (seconds): leaning on one is no quicker than the road.
+  They let a car go again since 30 Dec 2026 (he: "some very sticky prts"): a strapped pole in the middle of a bay throws off whoever rides them (`run.poles`), never at a joint, where a car jammed.
 - Its pale bed is gravel by `world.gravelAt` with a share (0.6), not a surface of its own, its grip apart from that (0.88 of tarmac's; Martin, 29 Dec 2026; `GRIP` in `src/race/bikrxgrip.js`); a place whose cars are to draw a cloud of dust gives `world.dustAt` (`src/smoke.js`).
 - Tyres rub off on that bed, they do not dig (29 Dec 2026; Martin: "fain black rubber tire marks + then some tracks ... the landing of the jump"): what is worn in is `rx/marks.py`, a car's own marks `LOOK.FIRM`
   (`src/skidmarks.js`) where a world says `firmBed`. Another firm bed says the same and brings the picture (`bikrxmarks.js`).

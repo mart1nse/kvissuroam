@@ -331,6 +331,8 @@ const TOWN_OF = { tartu: 'rongu', tallinn: 'tapa' };
 export const ATTACHED = OPENED && !DEV_DIR && TOWN_OF[CITY] && q.get(TOWN_OF[CITY]) !== '0' ? TOWN_OF[CITY] : '';
 export const RONGU = ATTACHED === 'rongu';
 export const TAPA = ATTACHED === 'tapa';
+// its autocross track's clay worn in, and our marks in it (src/world/tln/tapaclay.js; Martin, 30 Dec 2026); &tapaclay=0 without
+export const CLAY = TAPA && q.get('tapaclay') !== '0';
 // Vantaa's kart track beside the airport, the second timed track of Helsinki's map (Martin, 24 Dec 2026; src/world/hel/vantaa.js,
 // tools/hel/vantaa/README.md): as hidden as the city is; ?vantaa=0 the city without it
 export const VANTAA = HEL && q.get('vantaa') !== '0';

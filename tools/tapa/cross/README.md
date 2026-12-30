@@ -34,6 +34,7 @@ All but the last two need the laser flights (`lidar.py`, 200 MB) and the air pho
 | tool | what it writes |
 | --- | --- |
 | `course.py` | `src/race/tapacross.json` (middle, both borders, the start straight, finish, checkpoints) and `tapaline.json` from `course.json`, which is traced by hand |
+| `worn.py` (2.5 min, after `course.py`) | the clay's look: `public/data/tln/bake/tapa-clay.webp` (the whole lap unrolled: the damp groove, tyre tracks, clods and heaped edges, lit), `tapa-clay-fine.bin` (the same finer, computers alone), `tapa-clay-near.webp` (cracks and crumbs from near) and `src/world/tln/tapagroove.json` (where the groove runs, metres right of the middle). Drawn by `src/world/tln/tapaclay.js`; `?tapaclay=0` without |
 | `paint.py` | the two squares' ground picture (`ortho/21_6_*`, `22_6_*`, JPG and KTX2; `BASISU=` the encoder): the clay, sand and lanes painted by the course over the 2025 air photo |
 | `ground.py` | the two squares' heights, surfaces and trees: 6 cm rms from the laser, the track one even curve across at each metre; `check` only prints |
 | `green.py` | what grows there (`green/21_6.bin`, `22_6.bin`: the kind PIT) and `tapa-grass.jpg`, the tall grass's colours |

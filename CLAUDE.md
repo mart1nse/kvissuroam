@@ -3085,6 +3085,9 @@ whole track with all the details (similar as in ahvenisto) and modeled in blende
   hidden gates every 10 m, 50 m the wrong way ends the lap. Another gravel lap takes the same by `wheels: { free, step }` in its `rxRules`; Audru's rallycross and
   SUPERMOTO judge the car's middle as their boards were driven. After any change to the course or the rules: `node tools/tapa-cuts-test.mjs`.
 - A track on no road of the map is drawn on both maps by itself (`strokeTapa` in `src/main.js`).
+- Its clay (30 Dec 2026, Martin, of drafts: "implement ... just check the tread marks the tyres leave behind, screenshot has more tractor-y ones"; `src/world/tln/tapaclay.js`, `tools/tapa/cross/worn.py`; `&tapaclay=0`): the speedway's way, a
+  mesh of its own over the ground with one baked picture, for the eye alone: no height, grip or lap knows of it. What a car leaves there is `LOOK.SHALE` with small staggered blocks (`treadOf` in `src/skidmarks.js`, under `CLAY`), never lugs.
+  The other unpaved tracks keep the look they have until he says so ("on hold for other tracks").
 - The two map squares under it (21_6, 22_6) are the track's own work: ground picture, heights, trees, plants. A new bake of them runs `paint.py`,
   `ground.py`, `green.py` and `track-woods.py tapacross` again, and a town's tool that writes a folder anew leaves these two files.
 - Everything beside the clay is a line in the lists of `src/world/tln/tapacross.js` and `tapatyres.js`, by metres along the lap and metres off its middle.

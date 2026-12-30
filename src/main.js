@@ -2123,16 +2123,16 @@ const sharpWaits = () => HOLD_FX > 0 && holdAt < HOLD_FX && !cardTrust.wrong && 
 // Martin's Mac in fullscreen, 15 Dec 2026, smooth only with the haze, the mirror and the wet ground all off)
 const SHARP = +params.get('sharp');
 if (look && SHARP > 0.5 && SHARP < 1) { look.shrink = 1 / SHARP; HOLD.length = 0; }
-const hold = createHold(HOLD.length, holdIdle);
-// (the first ones, out of sight altogether: the car's mirror and the water's)
+// (the first ones, out of sight altogether: the car's mirror and the water's. They stay taken as long as the card is late, whatever they are seen to buy)
 const HOLD_UNSEEN = Math.max(0, HOLD.findIndex((h) => !/mirror/.test(h[0])));
+const hold = createHold(HOLD.length, holdIdle, HOLD_UNSEEN);
 let holdAt = 0;
 function holdTo(m) {
   if (!m) return;
   while (holdAt < m.to) HOLD[holdAt++][1]();
   while (holdAt > m.to) HOLD[--holdAt][2]();
   dynres?.reset();
-  console.info(`holding the refresh: ${m.why === 'late' ? `frames at the card's limit, ${HOLD[m.to - 1][0]}` : m.why === 'room' ? 'room again, a step given back' : m.why === 'timer' ? "the card's timer is wrong, only what nobody sees stays given up" : 'what was given up bought nothing, all of it back'} (step ${m.to} of ${HOLD.length})`);
+  console.info(`holding the refresh: ${m.why === 'late' ? `frames at the card's limit, ${HOLD[m.to - 1][0]}` : m.why === 'room' ? 'room again, a step given back' : m.why === 'timer' ? "the card's timer is wrong, only what nobody sees stays given up" : 'what was given up bought nothing, back but for what nobody sees'} (step ${m.to} of ${HOLD.length})`);
 }
 // The card's timer read more than there was time for (src/cardtrust.js): whatever went by it is given back and begun again
 // from the frames themselves. But for the hold's first steps, which nobody sees: those are taken then and stay for the visit, as nothing is left to
@@ -2148,7 +2148,7 @@ function timerWrong() {
 // for the options window: what is held now and what it bought, or that nothing the game gives up helps
 function holdLine() {
   if (cardTrust.wrong) return `that timer is left out of account: ${cardTrust.read.toFixed(1)} ms a frame where there were ${cardTrust.had.toFixed(1)} cannot be${strain?.sharp < 1 ? `; it reads far over it, so ${Math.round(strain.sharp * 100)} % sharp at most` : ''}${holdAt ? `; given up all the same, out of sight: ${HOLD.slice(0, holdAt).map((h) => h[0]).join(', ')}` : ''}`;
-  if (hold.outside) return 'the card is late whatever the game gives up (something outside the game: another app on the card, a recording, the computer itself)';
+  if (hold.outside) return 'the card is late whatever the game gives up (something outside the game: another app on the card, a recording, the computer itself)' + (holdAt ? `; given up all the same, out of sight: ${HOLD.slice(0, holdAt).map((h) => h[0]).join(', ')}` : '');
   if (!holdAt) return '';
   const g = hold.gains, a = g.find((x) => x), z = g[holdAt] || a;
   return `holding the refresh: ${HOLD.slice(0, holdAt).map((h) => h[0]).filter((h, i) => i !== holdAt - 2 || !/sharp/.test(h) || !/sharp/.test(HOLD[holdAt - 1][0])).join(', ')}${a && z ? ` (card ${a[0].toFixed(1)} to ${z[1].toFixed(1)} ms)` : ''}`;

@@ -66,6 +66,7 @@ async function drive(b, computer, secs) {
   await p.waitForFunction(() => window.__game?.car && __game.world?.ready(__game.car.x, __game.car.z), null, { timeout: 120000 });
   await p.evaluate(() => __game.startDriving());
   await p.waitForTimeout(5000);
+  await p.waitForFunction(() => !document.body.classList.contains('drivego'), null, { timeout: 60000 });         // (DRIVE's bar goes when all is in: no key is heard under it)
   await p.evaluate(() => __madeUp.start());
   for (let left = secs; left > 0;) left = await p.evaluate((s) => __madeUp.run(s), left);
   await p.evaluate(() => window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyO', key: 'o', bubbles: true })));
@@ -82,7 +83,8 @@ await Promise.all([
     ok(r.wrong && /that timer is left out of account/.test(r.text) && r.drops === 0, `its timer left out of account, ${r.drops} frames dropped`);
     ok(/out of sight: the mirror's work in fewer frames, the mirror at half its rate, the water's true mirror/.test(r.text), 'and only what nobody sees stays given up');
   }),
-  drive(b, { js: 6, geo: 10, px: 20, timer: 1 }, 36).then((r) => {
+  // (28 s: the last five lie in the steady stretch, before AUTO's first try at the full rate 20 s after it began)
+  drive(b, { js: 6, geo: 10, px: 20, timer: 1 }, 28).then((r) => {
     ok(r.fps > 29.5 && r.fps < 31 && r.extra === 1 && !r.wrong, `a card with nearly twice as much as it can do: an even ${r.fps.toFixed(1)} a second (${r.said.join('; ')})`);
     ok(/tried again in \d+ (s|min)\)/.test(r.text), 'and the options window says when it is tried again');
   }),

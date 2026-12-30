@@ -8,8 +8,8 @@ const ok = (what, cond, got) => { console.log(`${cond ? 'ok  ' : 'FAIL'} ${what}
 const R = 1000 / 60;
 
 // drive(seconds): feeds frames; card(k, f) is the card's ms at step k for frame f. Returns the moves made.
-function rig(steps, card) {
-  const h = createHold(steps);
+function rig(steps, card, keep = 0) {
+  const h = createHold(steps, null, keep);
   let f = 0, t = 0;
   const log = [];
   return {
@@ -64,6 +64,20 @@ const spiky = (base, spike = 2.2) => (f) => base + (f % 6 === 3 ? spike : 0);
   const m3 = r.drive(120);
   ok('then tried once more, and left alone for longer', m3.length === 3 && m3[2].why === 'no gain' && r.h.step === 0, JSON.stringify(m3));
   ok('ten minutes this time', r.drive(540).length === 0);
+}
+{ // his Mac at Ahvenisto, 30 Dec 2026: 15.5 ms a frame, 23 to 26 in ten of the mirror's fifteen; in fewer frames the mean hardly moves
+  const card = (k, f) => 15.5 + (f % 15 < (k >= 1 ? 6 : 10) ? (k >= 1 ? 12 : 7.2) : 0);
+  const r = rig(5, card, 3), m = r.drive(60);
+  ok('the first three, out of sight, are never given back as buying nothing', r.h.step === 3 && !m.some((x) => x.to < 3 && x.why === 'no gain'), JSON.stringify(m));
+  ok('those past them are, and the card is said to be late all the same', m.at(-1).why === 'no gain' && r.h.outside);
+  r.drive(200);
+  ok('and they stay taken meanwhile', r.h.step === 3);
+}
+{ // but they come back like any other once the card has room
+  let heavy = true;
+  const r = rig(5, (k, f) => spiky(heavy ? 15.5 : 10)(f), 3);
+  r.drive(60); heavy = false; r.drive(90);
+  ok('all given back once the card is calm, the ones out of sight too', r.h.step === 0, r.h.step);
 }
 { // a step that helps and a step that does not: one flat step is kept (the next may help)
   const r = rig(3, (k, f) => spiky(14.6 - (k >= 2 ? 2.4 : 0))(f));

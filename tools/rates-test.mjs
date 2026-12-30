@@ -31,7 +31,7 @@ const STEPS = 5, UNSEEN = 3, STEP_GAIN = 0.03;      // the hold's steps before t
 // two pictures wait for the card; the card slows its clock until it is busy for four fifths of the time, as real ones do.
 function computer({ hz = 60, load, timer = 1, other = null, sixty = true, android = false }) {
   const R = 1000 / hz, log = [], shown = [], flight = [], reads = [];
-  const dynres = createDynres({ computer: sixty }), hold = createHold(timer ? STEPS : 0), trust = createCardTrust(), strain = createStrain();
+  const dynres = createDynres({ computer: sixty }), hold = createHold(timer ? STEPS : 0, null, timer ? UNSEEN : 0), trust = createCardTrust(), strain = createStrain();
   const pace = createPace({ saved: 'auto', store: false, computer: sixty, easier: () => dynres.helps, lighter: () => { const ch = !wasSo && gov?.lighter(5); if (ch) { note(`level ${ch.to + 1} (${ch.why})`); dynres.reset(); } return !!ch; } });
   // an Android phone: its graphics levels too, 8 of them, the pixels of each beside the top one's (1.5, 1.25, 1, 1 and 1 as sharp, shadows in the last)
   const LEVEL = [0.1, 0.12, 0.17, 0.25, 0.32, 0.4, 0.69, 1], gov = android ? createGovernor({ levels: 8, start: 7, slow: true, brisk: true }) : null;

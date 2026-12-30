@@ -76,7 +76,7 @@ uniform mat4 uInv;
 uniform mat3 uEye;
 uniform vec3 uCam;
 uniform vec2 uOff, uPx;
-uniform float uRain, uK, uGain, uRed;  // how wet the streets are here; how strong all but the beams is; and everything (`gain`)
+uniform float uRain, uK, uGain, uRed;  // how wet the streets are here; how strong all but the beams is; and everything (gain)
 uniform vec2 uGlass;
 uniform vec3 uTint;
 uniform int uCars, uOwn, uStands, uBacks, uWalls;

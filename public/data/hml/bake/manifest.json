@@ -107,20 +107,20 @@
   "railcrash": {
    "unit": 2.0,
    "pieces": 3,
-   "tris": 1094,
-   "bin": 65656,
-   "ao": 58602,
+   "tris": 838,
+   "bin": 50296,
+   "ao": 56475,
    "aoSize": 256,
-   "hash": "2eca43be7c1d"
+   "hash": "57bfe25e102a"
   },
   "railcrashl": {
    "unit": 2.0,
    "pieces": 3,
-   "tris": 1094,
-   "bin": 65656,
-   "ao": 58378,
+   "tris": 838,
+   "bin": 50296,
+   "ao": 56566,
    "aoSize": 256,
-   "hash": "afaad42520a0"
+   "hash": "af7e0bda634b"
   }
  },
  "houseparts": {

@@ -588,7 +588,7 @@ export function createAhvenisto(scene, world, { shadows = true, phone = false, s
       kit.fence = yield* furnitureUnit('fencepost', 'metal');
       kit.lamp = yield* furnitureUnit('lamppost', 'metal');
     }
-    // (where the rail was once run into and badly mended: seen.js railSnags; cars come at the one from its left, at the other from its right)
+    // (where one length of the rail stands bent out of its joint: seen.js railSnags; cars come at the one from its left, at the other from its right)
     if (FIN_BAKE) { kit.crash = yield* furnitureUnit('railcrash', 'metal', 2, null, phone); kit.crashl = yield* furnitureUnit('railcrashl', 'metal', 2, null, phone); }
     const crashes = SNAGS.filter((s) => s.high < 0.8);
     hitsAt = hits.map((h) => [h.s, h.run.kind || 'rail', Math.round(h.at)]);
@@ -645,7 +645,7 @@ export function createAhvenisto(scene, world, { shadows = true, phone = false, s
         return [Math.min(1, base + Math.abs(hard) * 0.35), hard, n / long, from];
       };
       const dent = mine.length ? (t) => { let o = 0; for (const h of mine) o += h.away * h.hard * (wall ? 0.05 : 0.17) * Math.exp(-(((sec0 * step + t - h.at) / 2.2) ** 2)); return o; } : null;
-      // the old crashes on this stretch: the rail is left out there and the mended piece set in
+      // the bent joints on this stretch: the rail is left out there and the bent piece set in
       const gaps = [], torn = [[], []];
       if (!wall && kit.crash && kit.crashl) {
         for (const s of crashes) {

@@ -234,22 +234,18 @@ def rxlight(near=True):
 
 
 def rxpole(near=True):
-    """A post somebody drove in before the cloth and tied it to: its face stands 10 cm out of the wall, and that is
-    what a car sliding along it catches on (src/world/riga/bikbays.js). It leans a little, its foot is trodden mud and a lump of concrete."""
-    k = Kit(); R = 0.045; at = lambda y: (0.03 * (y - 0.5) - 0.012 * y * y, -0.055 - 0.012 * (y - 0.5))
-    if not near:
-        k.box('paint', -R, R, -0.1, -0.01, -0.1, 1.17, 0xb4b9bb, skip='b'); k.box('paint', -R - 0.004, R + 0.004, -0.104, -0.01, 0.84, 0.98, 0xc9695c, skip='b'); return done(k, near)
-    pipe(k, [(*at(y), y) for y in (-0.15, 0.3, 0.75, 1.17)], R, 0xc3c7c8, 'zinc', 9, 0.3); u, v = at(1.17); k.lathe('paint', u, v, [(R + 0.003, 1.15), (R + 0.003, 1.172), (0.0, 1.185)], 0x4a4a50, 9)
-    pipe(k, [(*at(y), y) for y in (0.84, 0.985)], R + 0.0035, OWN, 'bands', 9)                                 # tape wound round it once
-    for y, d, col in ((0.24, 0.02, 0xd98a4a), (0.62, -0.03, 0x4f7f9c), (1.06, 0.015, 0xd98a4a)):              # straps, each pulled another way, over the pole into the cloth
-        u, v = at(y); rim = [(u + (R + 0.004) * math.cos(a), v + (R + 0.004) * math.sin(a)) for a in [math.pi * (1 + j / 6) for j in range(7)]]
-        path = [(-0.34, 0.02, y - 0.05 + d), (-0.2, -0.006, y - 0.02 + d)] + [(*p, y) for p in rim] + [(0.2, -0.006, y + 0.015 - d), (0.36, 0.02, y + 0.05 - d)]
-        for (a, b) in zip(path, path[1:]):
-            n = Vector((b[1] - a[1], a[0] - b[0], 0)).normalized(); w = 0.019
-            k.face('paint', [(a[0], a[1], a[2] - w), (b[0], b[1], b[2] - w), (b[0], b[1], b[2] + w), (a[0], a[1], a[2] + w)], col, tuple(n if n[1] < 0 else -n))
-        k.box('paint', u + 0.075, u + 0.15, -0.045, -0.012, y - 0.028 - d * 0.5, y + 0.03 - d * 0.5, 0x8d9296)         # its ratchet
-    for (u0, v0, a, l) in ((0.02, -0.1, 0.4, 0.17), (-0.03, -0.09, -0.5, 0.12)): k.bar('paint', (u0, v0, 0.62), (u0 + l * math.sin(a), v0 - 0.012, 0.62 - l), 0.03, 0.003, 0x4f7f9c)   # loose ends
-    k.lathe('concrete', 0.01, -0.06, [(0.24, -0.04), (0.2, 0.03), (0.12, 0.075), (0.045, 0.085)], 0x9b8b74, 11); return done(k, near, 0.35, 0.45)
+    """A black post of solid rubber before the cloth (Martin, 30 Dec 2026: "a dark pole, which bends somewhat but takes the speed out, black perhaps so it does not
+    stand out"): its face stands 10 cm out of the wall, and that is what a car sliding along it catches on (src/world/riga/bikbays.js). Many short rings up its height:
+    the page bends them (bikgive.js). A foot of the same rubber bolted down, ribs where it bends most, a round head, one side rubbed grey by cars."""
+    k = Kit(); R = 0.05; V = -0.052; BLACK, WORN = 0x25262a, 0x3b3c40
+    if not near: k.box('paint', -R, R, V - R, V + R, -0.1, 1.12, 0x222327, skip='b'); return done(k, near)
+    ys = [0.05 + 0.07 * i for i in range(15)]                               # 0.05 .. 1.03
+    for a, b in zip(ys, ys[1:]): pipe(k, [(0, V, a), (0, V, b)], R, mixed(BLACK, WORN, 0.85 if 0.36 < (a + b) / 2 < 0.68 else 0.3 if 0.25 < a < 0.8 else 0), 'plastic', 12, a)
+    for y in (0.12, 0.17, 0.22, 0.27): k.lathe('paint', 0, V, [(R, y - 0.014), (R + 0.007, y - 0.006), (R + 0.007, y + 0.006), (R, y + 0.014)], BLACK, 12)
+    k.lathe('paint', 0, V, [(R, 1.03), (R + 0.004, 1.035), (R + 0.004, 1.06), (R * 0.82, 1.095), (R * 0.45, 1.115), (0.0, 1.12)], dim(BLACK, 1.15), 12)
+    k.lathe('paint', 0, V, [(0.135, -0.08), (0.135, 0.022), (0.122, 0.036), (0.075, 0.046), (R + 0.012, 0.07), (R, 0.085)], dim(BLACK, 1.1), 14)
+    for a in (0.6, 2.2, 3.7, 5.3): k.lathe('metal', 0.101 * math.cos(a), V + 0.101 * math.sin(a), [(0.013, 0.03), (0.013, 0.052), (0.0, 0.055)], 0x6d7074, 6)
+    return done(k, near, 0.35, 0.5)
 
 
 THINGS = (rxarm, rxtent, rxtentw, rxcage, rxhut, rxwire, rxjump, rxfinish, rxone, rxtwo, rxthree, rxfour, rxsplit, rxflex, rxwrap, rxjet, rxlift, rxbig, rxflag1, rxflag2, rxlight, rxpole)

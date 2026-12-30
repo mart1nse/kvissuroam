@@ -1,5 +1,5 @@
 // The look of the blocks that stand 10 cm out of a wall (src/cars/snag.js; Martin, 30 Dec 2026: "take like 10cm of the wall out abruptly"): a slab's end that has come forward at
-// a concrete wall. (A steel rail's is an old crash, tools/fin/blender/build.py; the speedway's a bay put together badly,
+// a concrete wall. (A steel rail's is a length bent out from its joint, tools/fin/blender/build.py; the speedway's a bay put together badly,
 // tools/riga/speedway/blender/speedthings.py.) One shape as copies, one drawing for a whole lap, near enough to the car
 // alone. The faces the cars come at are worn yellow, as a wall's open end is, so one sees them in time.
 import * as THREE from 'three';

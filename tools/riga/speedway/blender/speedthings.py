@@ -4,7 +4,7 @@
     brd1 .. brd5   2.5 m   the straights': cloth printed dark over planks between posts of concrete, a padded roll along its top, blocks behind
     air1 .. air3   3.0 m   the bends': cushions of air, black, their top edge pale yellow; airend 1 m, the yellow and blue end of one
     airb1, airb2, brdb1, brdb2   the same bays put together badly: from u 0 on (the way the cars come) the next length stands OUT m proud of the one
-                   before it, lapped over it and tied, taped or screwed on, and is back in line at its other end. A car that rides the fence catches there
+                   before it, lapped over it with nothing to hold it down (Martin: "do not add any wood etc to it"), and is back in line at its other end. A car that rides the fence catches there
                    (src/cars/snag.js, SNAG_OUT there); which bays they are the game picks
     mgate          3.4 m   a leaf of the low gate of steel mesh
   the start          gate (its inner post with the chequered column), gateout (the one by the fence, with its cabin), tape (12 m), clock, cone
@@ -76,7 +76,7 @@ def cushion(words, col, seed, far=False):
 
 
 # ---- the same fence as people really put it together (Martin, 30 Dec 2026: "almost like usual, but with some irregularity due to how the people put them together")
-OUT, ORANGE, SILVER = .1, 0xd9763a, 0xa9adae
+OUT = .1
 ease = lambda t: 1 - t * t * (3 - 2 * t)
 
 
@@ -94,29 +94,11 @@ def cushion_bad(n, far=False):
             for (v0, y0), (v1, y1) in zip(A, A[1:]):
                 if min(y0, y1) < 1.0 and v0 > .2: continue                 # (nobody sees its back)
                 q(k, 'paint', [f(u0, v0, y0), f(u1, v0, y0), f(u1, v1, y1), f(u0, v1, y1)], c(tone, min(y0, y1) > 1.04), (0, -(y1 - y0), v1 - v0))
-    # its open end: the yellow hem that is worn grey, and the dark of the cushion behind it
+    # its open end: the cushion's own cloth folded in, and the dark behind it
     E = [new(0, *p) for p in A]; I = [(0.02, v + .05 if v < .1 else v - .05, y - (.05 if y > 1 else 0)) for _, v, y in E]
-    for i in range(len(A) - 1): k.face('paint', [E[i], E[i + 1], I[i + 1], I[i]], (YELLOW, mixed(YELLOW, INK, .35))[i % 2] if n == 1 else mixed(CREAM, 0x8a7458, .3), W_)
+    for i in range(len(A) - 1): k.face('paint', [E[i], E[i + 1], I[i + 1], I[i]], mixed(CREAM, 0x8a7458, .3) if A[i][1] > 1.04 else mixed(INK, 0x5a5f6b, .4), W_)
     for i in range(1, len(A) - 1): k.face('paint', [I[0], I[i], I[i + 1]], 0x1c1e23, W_)
     if far: return shaded(k, reach=.6, strength=.35, rays=12)
-    def on(u, y, off=.012):                                              # (a place on whichever of the two is outermost)
-        f = new if u >= 0 else old
-        for (v0, y0), (v1, y1) in zip(AIR, AIR[1:]):
-            if y0 <= y <= y1: x, v, h = f(u, v0 + (v1 - v0) * (y - y0) / (y1 - y0), y); return (x, v - off, h)
-        return (u, -.25, y)
-    def strip(pts, w, col, m='paint'):                                   # (a strap or a tape over it, from place to place, w high)
-        for (u0, y0), (u1, y1) in zip(pts, pts[1:]):
-            p, r = on(u0, y0), on(u1, y1); k.face(m, [p, r, (r[0], r[1], r[2] + w), (p[0], p[1], p[2] + w)], col, N)
-    if n == 1:
-        strip([(-.62, .74), (-.3, .75), (-.02, .755), (0, .755), (.3, .78), (.7, .8)], .05, ORANGE); strip([(-.5, .34), (-.02, .31), (0, .31), (.42, .27)], .05, ORANGE)
-        x, v, y = on(.3, .75); k.box('metal', x - .06, x + .06, v - .035, v, y - .01, y + .08, GALV, skip='s')                       # (the ratchet, its tail left hanging)
-        for (u0, y0), (u1, y1) in zip([(.36, .77), (.4, .6), (.37, .42)], [(.4, .6), (.37, .42), (.43, .25)]): p, r = on(u0, y0, .02), on(u1, y1, .035); k.face('paint', [p, r, (r[0] + .045, r[1], r[2]), (p[0] + .045, p[1], p[2])], ORANGE, N)
-        for i, (u, y, w) in enumerate(((.62, .42, .3), (.7, .5, .22))): p = [on(u + dx * w, y + dy * .11 + dx * .03, .016 + i * .004) for dx, dy in ((0, 0), (1, 0), (1, 1), (0, 1))]; k.face('paint', p, (SILVER, dim(SILVER, .85))[i], N)
-    else:
-        for u, y, t in ((-.12, .52, .5), (-.08, .22, -.3), (-.1, .84, .12)): strip([(u - .22, y), (u + .1, y + t * .03), (.0, y + t * .05), (.3, y + t * .12)], .1, SILVER)
-        for y in (.98, .1):                                              # (rope through the eyes, crosswise)
-            for s in (1, -1): strip([(-.2, y + s * .05), (-.01, y + s * .003), (0, y), (.16, y - s * .05)], .02, 0xe0dccb)
-        k.box('wood', .04, .62, -.32, -.2, -.06, .08, OLDWOOD, skip='b')       # (a plank that keeps its foot in)
     for u in (a + .02, .95):
         for (v0, y0), (v1, y1) in zip(AIR[:6], AIR[1:6]): p, r, f = (u, v0, y0), (u, v1, y1), new if u > 0 else old; k.face('paint', [(x, v - .006, y) for x, v, y in (f(*p), f(u + .05, *p[1:]), f(u + .05, *r[1:]), f(*r))], dim(INK, .7), N)
     k.box('concrete', -.1, .1, .36, .58, -.2, 1.15, CONC); k.box('concrete', a, b, .4, .48, 0, .35, CONC2, skip='bwe'); k.bar('paint', (-1.0, .3, .9), (-1.0, .5, .1), .05, .02, YELLOW)
@@ -125,24 +107,17 @@ def cushion_bad(n, far=False):
 
 def board_bad(n, far=False):
     k = Kit(seed=140 + n); a, b = -1.25, 1.25; r = rnd(140 + n); m = 6 if not far else 2
-    # up to the lap its cloth and roll as ever; from there on a sheet of plywood (1) or the next one's cloth over loose boards (2), its near end forward
-    lean, top = ((.03, 1.22), (-.02, 1.1))[n - 1]
+    # up to the lap its cloth and roll as ever; from there on the next length's cloth, its near end forward. Nothing is nailed, tied or screwed over it
+    lean, top, tone = ((.03, 1.1, mixed(INK, 0x5a5f6b, .12)), (-.02, 1.1, NAVY_))[n - 1]
     f = lambda u: .012 * math.sin(u * 7.5 + n) if a < u < 0 and not far else 0
     g = lambda u, y: -OUT * ease(min(1, u / 1.25)) - lean * (y - .6) * ease(min(1, u / 1.25)) - (0.006 if y < 2 else 0)
     us = [a + (0.06 - a) * i / m for i in range(m + 1)]; ws = [b * i / m for i in range(m + 1)]
     dirt = lambda col: (lambda _, __, y: mixed(col, 0x8a7458, .45) if y < .3 else col)
     for u0, u1 in zip(us, us[1:]): q(k, 'paint', [(u0, f(u0), .04), (u1, f(u1), .04), (u1, f(u1), 1.1), (u0, f(u0), 1.1)], dirt(INK), N)
-    ply = 0xb08a5c
     for u0, u1 in zip(ws, ws[1:]):
-        if n == 1: q(k, 'wood', [(u0, g(u0, .06), .06), (u1, g(u1, .06), .06), (u1, g(u1, top), top), (u0, g(u0, top), top)], lambda _, __, y: mixed(ply, 0x6d5a44, .4) if y < .3 else ply, N); k.face('wood', [(u0, g(u0, top), top), (u1, g(u1, top), top), (u1, g(u1, top) + .02, top), (u0, g(u0, top) + .02, top)], 0xc9a876, UPW)
-        else: q(k, 'paint', [(u0, g(u0, .02), .02), (u1, g(u1, .04), .04), (u1, g(u1, top), top), (u0, g(u0, top - .03), top - .03 if u0 == 0 else top)], dirt(NAVY_), N)
-    # the end that catches: the sheet's edge, or three boards' ends in a row, and what is dark behind
-    if n == 1:
-        k.face('wood', [(0, g(0, .06), .06), (0, g(0, .06) + .022, .06), (0, g(0, top) + .022, top), (0, g(0, top), top)], 0xd8bd8e, W_)
-        k.face('paint', [(.004, g(0, .06) + .02, .06), (.004, .06, .06), (.004, .06, top - .1), (.004, g(0, top) + .02, top)], 0x1c1e23, W_)
-    else:
-        for y in (.08, .42, .78): k.face('wood', [(0, g(0, y), y), (0, .05, y), (0, .05, y + .24), (0, g(0, y + .24), y + .24)], dim(0xb89a70, 1 - y * .1), W_)
-        k.face('paint', [(.004, g(0, .02), .02), (.004, .05, .02), (.004, .05, top), (.004, g(0, top), top)], 0x1c1e23, W_)
+        q(k, 'paint', [(u0, g(u0, .02), .02), (u1, g(u1, .02), .02), (u1, g(u1, top), top), (u0, g(u0, top - .03), top - .03 if u0 == 0 else top)], dirt(tone), N)
+    # the end that catches: the cloth folded round it, dark behind
+    k.face('paint', [(0, g(0, .02), .02), (0, .05, .02), (0, .05, top - .03), (0, g(0, top - .03), top - .03)], dim(tone, .75), W_)
     ROLL = [(0, 1.1), (-.05, 1.16), (0, 1.24), (.08, 1.25), (.12, 1.18), (.12, 1.08)] if not far else [(0, 1.1), (0, 1.24), (.12, 1.18)]
     for u0, u1, dv, dy, c in ((a, -.02, 0, 0, 0x4a4d55), (.03, b, 1, (.03, -.02)[n - 1], 0x565a63)):      # (the roll on top: two lengths that do not meet)
         h = lambda u, v, y: (u, v - (dv * OUT * .7 * ease(min(1, max(0, u) / 1.25)) if dv else 0), y + dy * (ease(min(1, max(0, u) / 1.25)) if dv else 0))
@@ -151,12 +126,6 @@ def board_bad(n, far=False):
         for e, o in ((u0, W_), (u1, E_)): k.face('paint', [h(e, *p) for p in ROLL], 0x2b2d33, o)
     k.box('concrete', a, a + .2, .06, .3, -.2, 1.06, CONC)
     if far: return shaded(k, reach=.6, strength=.4, rays=12)
-    if n == 1:
-        for u, y in ((.06, .2), (.07, .62), (.05, 1.08), (.62, .16), (.6, 1.06), (1.18, .2), (1.19, .64), (1.17, 1.05)): v = g(u, y); k.box('metal', u - .016, u + .016, v - .008, v, y - .016, y + .016, 0x6d7078, skip='s')
-        for i in range(5): u = .25 + i * .17; k.face('paint', [(u, g(u, .5) - .004, .5 + i * .015), (u + .1, g(u + .1, .5) - .004, .5 + i * .015), (u + .16, g(u + .16, .7) - .006, .7 + i * .015), (u + .06, g(u + .06, .7) - .006, .7 + i * .015)], (LIME, 0xe8e6df)[i % 2], N)     # (a stripe or two of what it was painted with)
-    else:
-        for y, w in ((.3, .45), (.72, .5)): k.box('wood', -.2, w, g(0, y) - .022, g(0, y) - .002, y, y + .1, (0xb89a70, 0xa5835a)[y > .5], skip=''); k.box('metal', .06, .09, g(0, y) - .032, g(0, y) - .022, y + .035, y + .065, 0x6d7078, skip='s')      # (battens nailed over it)
-        for y in (.95, .5): k.bar('metal', (-.14, -.01, y), (.02, g(0, y) - .008, y + .02), .012, .012, 0x8d9498)
     k.box('concrete', a + .2, b, .07, .15, .0, .4, CONC2, skip='bn')
     for y in (.5, .8): k.box('wood', a + .2, b, .07, .12, y, y + .18, OLDWOOD, skip='bn')
     return shaded(k, reach=.6, strength=.5, rays=16)

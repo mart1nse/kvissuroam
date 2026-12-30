@@ -1306,8 +1306,8 @@ function substep(car, input, world, dt) {
     // (all four on one kind of ground, as nearly always: nothing to share out)
     if (verge || cFL !== cFR || cFL !== surfF) sf = wheelPair(table[cFL] || table[0], table[cFR] || table[0], wLeft, vg[0], vg[3], vg[2], vg[5], WHEEL_F);
     if (verge || cRL !== cRR || cRL !== surfR) sr = wheelPair(table[cRL] || table[0], table[cRR] || table[0], wLeft, vg[6], vg[9], vg[8], vg[11], WHEEL_R);
-    if (verge) {
-      // (a low car's floor on the kerb's top while a wheel is down in a dip beside it: from 4 cm, all of it by 7)
+    if (verge && !verge.soft) {
+      // (a low car's floor on the kerb's top while a wheel is down in a dip beside it: from 4 cm, all of it by 7; not in loose sand, src/world/riga/biksand.js)
       const low = Math.min(1, Math.max(0, (0.56 - (s.cgHeight ?? 0.5)) / 0.1));
       car.scrape = low * Math.min(1, Math.max(0, (Math.max(VG[1], VG[4], VG[7], VG[10]) - 0.04) / 0.03));
     }

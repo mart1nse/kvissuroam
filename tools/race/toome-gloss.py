@@ -6,8 +6,8 @@ less glossyness slider would also be perfect").
 
 Reads the worn line's bake (public/data/toome-line.json, tools/race/lap-line-bake.py toome) and the lap
 (src/race/track.json), and writes public/data/toome-gloss.png, 1024 px over 1300 m (X0, Z0 below; DAMP_PIC in
-src/main.js): red 1 where nothing is worn, down to 0 on the line's middle, as the damp picture's red is at Rapla
-("where the drives do not go"); green and blue 0, so the ground's program finds no puddles and no damp gravel in it.
+src/main.js): red 0.305 where nothing is worn, down to 0.02 on the line's middle (the damp picture's red at Rapla says the
+same, "where the drives do not go", from 1 to 0); green and blue 0, so the ground's program finds no puddles and no damp gravel in it.
 Run it again after the line's bake.
 """
 import base64, json, os
@@ -48,10 +48,12 @@ wear = np.zeros((N, N), np.float32)
 ix = np.clip(((x - X0) * PX).astype(int), 0, N - 1)
 iz = np.clip(((z - Z0) * PX).astype(int), 0, N - 1)
 np.maximum.at(wear, (iz.ravel(), ix.ravel()), band.ravel())
-im = Image.fromarray(np.uint8(np.clip(wear, 0, 1) * 255)).filter(ImageFilter.MaxFilter(3)).filter(ImageFilter.GaussianBlur(1.2))
+im = Image.fromarray(np.uint8(np.clip(wear, 0, 1) * 255)).filter(ImageFilter.MaxFilter(3)).filter(ImageFilter.GaussianBlur(1.6))
 w = np.asarray(im, np.float32) / 255
 w = np.clip(w / max(1e-6, np.percentile(w[w > 0.02], 95)), 0, 1)     # the line's middle at full
-red = np.uint8(np.round((1 - w) * 255))
+# (the ground's program goes from the line's shine to the road's between 0.02 and 0.3: the whole slope of the wear is laid between those two, so the shine goes over
+# along with the wear and has no edge of its own; before, only the last third of it did. Martin, 30 Dec 2026: "less shiny, by 50% with smooth transition")
+red = np.uint8(np.round((0.02 + 0.285 * (1 - w)) * 255))
 rgb = np.zeros((N, N, 3), np.uint8)
 rgb[..., 0] = red
 Image.fromarray(rgb, 'RGB').save(ROOT + 'public/data/toome-gloss.png', optimize=True)

@@ -24,7 +24,8 @@ import { doorway, hollow, within } from './hollow.js';
 import { driftPools } from './poolwater.js';
 import { breakGlass } from '../sireliglass.js';
 import { hillHall } from './hillhall.js';
-import { FRONTS, createClosedFront } from '../closedfront.js';
+import { FRONTS, createClosedFront, rampsOf } from '../closedfront.js';
+import { FAR_VIEWS, askFarView, farPaint, farPlaces, ownSheets } from './farview.js';
 
 const frame = (PLAN) => {
   const O = PLAN.o, C = Math.cos(PLAN.yaw), S = Math.sin(PLAN.yaw);
@@ -45,7 +46,7 @@ const inside = (s, u, v) => u > s.a && u < s.b && v > s.c && v < s.d && within(s
 
 // a city's list of such houses (src/world/<city>/halls.js, a line each: { plan, houses, also }): hallsWorld says them as the page starts, createHalls
 // sets them down. A house without `houses` stands inside a landmark that another recipe draws from outside.
-export const hallsOf = (LIST, { front = 0 } = {}) => ({
+export const hallsOf = (LIST, { front = 0, views = {} } = {}) => ({
   // (walls: walls of the map's own list, vectors.json, that it stands in for: a point of each)
   hallsWorld(vectors) {
     for (const m of LIST) {
@@ -70,7 +71,7 @@ export const hallsOf = (LIST, { front = 0 } = {}) => ({
   },
   createHalls(scene, world, options) {
     if (LIST.some((m) => m.plan.light)) hallLightProbe();
-    const halls = LIST.map((m) => createHall(scene, world, m.plan, { ...options, front: m.front }));
+    const halls = LIST.map((m) => createHall(scene, world, m.plan, { ...options, view: FAR_VIEWS ? (views[m.plan.name] || null) : null, front: Array.isArray(m.front) ? { file: `${m.plan.dir || 'tartu/bake'}/${m.plan.name}front`, doors: m.front } : m.front }));
     return {
       info: () => halls.map((h) => h.info()),
       update(car) { for (let i = 0; i < halls.length; i++) halls[i].update(car); },
@@ -96,7 +97,7 @@ const LOOK = (shadows, touch) => {
   return { shell: { shadows }, fine: { within: touch ? 60 : 160 }, sun: { within: touch ? 90 : 300 }, far: { ball: 1 }, near, in: near };
 };
 
-export function createHall(scene, world, PLAN, { shadows = true, touch = !shadows, busy = () => false, wade = null, front = null, others } = {}) {
+export function createHall(scene, world, PLAN, { shadows = true, touch = !shadows, busy = () => false, wade = null, front = null, view = null, others } = {}) {
   const { O, S, C, X, Z, over } = frame(PLAN), name = PLAN.name, FILE = `${PLAN.dir || 'tartu/bake'}/${name}`, [mu, mv] = PLAN.mid || [0, 0];      // (mid: where a long house's shapes are set out from)
   // ---- what a car meets
   const floors = PLAN.floors.map((f) => ({ ...shape(f.p), y: f.y })), decks = (PLAN.decks || []).map((d) => ({ ...shape(d.p), y: d.y })), roofs = PLAN.roofs.map((r) => ({ ...shape(r.p), y: r.y })), ceils = PLAN.ceils.map((c) => ({ ...shape(c.p), y: c.y }));
@@ -181,15 +182,32 @@ export function createHall(scene, world, PLAN, { shadows = true, touch = !shadow
     if (!M) return;
     if (PLAN.light && file !== FILE) light = yield* hallLight(file, PLAN.light, touch);
     for (const [id, parts] of Object.entries(M)) for (const { part, geo } of parts) {
-      const [kind, z = ''] = id.split('_'), { ball, ...o } = looks[kind];
+      const [kind, z = ''] = id.split('_'), { ball, ...o } = looks[kind], paint = kind === 'far' && view ? yield* farLook() : null, ramps = closed && kind === 'shell' ? rampsOf(geo, PLAN.doors, closed.shuts(), mu, mv) : null;
       if (ball) { const [u, y, v, r] = PLAN.balls[z]; geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(u - mu, y, v - mv), r); }
-      const m = bakedMesh(part, geo, { x: X(mu, mv), z: Z(mu, mv), yaw: PLAN.yaw, name: `${name} ${id}`, mat: light && geo.attributes.uv1 ? light.mat(part) : null, ...o });
+      if (paint) farPlaces(view, geo, mu, mv);
+      const m = bakedMesh(part, geo, { x: X(mu, mv), z: Z(mu, mv), yaw: PLAN.yaw, name: `${name} ${id}`, mat: paint || (light && geo.attributes.uv1 ? light.mat(part) : null), ...o });
       if (kind !== 'shell' && kind !== 'far') haze.inAside(m, false);
       if (kind === 'far') dark.push(m); else if (kind === 'near' || kind === 'in') room.push(m);
       group.add(m);
+      if (ramps) for (const [i, list] of Object.entries(ramps)) {
+        const g = new THREE.BufferGeometry();
+        for (const a of ['position', 'normal', 'color', 'uv']) g.setAttribute(a, geo.attributes[a].clone());
+        g.setIndex(new THREE.BufferAttribute(list, 1)); g.boundingSphere = geo.boundingSphere?.clone() || null;
+        closed.ramp(+i, g, part, m);
+      }
       yield;
     }
     if (room.length) for (const m of dark) m.userData.beyond = looks.near.within;      // (the lit sheets give way to the halls once they are there)
+  }
+  // (the rough look inside that those sheets wear, one picture for all of them: farview.js)
+  let viewed = null, farMat;
+  function* farLook() { if (farMat === undefined) farMat = yield* farPaint(viewed); return farMat; }
+  function* farDoors() {
+    const m = yield* farLook(), g = m ? ownSheets(view) : null;
+    if (!g) return;
+    const it = new THREE.Mesh(g, m);
+    it.position.set(O[0], 0, O[1]); it.rotation.y = PLAN.yaw; it.name = `${name} far`; it.userData.beyond = halls && !busyNow ? looks.near.within : 0;
+    dark.push(it); group.add(it);
   }
   // its glass railings: panes and handrail stand by themselves (sireliglass.js), the floors on both sides of them the hall's own
   let rails = null;
@@ -251,7 +269,7 @@ export function createHall(scene, world, PLAN, { shadows = true, touch = !shadow
       closed?.update(car, room);
       if (d > 640) { if (touch && halls && !busyNow && !busy(car)) letGo(); return; }
       // (the flags first: the queue may start the job some frames later, and every frame until then asks again)
-      if (!shell && CORNERS.every(([a, b]) => world.ready(a, b))) { shell = true; if (closed) { askBake(front.file); jobs.add(closed.build, `${name} front`); } if (PLAN.inside) return; askBake(FILE); jobs.add(function* () { yield* put(FILE); }, name); }
+      if (!shell && CORNERS.every(([a, b]) => world.ready(a, b))) { shell = true; if (closed) { askBake(front.file); jobs.add(closed.build, `${name} front`); } if (view) { viewed = askFarView(FILE); if (view.sheets.some((q) => q.own)) jobs.add(farDoors, `${name} far`); } if (PLAN.inside) return; askBake(FILE); jobs.add(function* () { yield* put(FILE); }, name); }
       if (shell && !halls && d < (touch ? 130 : 230) && (!busy(car) || entered(car.x, car.z, car.y))) { halls = busyNow = true; askBake(`${FILE}in`); if (PLAN.light) askHallLight(`${FILE}in`, touch); jobs.add(function* () { yield* put(`${FILE}in`); if (PLAN.glass) glassRails(); busyNow = false; }, `${name} inside`); }
     },
   };

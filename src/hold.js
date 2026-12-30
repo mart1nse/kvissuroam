@@ -15,7 +15,10 @@
 //   - a step is taken after three seconds of frames at the limit (at once when one frame in ten is), not on one;
 //   - every step is judged by what the card did after it. Two steps in a row that bought nothing mean the card is
 //     late for a reason the game has no hand in (another app on the card, a recording, the chip's own pace): both
-//     are given back and nothing more is tried for five minutes, longer each time;
+//     are given back and nothing more is tried for five minutes, longer each time. But for the first `keep` steps, which nobody
+//     can see: those stay taken while the card is late, and do not count as such steps (Martin, 30 Dec 2026, Ahvenisto on his Mac,
+//     "still abit hitchy": half of all frames at the card's limit, 15.5 ms without the mirror's work and 23 to 26 with it. The work put
+//     into fewer frames leaves the card's mean where it was, so it read as buying nothing and all of it was given back for the visit);
 //   - a step is given back after eight seconds in which no frame would have been at the limit with what the step
 //     had bought added to it, and a step that could not be held once given back waits longer the next time.
 // Nothing here draws or measures: note() is told each frame's card time and answers with the step to be at.
@@ -27,7 +30,7 @@ const ROOM = 0.86;             // of a refresh: the mean a window must stay unde
 
 // idle(i): the step at HOLD[i] would change nothing now (its effect is off: a look's value at 0), so a move goes past it
 // at once rather than spending a judged window on it, which would read as a step that bought nothing.
-export function createHold(steps, idle) {
+export function createHold(steps, idle, keep = 0) {
   let k = 0, n = 0, late = 0, tight = 0, sum = 0, overRun = 0, clearRun = 0, settle = 0, clock = 0, best = Infinity;
   let calm = 0;                 // windows in a row with no frame at the limit
   let judge = null;             // the card before the step just taken: { mean, share }
@@ -71,16 +74,16 @@ export function createHold(steps, idle) {
         judge = null;
         gain[k] = [j.mean, mean];
         if (mean < j.mean * 0.97 || share < j.share * 0.6) flat = 0;
-        else if (++flat >= 2 || k >= steps) {
+        else if (k > keep && (++flat >= 2 || k >= steps)) {
           flat = 0; outside = true;
           quietUntil = clock + 300000 * 2 ** Math.min(3, fails++);
-          return move(Math.max(0, k - 2), 'no gain');
+          return move(Math.max(keep, k - 2), 'no gain');
         }
       }
       if (share >= OVER) {
         clearRun = calm = 0;
         overRun++;
-        if (k >= steps || clock < quietUntil || (overRun < 2 && share < BAD)) return null;
+        if (k >= steps || (k >= keep && clock < quietUntil) || (overRun < 2 && share < BAD)) return null;
         // (what was given back a moment ago could not be held: longer before the next try)
         if (clock - gaveBack < 20000) barred = clock + 60000 * 2 ** Math.min(4, fails++);
         outside = false;

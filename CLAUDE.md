@@ -2911,7 +2911,8 @@ apply". `NORTH` in `src/city.js`, the code in `src/north/`, the table of parts, 
   corner signal lights"). A new car's line in `LAMPS` has its red (`tail`), its brakes (`stop`) and its reverse (`back`) apart, each where that car has it, never on its amber; a scan whose own lamp picture lights
   the amber gets its boxes in `tools/bake/car-signals.py` (the Audi 200's and the LFA's, in every city). A white that is to look electric there is written far bluer than it is to be and never up to
   the picture's top, where the film finish makes it cream; a red over some 0.8 comes out orange. So a brake is hardly redder than the red that is always on ("Perhaps more strength to the rear always on
-  lights too"): it is told from it by its glow, and the two are raised together (`S` there). The light lies on the road's own stones (`stoneAt`; `?carstone=0`). A city that hands over
+  lights too"): it is told from it by its glow, and the two are raised together (`S` there). The light lies on the road's own stones (`stoneAt`; `?carstone=0`; the look's `clstone` STONES IN CAR LIGHT), fewer of them the
+  further off: a stone is two pixels wide at any distance, and a stronger light makes grain of that (30 Dec). A city that hands over
   `createCarLights` without `CAR_BEAMS` and `CAR_AIR` has the lit lamps alone, and says how dark it is by `night`.
 - Its steam has a look of its own in three kinds (`src/world/steamrise.js`; `rise` of `src/world/steam.js`, Riga's is the file's own): the three about as often, one cover in
   ten strong and the rest anything less (`share`). What reads the small mist noise up a

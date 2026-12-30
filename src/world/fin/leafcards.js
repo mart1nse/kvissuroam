@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { WIND, WIND_GLSL } from '../wind.js';
 import { leafPicture } from '../leafpic.js';
 import { treeTone } from '../realtrees.js';
+import { warm } from '../../warm.js';
 
 // the picture's cells: column, row from the top, rows high
 export const CELL = {
@@ -39,7 +40,7 @@ export function leafCards(phone, send) {
   if (made) return made;
   made = { mat: null, ok: true };
   if (typeof createImageBitmap !== 'function') { made.ok = false; return made; }
-  leafPicture(`${import.meta.env.BASE_URL}data/nature/creeper.webp`, 1024, 1024, phone).then((t) => { t.name = 'creeper and reeds'; send?.(t); made.mat = material(t); }, (e) => { console.warn('creeper', e.message); made.ok = false; });
+  leafPicture(`${import.meta.env.BASE_URL}data/nature/creeper.webp`, 1024, 1024, phone).then((t) => { t.name = 'creeper and reeds'; send?.(t); made.mat = material(t); warm.soon(made.mat); }, (e) => { console.warn('creeper', e.message); made.ok = false; });
   return made;
 }
 

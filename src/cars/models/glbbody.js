@@ -252,7 +252,9 @@ export function useGlbBody(car, file, opts = {}) {
     }
     if (asked && warm.swaps(car.group)) for (const t0 = performance.now(); !asked.done && performance.now() - t0 < 60000;) yield 'wait';
     car.group.add(...pieces);
-    for (let k = 0; k < 240 && pieces.some((m) => warm.holding(m)); k++) yield 'wait';
+    // (by the clock, a minute at most, not by a count of steps: 240 of them were over in 4 s on a phone whose shaders took longer, and the
+    // stand-in went while the scan was still held back: a car of wheels alone; Martin, 30 Dec 2026, Helsinki on his Xiaomi)
+    for (const t0 = performance.now(); pieces.some((m) => warm.holding(m)) && performance.now() - t0 < 60000;) yield 'wait';
     for (const [k, w] of Object.entries(car.wheels)) w.steer.position.x += out(k, w);
     for (const o of standIn) if (!steers.has(o)) { o.visible = false; o.userData.under = true; }     // (never drawn again: no programs made for it, src/warm.js)
     car.glbLoaded = true;

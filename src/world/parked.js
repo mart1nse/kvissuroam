@@ -640,6 +640,7 @@ export function createParked(scene, world, opts = {}) {
   // Those pushed and sliding, and those drawn in an order of their own, stay a thing each. (?parkedcopies=0: all do)
   let COPIES = !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('parkedcopies') === '0');
   const kinds = [];                 // the models with a piece of copies
+  { const s = spots.find((q) => q.paint); if (s) warm.soon(lodMaterial(s.paint)); if (s && COPIES) warm.soon(copyMaterial(), { copies: true }); }      // (their programs as the city starts)
   function copiesOf(T) {
     const n = spots.reduce((k, s) => k + (s.id === T.id ? 1 : 0), 0), g = new THREE.BufferGeometry(), low = T.low;
     for (const k in low.attributes) g.setAttribute(k, low.attributes[k]);

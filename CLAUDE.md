@@ -869,6 +869,9 @@ enough to make that happen at DRIVE.
 - No cover over the road goes before all is in and half a second more has passed with nothing to bring (`startBusy`, `calmFor` in `src/main.js`; 29 Dec 2026; Martin, from Riga's garage to the Thunder circuit: "loads the items fairky
   slowly when already on the track ... add a 0.5 safety delay"): DRIVE, the city button and the way from another city's garage (`arriveReveal`), which had opened at the warmer's first empty moment, with 14 jobs left and houses
   coming in 76 m away. Something new that a start has to wait for goes into `startBusy`, never into one of the three.
+  And no cover gives up while things are still coming in (30 Dec 2026; Martin's Xiaomi, Helsinki: "car was ... only wheels and walls were not there yet. Perhaps lose a bit more before?"): its cap runs on, 45 s at most, as long as what is
+  left has changed in the last 5 s (`capFor` in `src/main.js`), and the player's own scan is waited for (`carWhole`). What was built under one never had its programs made there, in any city, for a slip in `src/warm.js`; now they are. A material
+  first worn by something that comes later on the road says so as its city starts, `warm.soon(material, { shadows, bare, copies })`. `node tools/arrive-test.cjs [city=...]` (dev server, a minute) holds both on a slow phone.
 - What stands in the scene when a page starts (15 Dec 2026, the same pass at Rapla). What is built while the garage is
   up is in the scene at once, as at a jump, and on a computer a picture or a model of it that the garage's view never
   showed went to the graphics card in the drawing that first showed it, out on the road: at Rapla the bus shelters'

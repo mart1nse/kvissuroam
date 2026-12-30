@@ -91,6 +91,8 @@ U = O.U[F0]; wl, wr = O.WL[F0], O.WR[F0]; y = yaw_of(U); T = np.array([U[1], -U[
 pi, po = O.at(F0, -wl - .7), O.at(F0, wr + .95)
 put('gate', *pi, y + math.pi / 2, 0, .2, .2, 3.7)
 put('gateout', *po, y + math.pi / 2, 0, .15, .15, 3.7)
+yo = y + math.pi / 2; hut = po + np.array([math.cos(yo), -math.sin(yo)]) * -1.4 + np.array([math.sin(yo), math.cos(yo)]) * 1.2       # (the starter's cabin behind the fence, gate(out) in speedthings.py)
+solids.append([*r2(*hut, yo, .7, .6, 2.6), 0]); foot.append(('hut', box(*hut, yo, .7, .6)))
 START = {'x': float((pi + po)[0] / 2), 'z': float((pi + po)[1] / 2), 'yaw': y + math.pi / 2, 'wide': float(np.hypot(*(po - pi)))}
 p = O.at(F0 + 9, -wl - 2.2); put('clock', *p, yaw_of(-U), 0, 1.2, .3, 2)
 p = O.at(F0 - 9, wr + 3.4); put('cabins', *p, yaw_of(U), 0, 1.3, .4, 1.3)

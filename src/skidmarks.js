@@ -254,7 +254,7 @@ vec3 shaleMark(float a, vec4 T, vec3 S) {
   float lie = clamp(1.0 - 0.8 * a * (up.x - h.x) / d, 0.6, 1.17);
   float edge = 1.0 - smoothstep(0.86, 1.0, abs(vUv.x * 2.0 - 1.0));
   float lo = edge * a * smoothstep(0.24, 0.75, h.z * T.y * 1.6), pk = a * T.w * h.y * (1.0 - lo) * (0.45 + 0.7 * texture2D(turf, vec2(vUv.x * 0.6 + 0.2, m.y * 0.045)).b);
-  return pow(lie, 1.9) * mix(vec3(1.0), vec3(0.55, 0.48, 0.41), pk) * mix(vec3(1.0), vec3(1.17, 1.14, 1.09), lo);
+  return pow(lie, 1.45) * mix(vec3(1.0), vec3(0.65, 0.585, 0.52), pk) * mix(vec3(1.0), vec3(1.13, 1.105, 1.065), lo);
 }
 #endif
 // gravel and dirt: q.x across the swept band's share of the mark (the band to about +-0.64, stones thrown out beyond),

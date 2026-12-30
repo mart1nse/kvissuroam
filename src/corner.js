@@ -89,7 +89,7 @@ uniform vec4 uSunOn;                    // x: 1 while the shadow picture is read
 uniform mat4 uSunMat, uInv;             // the camera's space to the shadow picture; the screen to the camera's space
 uniform int uGoers;                     // the cars that drive: how many, the camera's space to each one's own,
 uniform mat4 uGoIn[${GOERS}];
-uniform vec4 uGoBox[${GOERS}], uGoAt[${GOERS}];      // its half width, height and half length and how far its corners are from its middle, and that middle as the camera sees it
+uniform vec4 uGoBox[${GOERS}], uGoAt[${GOERS}];      // its half width, height and half length and how far its corners are from its middle, and that middle as the camera sees it (w, on stairs: how far out its tyres reach)
 uniform vec2 uDeep;                     // how strong the wide shade is, and how light a worn edge
 in vec2 vUv;
 out vec4 outColor;
@@ -97,8 +97,10 @@ ${was}
 ${FAR_GLSL}
 bool inCar(int i, vec3 p, float low) {
   vec3 q = (uGoIn[i] * vec4(p, 1.0)).xyz;
+  if (besideCar(q, uGoAt[i].w, uGoBox[i].z)) return false;      // (a step beside the car is no part of it: src/temporal.js)
   return abs(q.x) < uGoBox[i].x && abs(q.z) < uGoBox[i].z && q.y > low && q.y < uGoBox[i].y;
 }
+bool onGoer(int a, int b, vec3 p) { return (a >= 0 && inCar(a, p, -0.4)) || (b >= 0 && inCar(b, p, -0.4)); }
 void main() {
   ivec2 at = ivec2(gl_FragCoord.xy) * 2 + ivec2(int(uTurn * 64.0) & 1, (int(uTurn * 64.0) >> 1) & 1);
   at = min(at, ivec2(uSize) - 1);
@@ -122,6 +124,8 @@ void main() {
       else if (inCar(i, c, -0.15)) under = true;
       if (!inCar(i, c, 0.12)) { if (ga < 0) ga = i; else { gb = i; break; } }
     }
+    // (stairs are in shade all over, by their own steps: a look that lands on a car there is taken the other way instead, or the steps beside it are paler than the rest)
+    bool stairs = (ga >= 0 && uGoAt[ga].w > 0.0) || (gb >= 0 && uGoAt[gb].w > 0.0);
     #ifdef DEEP
     // (n's share of the upright: a wall 0, the ground 1)
     float flat01 = abs(dot(n, uGround.xyz)), wide = 0.0, pxW = min(uPxM * ${WIDE.toFixed(1)} / d, 0.36 * uSize.y), trim = lean + 0.07 * (1.0 - flat01);
@@ -129,8 +133,13 @@ void main() {
       for (int i = 0; i < POINTS; i++) {
         bool far = (i & 1) == 1;
         float a = (float(i >> 1) + fract(n1 * 7.31 + uTurn)) / float(far ? POINTS / 2 : (POINTS + 1) / 2), w = 6.2831853 * (n1 + float(i) * 0.618034);
-        vec3 v = spot(at + ivec2(vec2(cos(w), sin(w)) * (1.5 + a * (far ? pxW : px))));
-        if ((ga >= 0 && inCar(ga, v, -0.4)) || (gb >= 0 && inCar(gb, v, -0.4))) continue;
+        ivec2 o = ivec2(vec2(cos(w), sin(w)) * (1.5 + a * (far ? pxW : px)));
+        vec3 v = spot(at + o);
+        if (onGoer(ga, gb, v)) {
+          if (!stairs) continue;
+          v = spot(at - o);
+          if (onGoer(ga, gb, v)) continue;
+        }
         v -= c;
         float vv = dot(v, v), up = dot(v, n);
         if (far) wide += min(max(1.0 - vv / ${(WIDE * WIDE).toFixed(2)}, 0.0) * max(up - 0.1 - lean, 0.0) / (vv + 0.35) * ${WIDE.toFixed(1)}, 1.0) * (0.4 + a);
@@ -151,8 +160,13 @@ void main() {
     if (px > 2.0) {
       for (int i = 0; i < POINTS; i++) {
         float a = (float(i) + fract(n1 * 7.31 + uTurn)) / float(POINTS), w = 6.2831853 * (n1 + float(i) * 0.618034);
-        vec3 v = spot(at + ivec2(vec2(cos(w), sin(w)) * (1.5 + a * px)));
-        if ((ga >= 0 && inCar(ga, v, -0.4)) || (gb >= 0 && inCar(gb, v, -0.4))) continue;
+        ivec2 o = ivec2(vec2(cos(w), sin(w)) * (1.5 + a * px));
+        vec3 v = spot(at + o);
+        if (onGoer(ga, gb, v)) {
+          if (!stairs) continue;
+          v = spot(at - o);
+          if (onGoer(ga, gb, v)) continue;
+        }
         v -= c;
         float vv = dot(v, v), f = max(1.0 - vv / (R * R), 0.0);
         sum += min(f * max(dot(v, n) - lean, 0.0) / (vv + 0.02) * R, 1.2) * (0.4 + a);
@@ -229,7 +243,7 @@ export function createCorner({ phone = false, deep = false, was, shared }) {
   const mat = new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: VERT, fragmentShader: FRAG(was), uniforms: u, defines: { POINTS: phone ? 5 : 6, ...(phone ? {} : { SHAFTS: '' }), ...(deep ? { DEEP: '' } : {}) }, depthTest: false, depthWrite: false, toneMapped: false, fog: false });
   const kept = [0, 1].map(() => new THREE.WebGLRenderTarget(4, 4, { depthBuffer: false, stencilBuffer: false, generateMipmaps: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter }));
   let now = 0, no = 0, last = -9, goers = 0;
-  const goer = new Array(GOERS).fill(null);
+  const goer = new Array(GOERS).fill(null), wide = new Float32Array(GOERS);
   const api = {
     on: true, mat, follows: false,
     // (how strong the wide shade is and how light a worn edge; null: a page without them)
@@ -242,9 +256,9 @@ export function createCorner({ phone = false, deep = false, was, shared }) {
       if (read) { u.tSun.value = map; u.uSunMat.value.multiplyMatrices(matrix, camera.matrixWorld); }
     },
     // the cars that drive, said anew each frame before it is drawn, nearest first: each one's place (a matrix read as the
-    // frame is laid in), its half width, height and half length
+    // frame is laid in), its half width, height and half length, and on stairs how far out its tyres reach
     clear() { goers = 0; },
-    goes(m, hw, h, hl) { if (goers < GOERS) { goer[goers] = m; u.uGoBox.value[goers++].set(hw, h, hl, Math.hypot(hw, h / 2, hl)); } },
+    goes(m, hw, h, hl, stairs = 0) { if (goers < GOERS) { goer[goers] = m; wide[goers] = stairs; u.uGoBox.value[goers++].set(hw, h, hl, Math.hypot(hw, h / 2, hl)); } },
     // (frameNo, keep: the frame's number and whether what is kept may be used in it, src/temporal.js; a frame left out, or
     // another size, and it begins anew)
     draw(w, h, camera, pass, frameNo, keep) {
@@ -263,6 +277,7 @@ export function createCorner({ phone = false, deep = false, was, shared }) {
         u.uGoIn.value[i].copy(w).invert().multiply(camera.matrixWorld);
         const e = w.elements, h = u.uGoBox.value[i].y / 2;
         at.set(e[12] + e[4] * h, e[13] + e[5] * h, e[14] + e[6] * h, 1).applyMatrix4(camera.matrixWorldInverse);
+        at.w = wide[i];
       }
       now = 1 - now;
       pass(mat, kept[now]);

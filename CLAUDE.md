@@ -3308,6 +3308,8 @@ the sources, the tools in order and the checks.
   They lie in map squares 12_-3, 12_-2, 13_-3, 13_-2, 13_-1: a new bake of those runs `ground.py`, `track-woods.py bikernieki` and `paint.py` again.
 - What stands beside it is the survey (`survey/sec*.json`, by metres along the lap and metres off its middle) and a unit of `blender/*.py`; `plan.py` makes the game's
   list and a car's boxes of them. A wrong wall, thing or kerb is mended there, never in `src/world/riga/`. Bushes are lines in `plants.json`.
+- What stands beside both tracks is worn and painted by one picture made in Blender (30 Dec 2026; Martin: "aim for the same realism as was with th erx inner corner tires and grass"; `blender/gear.py`, laid on
+  by `dress.py`): a new thing takes the usual paints and has it by itself, no picture of its own. And it falls by its weight in `src/world/riga/bikloose.js`; one with boxes in the plan names them in `FEET` there.
 - The forest is the laser's trees one by one. Something that stands up by itself (a mast, a stand) reads as a tree there: `plan.py` says where none may stand.
 - The recordings and street photographs are for looking at only; no people, no real firm's name, the graffiti all invented.
 - All of Riga steers as Rapla does, lock and quickness against a wide slide (`raplas` in `src/main.js`; Martin, 29 Dec 2026, his pick after simulated laps on both tracks).

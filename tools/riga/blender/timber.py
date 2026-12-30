@@ -59,7 +59,7 @@ def pilasters(k):
         k.box('wall', s * (W0 - 0.005), s * (W0 + 0.2), 0, 0.07, H0 - 0.08, H0 + 0.02, PAINT)
         for i in range(3):
             u = s * (W0 + 0.045 + i * 0.04)
-            k.poly('slats', [[(u - 0.007, 0.042, 0.2), (u + 0.007, 0.042, 0.2), (u + 0.007, 0.042, H0 - 0.14), (u - 0.007, 0.042, H0 - 0.14)]], 0x857d72, (0, 1, 0))
+            k.poly('slats', [[(u - 0.007, 0.045, 0.2), (u + 0.007, 0.045, 0.2), (u + 0.007, 0.045, H0 - 0.14), (u - 0.007, 0.045, H0 - 0.14)]], 0x857d72, (0, 1, 0))
         u = s * (W0 + 0.095)                                       # the console, sawn to a curl
         prof = [(0.0, H0 + 0.02), (0.07, H0 + 0.04), (0.08, H0 + 0.12), (0.15, H0 + 0.17), (0.17, H0 + 0.22), (0.0, H0 + 0.22)]
         for w in (-1, 1):
@@ -222,7 +222,7 @@ def bracket(k):
     prof = [(0.0, 0.0), (0.6, 0.0), (0.6, -0.08), (0.5, -0.1), (0.46, -0.2), (0.34, -0.22), (0.26, -0.32), (0.2, -0.34), (0.17, -0.5), (0.1, -0.56), (0.09, -0.7), (0.05, -0.78), (0.0, -0.8)]
     for w in (-1, 1):
         k.poly('wall', [[(w * 0.05, v, y) for v, y in prof]], PAINT, (w, 0, 0))
-        k.poly('slats', [[(w * 0.0525, 0.2 + 0.06 * math.cos(i * math.pi / 3), -0.16 + 0.06 * math.sin(i * math.pi / 3)) for i in range(6)]], DARK, (w, 0, 0))
+        k.poly('slats', [[(w * 0.055, 0.2 + 0.06 * math.cos(i * math.pi / 3), -0.16 + 0.06 * math.sin(i * math.pi / 3)) for i in range(6)]], DARK, (w, 0, 0))
     for (a, b), (c, d) in zip(prof[2:-1], prof[3:]):
         k.poly('wall', [[(-0.05, a, b), (0.05, a, b), (0.05, c, d), (-0.05, c, d)]], PAINT, (0, max(0.2, b - d), -abs(a - c) - 0.01))
     k.poly('wall', [[(-0.05, 0.6, 0), (0.05, 0.6, 0), (0.05, 0.6, -0.08), (-0.05, 0.6, -0.08)]], PAINT, (0, 1, 0))
@@ -272,17 +272,18 @@ def doorway(k):
 
 
 def leaves(k):
-    """The two leaves of that door and the lights over them, 1.4 by 2.65: sunk fields, a carved lozenge, a brass knob."""
+    """The two leaves of that door and the lights over them, 1.4 by 2.65: sunk fields, a carved lozenge, a brass knob.
+    (A corner is kept in steps of 5 mm: what lies on something stands a whole step off it at least, or the two are one plane and flicker.)"""
     for s in (-1, 1):
         k.box('wall', s * 0.012, s * 0.69, 0.004, 0.03, 0.0, 2.08, PAINT)
         for y0, y1 in ((0.12, 0.62), (0.74, 1.24)):
             k.box('wall', s * 0.11, s * 0.59, 0.03, 0.045, y0, y1, PAINT)
         u, y = s * 0.35, 0.99
-        k.poly('slats', [[(u - 0.17, 0.047, y), (u, 0.047, y - 0.19), (u + 0.17, 0.047, y), (u, 0.047, y + 0.19)]], 0x7b7268, (0, 1, 0))
-        k.poly('slats', [[(u - 0.09, 0.049, y), (u, 0.049, y - 0.1), (u + 0.09, 0.049, y), (u, 0.049, y + 0.1)]], PAINT, (0, 1, 0))
-        k.poly('slats', [[(s * 0.13, 0.032, 1.38), (s * 0.57, 0.032, 1.38), (s * 0.57, 0.032, 1.95), (s * 0.13, 0.032, 1.95)]], WARM, (0, 1, 0))
-        k.box('slats', s * 0.34, s * 0.36, 0.03, 0.045, 1.38, 1.95, PAINT)
-        k.box('slats', s * 0.13, s * 0.57, 0.03, 0.045, 1.65, 1.67, PAINT)
+        k.poly('slats', [[(u - 0.17, 0.055, y), (u, 0.055, y - 0.19), (u + 0.17, 0.055, y), (u, 0.055, y + 0.19)]], 0x7b7268, (0, 1, 0))
+        k.poly('slats', [[(u - 0.09, 0.06, y), (u, 0.06, y - 0.1), (u + 0.09, 0.06, y), (u, 0.06, y + 0.1)]], PAINT, (0, 1, 0))
+        k.poly('slats', [[(s * 0.13, 0.04, 1.38), (s * 0.57, 0.04, 1.38), (s * 0.57, 0.04, 1.95), (s * 0.13, 0.04, 1.95)]], WARM, (0, 1, 0))
+        k.box('slats', s * 0.34, s * 0.36, 0.03, 0.05, 1.38, 1.95, PAINT)
+        k.box('slats', s * 0.13, s * 0.57, 0.03, 0.05, 1.65, 1.67, PAINT)
     k.box('slats', 0.05, 0.085, 0.03, 0.09, 1.0, 1.14, 0xb99a58)
     k.box('wall', -0.7, 0.7, 0, 0.05, 2.08, 2.17, PAINT)
     for i, c in enumerate((RUBY, AMBER, LEAF, AMBER, RUBY)):

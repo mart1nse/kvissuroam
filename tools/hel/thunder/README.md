@@ -47,7 +47,8 @@ Frame: EPSG:3067 and N2000, x = E - 386000, z = 6682000 - N, y = H (metres). The
    verges), and what it says nothing of the game takes for tarmac (Martin, 24 Dec 2026: "coming out of the birdge, the side is tarmacy in the game and under the bridge too").
 7. `line.py` bakes the worn racing line and the slides' marks from the laps players have driven (`CITY=helsinki node tools/race/lap-lines.mjs fetch` first; `tools/race/lap-line-bake.py
    thunder`: finished laps since the launch within 10 % of their car's best, 130 of them on 29 Dec 2026) and puts the launch marks on the grid on top (`public/data/hel/thunder-line.json`,
-   drawn by `src/world/hel/thunderline.js`). The rubber beside the line (`thundermarbles.js`) reads that same file, so it moves with it.
+   drawn by `src/world/hel/thunderline.js`). The rubber beside the line (`thundermarbles.js`) reads that same file, so it moves with it. Then `python3 tools/hel/thunder/gloss.py`: the picture by which the tarmac mirrors
+   less on that line (`public/data/hel/thunder-gloss.png`, the look's `line` and `lgloss`; Martin, 30 Dec 2026).
 
 ## In the game
 - `src/world/hel/thunderplan.js` is where everything stands, by metres along the lap (a station is 2 m) and metres behind the edge; `src/world/hel/thunder.js` draws it
@@ -102,6 +103,8 @@ markings painted over for the race. (5, the tarmac's seams, he did not pick.) On
   at its foot (none across an opening), the line itself clean. 115,000 bits, a phone 40 of 100 of them; `HEAP`, `LOOSE`, `FOOT` are how many. On the dark new tarmac under the northern lights black
   rubber alone was not to be seen, so they go from black to grey with dust (`pale` of a kind in `litter.js` and of the fine layer in `litterfine.js`). Shapes and pictures are Ahvenisto's
   (`tools/race/blender/litter.py`). A tyre throws them; no grip, no lap time and no limit knows of them. Look at them from the player's own camera, standing in the walls' shade.
+  Since 30 Dec 2026 (he: "the chunkier marbles looka bit liek stones ... remove half of the marbles from the inside lines") the bigger a bit the blacker, as the cars' lamps light
+  whatever is pale, and the inside of every bend has half (`INSIDE`).
 - No name on a lid but HELSINKI, none on the litter. Under the northern lights, which have little red, a brown leaf is black and a yellow one green: the leaves are paler and redder than they
   look, and give a little of their own colour (`glow`).
 

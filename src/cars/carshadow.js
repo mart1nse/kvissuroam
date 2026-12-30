@@ -16,7 +16,7 @@ function plain(side) {
   if (!m) { m = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, side }); m.name = 'car shadow'; m.userData.shared = true; mats.set(side, m); }
   return m;
 }
-function piece(geometry, side, name) {
+export function piece(geometry, side, name) {
   const m = new THREE.Mesh(geometry, plain(side));
   m.name = name; m.castShadow = true; m.userData.shadowOnly = true;
   return m;

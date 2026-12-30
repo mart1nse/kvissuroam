@@ -14,6 +14,7 @@ import * as THREE from 'three';
 import { jobs } from '../jobs.js';
 import { haze } from '../still.js';
 import { cardOnlyData, letGo } from '../world/cardonly.js';
+import { createShelf } from '../world/shelf.js';
 import { slopeLift } from '../world/tln/multiply.js';
 
 const DRAWN = 6;                            // rubber, grit, needles, soil, powder, dust: the order everywhere here
@@ -124,7 +125,7 @@ export function* layFine(group, { P, NORM, left, right, Y, y, weigh, phone, cols
     for (let c = 0; c < C; c++) { W.fill(0); W[6] = 1; weigh(i, off(i, c), W); for (let k = 0, o = (i * C + c) * KINDS; k < KINDS; k++) w8[o + k] = Math.round(255 * Math.max(0, Math.min(1, W[k]))); }
     if (jobs.late()) yield;
   }
-  const tex = yield* pile(phone), mat = tex ? material(tex, phone, pale) : null, meshes = [];
+  const tex = yield* pile(phone), mat = tex ? material(tex, phone, pale) : null, meshes = [], on = createShelf(group, phone);
   REACH.value = phone ? 22 : 42;
   const some = (i, c) => { for (let k = 0, o = (i * C + c) * KINDS; k < DRAWN; k++) if (w8[o + k] > 1) return true; return false; };
   for (let s = 0; mat && s < N; s += STRETCH) {
@@ -157,9 +158,10 @@ export function* layFine(group, { P, NORM, left, right, Y, y, weigh, phone, cols
     for (const q of [...Object.values(g.attributes), g.index]) q.onUpload(letGo);
     const m = new THREE.Mesh(g, mat);
     m.name = 'track litter, fine'; m.matrixAutoUpdate = false; m.receiveShadow = true; m.renderOrder = 2.2; m.userData.within = REACH.value; haze.inAside(m, false);
-    meshes.push(m); group.add(m);
+    meshes.push(m); on.add(m);
     yield;
   }
+  yield* on.flush();
   // the lap point nearest to (x, z, y): near `i` if one is given, else anywhere (the lap may cross itself: a bridge)
   const nearest = (x, z, y0, i) => {
     let b = -1, bd = 1e9;

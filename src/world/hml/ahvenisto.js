@@ -12,6 +12,7 @@
 // Where each rail and wall begins and ends is a list by lap metres (tools/fin/ahvenisto-dress.py), gone through against
 // two in-car recordings of the real lap on 23 Dec 2026; what else they showed beside the track is in seen.js.
 import * as THREE from 'three';
+import { createShelf } from '../shelf.js';
 import { jobs } from '../../jobs.js';
 import { nearby, haze } from '../../still.js';
 import { AHVENISTO } from '../../race/circuit.js';
@@ -468,6 +469,7 @@ export function createAhvenisto(scene, world, { shadows = true, phone = false, s
   const litter = LITTER && RICH_LOOK && sun ? createTrackLitter({ world, phone, sun, sound: rattle, P, HW, NORM, Y, floor, kerbs: KERBS, kerbWide: KERB_W, runs: RUNS, line }) : null;
 
   function* build() {
+    const on = createShelf(group, phone);          // (a phone's many small lists on shared ones: src/world/shelf.js)
     askBaked(phone); if (LIFE) askLife();
     let wearTex = null, wearDone = !WEAR;
     if (WEAR) wearPicture(`${DATA}wear.webp`, phone).then((t) => { wearTex = t; }).catch((err) => console.warn('ahvenisto wear', err)).finally(() => { wearDone = true; });
@@ -532,7 +534,7 @@ export function createAhvenisto(scene, world, { shadows = true, phone = false, s
         m.name = 'ahvenisto lines'; m.receiveShadow = true; m.matrixAutoUpdate = false;
         if (THIN_ON) m.userData.within = THIN.value.y * 1.7;     // (faded out by there, to the frame's corners: src/world/thinfade.js)
         haze.inAside(m, false);
-        group.add(m);
+        on.add(m);
       }
     }
     yield;
@@ -638,7 +640,7 @@ export function createAhvenisto(scene, world, { shadows = true, phone = false, s
       const dent = mine.length ? (t) => { let o = 0; for (const h of mine) o += h.away * h.hard * (wall ? 0.05 : 0.17) * Math.exp(-(((sec0 * step + t - h.at) / 2.2) ** 2)); return o; } : null;
       if (unitKit) {
         const ms = yield* layRun(unitKit, q, q.map(([x, z]) => footAt(run, x, z)), colourAt, { shadows: shadows && wall, within: NEAR, name: wall ? 'wall' : 'rail', wear: wearTex && wearAt, bend: wearTex && dent, loose: wearTex && wall ? 0.018 : 0 });
-        for (const m of ms) { if (!wall) haze.inAside(m, false); group.add(m); nearSphere = m.boundingSphere; }
+        for (const m of ms) { if (!wall) haze.inAside(m, false); on.add(m); nearSphere = m.boundingSphere; }
       }
       let c = WHITE;
       const quad = (a, b, cc, d, k = c, to = null) => { const t = to || { pos, col, idx }, o = t.pos.length / 3; t.pos.push(...a, ...b, ...cc, ...d); for (let j = 0; j < 4; j++) t.col.push(k.r, k.g, k.b); t.idx.push(o, o + 1, o + 2, o, o + 2, o + 3); };
@@ -719,7 +721,7 @@ export function createAhvenisto(scene, world, { shadows = true, phone = false, s
         m.userData.within = phone ? 260 : 420;
         // (the plain shapes give way to the unit's copies near: the same sphere as theirs, so one of the two is drawn)
         if (t !== fix && nearSphere) { g.boundingSphere = nearSphere.clone(); m.userData.beyond = NEAR; }
-        group.add(m);
+        on.add(m);
       }
       if (jobs.late()) yield;
     }
@@ -730,8 +732,9 @@ export function createAhvenisto(scene, world, { shadows = true, phone = false, s
     }
     yield;
     // (the fence's and the lamps' posts as Blender units, one shape each at every distance: 80 and 140 triangles)
-    if (fences.length) for (const m of placeUnits(kit.fence, fences, { within: 260, name: 'fence post' })) { haze.inAside(m, false); group.add(m); }
-    if (lamps.length) for (const m of placeUnits(kit.lamp, lamps, { shadows, within: 500, name: 'lamp post' })) group.add(m);
+    yield* on.flush();
+    if (fences.length) for (const m of placeUnits(kit.fence, fences, { within: 260, name: 'fence post' })) { haze.inAside(m, false); on.add(m); }
+    if (lamps.length) for (const m of placeUnits(kit.lamp, lamps, { shadows, within: 500, name: 'lamp post' })) on.add(m);
     // (the high white fences' mesh with it, seen.js)
     if (LIFE) seenMesh(world, (a, b, c, d) => { const o = mesh.pos.length / 3; mesh.pos.push(...a, ...b, ...c, ...d); mesh.idx.push(o, o + 1, o + 2, o, o + 2, o + 3); });
     if (mesh.idx.length) {
@@ -741,7 +744,7 @@ export function createAhvenisto(scene, world, { shadows = true, phone = false, s
       const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: 0x9aa0aa, transparent: true, opacity: 0.22, side: THREE.DoubleSide, depthWrite: false }));
       m.name = 'ahvenisto catch fence'; m.matrixAutoUpdate = false; m.userData.within = phone ? 260 : 500;
       haze.inAside(m, false);
-      group.add(m);
+      on.add(m);
     }
     if (lamp.idx.length) {
       const g = new THREE.BufferGeometry();
@@ -752,7 +755,7 @@ export function createAhvenisto(scene, world, { shadows = true, phone = false, s
       metreUV(g, 'metal');
       const m = new THREE.Mesh(g, paint);
       m.name = 'ahvenisto lamp posts'; m.matrixAutoUpdate = false; m.castShadow = shadows; m.receiveShadow = true;
-      group.add(m);
+      on.add(m);
     }
     // ---- the boards' faces and the marshals' numbers (FURN, placed in ahvenistoWorld, and seen.js): one small picture,
     // painted once: the place's name, three track boards, the numbers, six boards of made-up trades and a banner
@@ -801,7 +804,7 @@ export function createAhvenisto(scene, world, { shadows = true, phone = false, s
       const ms = new THREE.Mesh(gs, paint);
       ms.name = 'ahvenisto posts and boards'; ms.matrixAutoUpdate = false; ms.castShadow = shadows; ms.receiveShadow = true;
       ms.userData.within = phone ? 260 : 420;
-      group.add(ms);
+      on.add(ms);
       const gf = new THREE.BufferGeometry();
       gf.setAttribute('position', new THREE.Float32BufferAttribute(face.pos, 3));
       gf.setAttribute('uv', new THREE.Float32BufferAttribute(face.uv, 2));
@@ -811,7 +814,7 @@ export function createAhvenisto(scene, world, { shadows = true, phone = false, s
       mf.name = 'ahvenisto board faces'; mf.matrixAutoUpdate = false; mf.receiveShadow = true;
       mf.userData.within = phone ? 260 : 420;
       haze.inAside(mf, false);
-      group.add(mf);
+      on.add(mf);
       yield;
     }
     // ---- the kerbs: flat concrete 1 m wide outside the white line, a 4 cm crown, blue and white stripes of 1.2 m
@@ -869,7 +872,7 @@ export function createAhvenisto(scene, world, { shadows = true, phone = false, s
         const m = new THREE.Mesh(part, kerbMat);
         m.name = 'ahvenisto kerbs'; m.matrixAutoUpdate = false; m.receiveShadow = true;
         m.userData.within = phone ? 260 : 420;
-        group.add(m);
+        on.add(m);
       }
     }
     // ---- the tarmac's wear (ChatGPT's review of 21 Dec 2026: "apron repairs, braking wear and shoulder variation ...
@@ -1000,16 +1003,17 @@ export function createAhvenisto(scene, world, { shadows = true, phone = false, s
           const m = new THREE.Mesh(part, mat);
           m.name = 'ahvenisto wear'; m.userData.ahead = true; m.renderOrder = 2; m.matrixAutoUpdate = false;
           haze.inAside(m, false);
-          group.add(m);
+          on.add(m);
         }
       }
       yield;
     }
-    if (fork) yield* fork.build(group);
-    if (startSign) yield* startSign.build(group);
-    if (DRIFT_LINES) yield* driftRubber(group, { top: floor, P, both: sharedDepth });
-    yield* rallycrossWear(group, world, haze);
-    yield* rallycrossTrail(group, world, haze);
+    if (fork) yield* fork.build(on);
+    if (startSign) yield* startSign.build(on);
+    if (DRIFT_LINES) yield* driftRubber(on, { top: floor, P, both: sharedDepth });
+    yield* on.flush();
+    yield* rallycrossWear(on, world, haze);
+    yield* rallycrossTrail(on, world, haze);
     // ---- the tunnel's walls: the face to the road and a top 0.5 m deep
     if (WALLS.length) {
       WALLS = fitWings(world);
@@ -1028,24 +1032,25 @@ export function createAhvenisto(scene, world, { shadows = true, phone = false, s
       metreUV(g, 'concrete');
       const m = new THREE.Mesh(g, grainy(new THREE.MeshLambertMaterial({ color: 0xffffff, vertexColors: true, side: THREE.DoubleSide }), 'concrete'));
       m.name = 'ahvenisto abutments'; m.matrixAutoUpdate = false; m.castShadow = shadows; m.receiveShadow = true;
-      group.add(m);
+      on.add(m);
     }
     yield;
     // ---- the stadium's buildings and stands (src/world/hml/paddock.js)
-    yield* buildPaddock(world, group, { shadows, phone });
+    yield* buildPaddock(world, on, { shadows, phone });
     // ---- the race weekend: the paddock's tents and vans, flags, boulders, swans (src/world/hml/life.js)
-    if (LIFE) life = yield* buildLife({ world, group, P, HW, NORM, pit: RAILS.runs.find((r) => r.fence), posts: FURN?.posts || [], boxes: paddockSolids().concat(seenSolids()), phone, shadows, side, covers });
+    yield* on.flush();
+    if (LIFE) life = yield* buildLife({ world, group: on, P, HW, NORM, pit: RAILS.runs.find((r) => r.fence), posts: FURN?.posts || [], boxes: paddockSolids().concat(seenSolids()), phone, shadows, side, covers });
     // (the drift layout's red and white barrier lies among its things; its plain form where they are not, drift.js)
     if (!life?.blocks) {
       const m = driftFence(world, concrete);
       m.castShadow = shadows; m.receiveShadow = true; m.userData.within = phone ? 260 : 420;
       haze.inAside(m, false);
-      group.add(m);
+      on.add(m);
     }
     // ---- the black gantry over the line (src/world/hml/gantry.js)
     yield* buildGantry(group, world, P);
     // ---- leaves on the tarmac near the trees, thrown up behind the car (src/world/hml/leaves.js)
-    if (LEAVES && !FALLEN_EVERYWHERE) leaves = yield* layLeaves(group, { P, HW, NORM, world, floor, phone });
+    if (LEAVES && !FALLEN_EVERYWHERE) leaves = yield* layLeaves(on, { P, HW, NORM, world, floor, phone });
     // ---- dust, rubber, stones, clods, needles off the line
     if (litter) yield* litter.build(group);
     // ---- (last: it waits on its picture, and the wing walls' piers and the paddock must not wait for it)
@@ -1055,8 +1060,9 @@ export function createAhvenisto(scene, world, { shadows = true, phone = false, s
       // reeds round the pond inside the bend at 1,300 to 1,500 m (ChatGPT's review of 21 Dec 2026: "low reeds and an
       // irregular water edge"; the water itself is the bake's, tools/fin/bake.py): the same tufts, taller and thicker,
       // on the bank's first metres, the ring of the open water in src/world/hml/ahvenisto-pond.json
-      yield* tallGrass(group, world, pondRing(), (side) => (side > 0 ? 0.4 : null), { phone, thin: 0.9, pic: GRASS_PIC, tone: 0.95, tip: 0.8, blades: 9, tall: 1.5, tint: [0.42, 0.5, 0.24, 0.35] });
+      yield* tallGrass(on, world, pondRing(), (side) => (side > 0 ? 0.4 : null), { phone, thin: 0.9, pic: GRASS_PIC, tone: 0.95, tip: 0.8, blades: 9, tall: 1.5, tint: [0.42, 0.5, 0.24, 0.35] });
     }
+    yield* on.flush();
     done = true;
   }
 

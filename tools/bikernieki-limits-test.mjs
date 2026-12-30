@@ -80,6 +80,8 @@ const gates = (pts, from = 0) => { for (let k = 1; k < pts.length; k++) from = p
 const yaws = (pts) => pts.map((_, k) => { const a = pts[Math.max(0, k - 1)], b = pts[Math.min(pts.length - 1, k + 1)]; return Math.atan2(b[0] - a[0], -(b[1] - a[1])); });
 const secs = (pts, ws = yaws(pts)) => lim.penIn(pts.map((p) => p[0]), pts.map((p) => p[1]), ws, DIMS);
 let seed = 5; const rnd = () => (seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
+// (a car goes out and in at 35 degrees at most: where a line comes in square it is in before that)
+const calm = (o) => { for (const d of [1, -1]) for (let q = 0; q < 2 * N; q++) { const i = d > 0 ? q % N : N - 1 - q % N, b = o[(i + d + N) % N]; o[i] = Math.sign(o[i]) * Math.min(Math.abs(o[i]), (Math.sign(b) === Math.sign(o[i]) ? Math.abs(b) : 0) + 1.4); } };
 // laps that go out to anywhere on every zone's ground, wandering in and out as they like, and one right along every line
 {
   let pen = 0, short = 0;
@@ -94,8 +96,7 @@ let seed = 5; const rnd = () => (seed = (seed * 1103515245 + 12345) & 0x7fffffff
         o[i] = z.s * Math.max(0, limitAt(i, z.s) - WHEEL - 1.4) * u * Math.min(1, k / 6, (z.n - k) / 6);
       }
     }
-    // (a car goes out and in at 35 degrees at most: where a line comes in square it is in before that)
-    for (const d of [1, -1]) for (let q = 0; q < 2 * N; q++) { const i = d > 0 ? q % N : N - 1 - q % N, b = o[(i + d + N) % N]; o[i] = Math.sign(o[i]) * Math.min(Math.abs(o[i]), (Math.sign(b) === Math.sign(o[i]) ? Math.abs(b) : 0) + 1.4); }
+    calm(o);
     const pts = []; for (let i = 0; i <= N; i++) { const j = i % N, [nx, nz] = nrm(j); pts.push([P[j][0] + nx * o[j], P[j][1] + nz * o[j]]); }
     if (secs(pts)) pen++;
     if (gates(pts) !== g.length) short++;
@@ -172,7 +173,7 @@ if (process.argv.includes('page')) {
     const out = []; for (let k = 0; k + 1 < q.length; k++) { const [a, b] = [q[k], q[k + 1]], n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 0.5)), w = Math.atan2(b[0] - a[0], -(b[1] - a[1])); for (let e = 0; e < n; e++) out.push([a[0] + (b[0] - a[0]) * e / n, a[1] + (b[1] - a[1]) * e / n, w]); }
     return out;
   };
-  const wide = (past = -WHEEL, only = null) => { const o = new Float64Array(N); for (const z of only ? [only] : zones) for (let k = 0; k <= z.n; k++) { const i = (z.i + k) % N; if (i > 4 && i < N - 4) o[i] = z.s * (limitAt(i, z.s) + past) * Math.min(1, k / 6, (z.n - k) / 6); } return (i) => o[i]; };
+  const wide = (past = -WHEEL - 1.4, only = null) => { const o = new Float64Array(N); for (const z of only ? [only] : zones) for (let k = 0; k <= z.n; k++) { const i = (z.i + k) % N; if (i > 4 && i < N - 4) o[i] = z.s * (limitAt(i, z.s) + past) * Math.min(1, k / 6, (z.n - k) / 6); } if (past < 0) calm(o); return (i) => o[i]; };
   const cases = [
     ['a lap along the middle', path(() => 0), 0],
     ['a lap right along every drawn line', path(wide()), 0],

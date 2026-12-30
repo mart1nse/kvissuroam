@@ -142,13 +142,19 @@ export function setDonutHelp(on) { donutHelp = !!on; }
 // it is slow and still turning. No rear-driven car's launch, bend or slide at speed comes into it; not the Rocket, which swings round from a standstill with it.
 let donutSpin = true;
 export function setDonutSpin(on) { donutSpin = !!on; }
+// The same for the four-wheel-drive cars, front axle and rear, each by its own wheels' spin (?donutawd=1, on trial since 31 Dec 2026; Martin: "free all of
+// the 4wd cars, both axles. I will test it behind a key"): LOOSE_F is what the front's floor has lost in this step, 0 without the switch.
+let donutAwd = false, LOOSE_F = 0;
+export function setDonutAwd(on) { donutAwd = !!on; }
 const SPIN_OUT = [40, 70], SPIN_TURN = [60, 85], SPIN_SLOW = [25, 35], SPIN_FAST = [6, 10], SPIN_SLIP = [3, 8], SPIN_LEFT = [15, 40];   // deg of slide, deg/s, km/h, km/h, the rears' slip m/s, deg/s it lets go under
 const easeIn = (x, r) => { const q = Math.min(1, Math.max(0, (x - r[0]) / (r[1] - r[0]))); return q * q * (3 - 2 * q); };
 function donutLoose(car) {
   const v = Math.sqrt(car.vx * car.vx + car.vy * car.vy) * 3.6, turn = Math.abs(car.yawRate) * 57.3, slow = 1 - easeIn(v, SPIN_SLOW);
   const now = slow * easeIn(Math.abs(Math.atan2(car.vy, car.vx)) * 57.3, SPIN_OUT) * easeIn(turn, SPIN_TURN) * easeIn(v, SPIN_FAST);
+  const left = easeIn(turn, SPIN_LEFT);
   car.loose = Math.min(slow * easeIn(Math.abs(car.slipVR || 0), SPIN_SLIP), Math.max(car.loose || 0, now));
-  return car.loose * easeIn(turn, SPIN_LEFT);
+  if (car.spec.drive === 'awd') LOOSE_F = left * (car.looseF = Math.min(slow * easeIn(Math.abs(car.slipVF || 0), SPIN_SLIP), Math.max(car.looseF || 0, now)));
+  return car.loose * left;
 }
 // Burnouts (brake and throttle together in a rear-driven car under 30 km/h, Martin 2026-11-21)
 const BURN_REAR = 0.4;           // how much less the rear brakes are held than in a stop...
@@ -1125,7 +1131,8 @@ function stepInner(car, input, world, dtFrame) {
 }
 
 function substep(car, input, world, dt) {
-  const swirl = donutSpin && car.spec.drive === 'rwd' && car.spec.id !== 'rocket' ? donutLoose(car) : 0;
+  LOOSE_F = 0;
+  const swirl = (car.spec.drive === 'rwd' ? donutSpin && car.spec.id !== 'rocket' : donutAwd && car.spec.drive === 'awd') ? donutLoose(car) : 0;
   car.skidF = car.skidR = car.rubF = car.rubR = 0;
   const s = car.spec;
   // (the Rocket's tank: the gas that has gone is weight the car no longer carries, thrust.js)
@@ -1857,7 +1864,7 @@ function substep(car, input, world, dt) {
       // (a little sideways bite always remains, so slides stay catchable)
       // (but not on the fronts of a hairpin pivot: spinning flat out on the spot, their tread is dragged sideways round
       // the locked rears and keeps only what the slide's direction gives it)
-      fy = -Math.sign(alpha) * Math.max((f * sy) / sig, LAT_KEEP * (front ? 1 - pivot : 1 - swirl) * melt * cap * Math.min(1, sy));
+      fy = -Math.sign(alpha) * Math.max((f * sy) / sig, LAT_KEEP * (front ? Math.min(1 - pivot, 1 - LOOSE_F) : 1 - swirl) * melt * cap * Math.min(1, sy));
       // (Above first gear the spin builds more slowly, GEAR_SPIN_LAG per gear up: a tyre spinning faster
       // and faster heats, smears and scrubs more rubber, so a shift up mid donut or burnout drops the
       // revs and lets them climb back gradually instead of flaring straight to the limiter.)

@@ -20,7 +20,7 @@
 import * as THREE from 'three';
 import { jobs } from '../../jobs.js';
 import { still } from '../../still.js';
-import { PARNU } from '../../city.js';
+import { PARNU, PRN_PREVIEW } from '../../city.js';
 import { addHouseColours } from '../streetkit.js';
 import { skinHouses } from '../houseskin.js';
 import { shapes } from '../tln/piritasild.js';
@@ -484,8 +484,9 @@ const SITES = [
     F('supeluse 23', 196, 2806, 2911, 19, S23),
     F('kiosk', 202, 2842, 2886, 10, kiosk),
     F('garages', 197, 2809, 2892, 17, garages),
-    F('wasa', 223, 2718, 2895, 40, wasa),
-    F('wasa 14/1', 235, 2721, 2906, 11, wasaWood), F('wasa 14/2', 235, 2727, 2925, 13, wasaWood), F('wasa 14/3', 232, 2738, 2910, 11, wasaWood),
+    // (the Wasa is Blender's: marksplan.js; painted for a page without)
+    ...(PRN_PREVIEW ? [] : [F('wasa', 223, 2718, 2895, 40, wasa),
+      F('wasa 14/1', 235, 2721, 2906, 11, wasaWood), F('wasa 14/2', 235, 2727, 2925, 13, wasaWood), F('wasa 14/3', 232, 2738, 2910, 11, wasaWood)]),
   ] },
   { name: 'suvituse west', ppm: 14, at: [2610, 2820], need: [[2546, 2788], [2692, 2814]], fronts: [
     F('suvituse 5', 184, 2652, 2812, 14, SUV5),

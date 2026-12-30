@@ -16,6 +16,7 @@ export { lounaWalls, createLounaTn } from '../world/prn/lounatn.js';
 export { nikolaiWalls, createNikolai } from '../world/prn/nikolai.js';
 export { lounaEastWalls, createLounaEast } from '../world/prn/lounaeast.js';
 export { supeluseWalls, createSupeluse } from '../world/prn/supeluse.js';
+export { prnMarksWorld, createPrnMarks } from '../world/prn/marksplan.js';
 export { puhavaimuWalls, createPuhavaimu } from '../world/prn/puhavaimu.js';
 export { prnRaekodaWalls, createPrnRaekoda } from '../world/prn/prnraekoda.js';
 export { tammsaareWorld, createTammsaare } from '../world/prn/tammsaare.js';

@@ -1,5 +1,5 @@
 // Helsinki's landmarks as a car meets them (src/world/hel/plan.json; vite dev server, a minute):
-//   node tools/hel/marks-test.mjs [port=5198] [only=<part of a name>] [city=hameenlinna]          (CITY=riga or tartu: that city's, tools/<city>/drives/<place>.json, `only` a part of a place's or a drive's name)
+//   node tools/hel/marks-test.mjs [port=5198] [only=<part of a name>] [city=hameenlinna]          (CITY=riga, tartu or parnu: that city's, tools/<city, parnu: prn>/drives/<place>.json, `only` a part of a place's or a drive's name)
 // A line of DRIVES: a car set down at (x, z) and driven straight at (tx, tz). `y`: it gets there and stands at that height; `stop`: it is stopped within that many
 // metres of the way; `over`: it gets there, whatever the height; `at`: the height it is set down at (on a bridge); `round: [x, z, r]`: it comes up to that round thing and is never inside it. A new landmark gets a line for each way up, wall and doorway that matters.
 import { readdirSync, readFileSync } from 'node:fs';
@@ -176,9 +176,9 @@ const HML_DRIVES = [
   ['prison: through the hall of cells', 2264.4, 201.0, 2238.5, 158.2, { over: 1 }],
   ['prison: its long wall stops it', 2242.9, 196.5, 2254.9, 189.2, { stop: 12 }],
 ];
-const only = arg('only', ''), city = arg('city', process.env.CITY || 'helsinki'), ROOM = new URL(`../${city}/drives/`, import.meta.url);
-// (Riga's and Tartu's stand beside their recipes, a file a place)
-const LIST = city === 'riga' || city === 'tartu' ? readdirSync(ROOM).filter((f) => f.endsWith('.json')).flatMap((f) => JSON.parse(readFileSync(new URL(f, ROOM))).map((d) => [`${f.slice(0, -5)}: ${d[0]}`, ...d.slice(1)])) : city === 'helsinki' ? DRIVES : HML_DRIVES;
+const only = arg('only', ''), city = arg('city', process.env.CITY || 'helsinki'), ROOM = new URL(`../${city === 'parnu' ? 'prn' : city}/drives/`, import.meta.url);
+// (Riga's, Tartu's and Pärnu's stand beside their recipes, a file a place)
+const LIST = ['riga', 'tartu', 'parnu'].includes(city) ? readdirSync(ROOM).filter((f) => f.endsWith('.json')).flatMap((f) => JSON.parse(readFileSync(new URL(f, ROOM))).map((d) => [`${f.slice(0, -5)}: ${d[0]}`, ...d.slice(1)])) : city === 'helsinki' ? DRIVES : HML_DRIVES;
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const p = await (await b.newContext({ viewport: { width: 400, height: 225 } })).newPage(), errors = [];
 p.on('pageerror', (e) => { errors.push(e.message); console.log('error', String(e.stack).split('\n').slice(0, 5).join(' ')); });

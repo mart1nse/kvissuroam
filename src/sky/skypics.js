@@ -8,6 +8,8 @@ export function skyPicsKind(renderer) {
   const has = (k) => renderer.extensions.has(k);
   kind = has('EXT_texture_compression_rgtc') ? 'bc5' : has('WEBGL_compressed_texture_etc') ? 'eac' : '';
 }
+// (whether this card takes them packed, a byte a dot: a picture of 16 megapixels is for such a card alone)
+export const skyPacked = () => kind !== '';
 function start() {
   worker = new Worker(new URL('./skypics.worker.js', import.meta.url), { type: 'module' });
   worker.onmessage = (e) => {

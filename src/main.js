@@ -878,7 +878,7 @@ const makeSky = (NEW_SKY && LIGHT_LOOK && parts[CITY].createRealSky) || (RAIN_SK
 const sky = skyLast(makeSky({ clouds: CLOUDS, low: LOW_ON, rays: SKY_RAYS }));
 // (another sky than the city's own is for trying alone, with `tune=1`: skyTry in src/sky/skypill.js)
 const skyTry = NEW_SKY && LIGHT_LOOK && parts[CITY].skyTry(params);
-const newSky = NEW_SKY && LIGHT_LOOK ? parts[CITY].createNewSky(renderer, scene, { phone: isTouch, send: sendTex, look: parts[CITY].skyPick(skyTry ? params : new URLSearchParams(), parts[CITY].SKY_FIRST) }) : null;
+const newSky = NEW_SKY && LIGHT_LOOK ? parts[CITY].createNewSky(renderer, scene, { phone: isTouch, fine: params.has('skyfine') ? params.get('skyfine') !== '0' : !isTouch && !xlow && !LEAN && !CHIP && !gpu.software, send: sendTex, look: parts[CITY].skyPick(skyTry ? params : new URLSearchParams(), parts[CITY].SKY_FIRST) }) : null;
 // The low clouds as bodies of cloud on a computer (src/cloudvol.js; ?cloud3d=0 the layer as before): a pass of their own
 // in the finish, at a sixteenth of the frame's pixels, from the frame's depths. Where it draws, the surfaces and the sky
 // leave theirs out (LOW_AT.z 2, see applyFx and lowCloudPut).

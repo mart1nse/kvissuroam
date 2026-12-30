@@ -153,7 +153,7 @@ void main() {
     if (kind < 2) { way = heapWay(vIn, uTime + vShow.y * 90.0) * smoothstep(0.02, 0.35, high); T = 30.0; far = 0.042; }
     else { vec2 f = texture2D(tC, vUv).rg; f *= f; way = vec2(2.0 * f.x - 1.0, 1.0 - 6.0 * f.y); T = 30.0; far = 0.095; }
     float at = uTime / T + vShow.y * 7.0 + 0.22 * sin(11.0 * vIn.x + 3.0 * sin(6.0 * vIn.y)) + 0.20 * sin(13.0 * vIn.y + 1.7), p = fract(at), q = fract(at + 0.5);
-    way *= far * (vCell.w - vCell.y); over1 = smoothstep(0.28, 0.72, abs(2.0 * p - 1.0));
+    way *= far * (vCell.w - vCell.y); over1 = smoothstep(0.36, 0.64, abs(2.0 * p - 1.0));
     u0 = inCell(vUv - way * (p - 0.5)); u1 = inCell(vUv - way * (q - 0.5));
   }
 #define SEEN_AT(t) mix(texture2D(t, u0).rg, texture2D(t, u1).rg, over1)
@@ -171,7 +171,7 @@ void main() {
     float rim = 4.0 * a.x * (1.0 - a.x);
     if (kind < 2) {
       // (how deep inside the cloud: its cover read wide)
-      float deep = 0.5 * (textureLod(tA, u0, 3.0).r + textureLod(tA, u1, 4.0).r);
+      float lod = textureSize(tA, 0).x > 3000 ? 4.0 : 3.0, deep = 0.5 * (textureLod(tA, u0, lod).r + textureLod(tA, u1, lod + 1.0).r);
       a.x = clamp(a.x + 0.7 * lie * rim, 0.0, 1.0) * smoothstep(0.20, 0.80, deep + 0.62 * lie);
     } else a.x *= clamp(1.0 + 0.9 * lie, 0.0, 1.4);
   }
@@ -255,6 +255,11 @@ void main() {
 #ifdef GALAXY
   if (kind == 4) {        // (the Milky Way's three lights are colours, not ways of the sun; its dust gives none)
     float up = smoothstep(0.02, 0.16, dir.y);
+    
+#ifdef STARLIT
+    // (drawn finer than its pictures are: threads and torn dust at the screen's own size)
+    float grain = 0.62 * texture2D(tT, vIn * 3.1 + 0.17).r + 0.38 * texture2D(tT, vIn.yx * 7.7 + 0.61).g; a.y *= mix(1.0, 0.55 + 0.95 * grain, uStars); left *= mix(1.0, 0.70 + 0.62 * grain, uStars);
+#endif
     c = vec3(1.36, 0.76, 0.384) * a.y * 1.2 + vec3(0.162, 0.216, 0.45) * left + vec3(0.54, 0.279, 0.279) * right + vec3(0.60, 0.10, 0.44) * a.y * b.x * 3.0 + vec3(0.022, 0.016, 0.050);
     c = max(mix(vec3(dot(c, vec3(0.3, 0.6, 0.1))), c, 1.45), 0.0); c = pow(1.0 - exp(-1.75 * c), vec3(0.4545)) * up; c += dustStars(vIn, 0.35 + 1.6 * (b.x + a.y)) * up;
     gl_FragColor = vec4(c * cover, 0.72 * cover * up); return;

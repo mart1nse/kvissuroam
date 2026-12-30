@@ -14,7 +14,7 @@ r.outputColorSpace = THREE.LinearSRGBColorSpace;
 const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(num('fov', 62), W / H, 0.5, 3000);
 const sky = createRealSky({ amber: num('amber', 0.35) }); scene.add(sky); sky.scale.setScalar(1000);
 const floor = new THREE.Mesh(new THREE.PlaneGeometry(6000, 6000).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x2c2a30 })); scene.add(floor);
-const ns = createNewSky(r, scene, { phone: q.get('phone') === '1', send: (t) => r.initTexture(t), look: skyPick(q) });
+const ns = createNewSky(r, scene, { phone: q.get('phone') === '1', fine: q.get('fine') === '1', send: (t) => r.initTexture(t), look: skyPick(q) });
 ns.tones(() => {}, () => {}); window.__sky = (k, v) => { ns.put(k, v); for (let i = 0; i < 40; i++) ns.update(cam, t0 + 20 + i * 0.1, world, sky); };
 for (const [k, v] of q) if (/^(ccum|calto|ccir|g_\w+)$/.test(k)) ns.put(k, +v);
 const world = { ready: () => true, heightAt: () => 0 }, t0 = num('t', 0);
@@ -26,5 +26,6 @@ window.__view = (yaw, pitch, fov = 62, t = t0) => {
   for (let i = 0; i < 20; i++) ns.update(cam, t + i * 0.1, world, sky);
   r.render(scene, cam);
 };
-(function wait() { __view(num('yaw', 0), num('pitch', 14), num('fov', 62)); if ((ns.clouds.mesh.visible || q.get('ccum') === '0') && ns.great.uniforms.uIn.value >= 1 && n++ > 3) { window.__ready = 1; return; } setTimeout(wait, 200); })();
+(function wait() { __view(num('yaw', 0), num('pitch', 14), num('fov', 62)); if ((ns.clouds.mesh.visible || q.get('ccum') === '0') && (!ns.great.mesh.visible || ns.great.uniforms.uIn.value >= 1) && n++ > 3 || performance.now() > 20000) {      // (a sky without heaps or great clouds: 20 s)
+     window.__ready = 1; return; } setTimeout(wait, 200); })();
 </script>

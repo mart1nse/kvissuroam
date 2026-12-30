@@ -6,10 +6,13 @@ Martin, 30 Dec 2026: "enhance the stars a bit ... some brighter around them when
 use blender for stars". Two pictures, each two greys:
 
     D   the dome over one's head, laid flat so that a circle stays a circle (stereographic: the horizon is the circle of nine tenths of it): how
-        brightly the gas between the stars glows there, the stars of a cloud sown through it and dark dust before it; and which way that place
-        breathes (an even field, 0 to 1), so that a whole formation comes up and goes down together
-    T   a tile that goes on over its edges: nine thousand stars from dust to a few bright ones with a halo, and next to it fine torn wisps, by which
-        the edges of the clouds are frayed
+        brightly the gas between the stars glows there, dark dust before it; and which way that place breathes (an even field, 0 to 1), so that a whole
+        formation comes up and goes down together
+    T   a tile that goes on over its edges: fine bright threads, which draw the gas and the Milky Way finer than their own pictures are, and next to it
+        fine torn wisps, by which the edges of the clouds are frayed
+
+The stars themselves were in both for a morning, and soft: a picture's star is several of the screen's dots wide (Martin, the same day: "make all it (so
+basically hole sky) sharper, with better reso"). They are worked out in the pixel since, as many as this gas is bright.
 
 Out: public/data/sky/stars.bin and stars-s.bin for phones.
 """
@@ -48,17 +51,6 @@ def shot(bpy, sc, W, H):
     im = bpy.data.images.load(sc.render.filepath); px = np.empty(W * H * 4, np.float32); im.pixels.foreach_get(px); return px.reshape(H, W, 4)[::-1, :, 0].copy()
 
 
-def discs(bpy, sc, at, right, up, size, light):
-    """small round lights, one mesh: a hexagon each, how bright on its corners"""
-    n = len(at); a = np.arange(6) * math.pi / 3; ring = np.cos(a)[None, :, None] * right[:, None] + np.sin(a)[None, :, None] * up[:, None]
-    me = bpy.data.meshes.new('stars'); me.vertices.add(n * 6); me.vertices.foreach_set('co', (at[:, None] + ring * size[:, None, None]).astype(np.float32).ravel())
-    me.loops.add(n * 6); me.loops.foreach_set('vertex_index', np.arange(n * 6)); me.polygons.add(n); me.polygons.foreach_set('loop_start', np.arange(n) * 6); me.update(calc_edges=True)
-    me.attributes.new('light', 'FLOAT', 'POINT').data.foreach_set('value', np.repeat(light, 6).astype(np.float32))
-    m = bpy.data.materials.new('star'); m.use_nodes = True; t = m.node_tree; t.nodes.clear(); e = t.nodes.new('ShaderNodeEmission'); q = t.nodes.new('ShaderNodeAttribute'); q.attribute_name = 'light'
-    t.links.new(q.outputs['Fac'], e.inputs['Strength']); t.links.new(e.outputs[0], t.nodes.new('ShaderNodeOutputMaterial').inputs['Surface']); me.materials.append(m)
-    o = bpy.data.objects.new('stars', me); sc.collection.objects.link(o); return o
-
-
 def dome(S, rng, seed, draft):
     n = 160 if draft else 256
     # where the clouds of stars stand: (degrees round, degrees up, how far away, half its length and width in degrees, how it leans, how bright). None straight over
@@ -70,7 +62,7 @@ def dome(S, rng, seed, draft):
     ridge = 1 - np.abs(2 * field(n, 6.0, seed + 33, 7) - 1)
     thread = 1 - np.abs(2 * field(n, 13.0, seed + 47, 6) - 1)
     P = P + 0.22 * (np.stack([broad, mid, fine], -1) - 0.5)
-    gas = np.zeros(X.shape, np.float32); stars = []
+    gas = np.zeros(X.shape, np.float32)
     for a, e, far, long, wide, lean, k in clouds:
         a, e, lean = map(math.radians, (a, e, lean)); d = np.array([math.cos(a) * math.cos(e), math.sin(a) * math.cos(e), math.sin(e)]); r = np.array([-math.sin(a), math.cos(a), 0]); u = np.cross(d, r)
         l, w = r * math.cos(lean) + u * math.sin(lean), -r * math.sin(lean) + u * math.cos(lean); L, B = far * math.radians(long), far * math.radians(wide)
@@ -93,10 +85,6 @@ def dome(S, rng, seed, draft):
     for name, k, to in (('glow', 5.0, e.inputs['Strength']), ('dust', 26.0, ab.inputs['Density'])):
         q, x = new('ShaderNodeAttribute'), new('ShaderNodeMath'); q.attribute_name = name; x.operation = 'MULTIPLY'; x.inputs[1].default_value = k; t.links.new(q.outputs['Fac'], x.inputs[0]); t.links.new(x.outputs[0], to)
     t.links.new(e.outputs[0], add.inputs[0]); t.links.new(ab.outputs[0], add.inputs[1]); t.links.new(add.outputs[0], new('ShaderNodeOutputMaterial').inputs['Volume']); vol.data.materials.clear(); vol.data.materials.append(m)
-    # the stars of the clouds, sown by how thick the gas is, half of them behind its dust
-    p = (gas ** 1.6).ravel(); i = rng.choice(p.size, 42000, p=p / p.sum()); at = np.stack([X.ravel()[i], Y.ravel()[i], Z.ravel()[i]], -1) + rng.uniform(-1, 1, (len(i), 3)) / n
-    d = at / np.linalg.norm(at, axis=1, keepdims=True); at = d * rng.uniform(0.5, 0.95, (len(i), 1)); r = np.cross(d, (0, 0, 1.0)); r /= np.linalg.norm(r, axis=1, keepdims=True) + 1e-6
-    big = rng.uniform(0, 1, len(i)) ** 9; dist = np.linalg.norm(at, axis=1); discs(bpy, sc, at, r, np.cross(d, r), dist * (0.0011 + 0.0022 * big), 0.8 + 3.0 * big)
     cam = bpy.data.cameras.new('eye'); cam.type = 'PANO'; cam.panorama_type = 'FISHEYE_EQUIDISTANT'; cam.fisheye_fov = math.pi * 1.1; cam.clip_start = 0.001; eye = bpy.data.objects.new('eye', cam); eye.rotation_euler = (math.pi, 0, 0); sc.collection.objects.link(eye); sc.camera = eye
     im = shot(bpy, sc, S, S)
     # laid flat anew: game x is the picture's right, game z its down
@@ -107,29 +95,24 @@ def dome(S, rng, seed, draft):
     return out.astype(np.float32), ph.astype(np.float32)
 
 
-def tile(S, rng, seed):
-    bpy, sc = scene(S, S, 64); n = 9000; at = np.zeros((n, 3)); at[:, 0], at[:, 1] = rng.uniform(-1, 1, n), rng.uniform(-1, 1, n)
-    u = rng.uniform(0, 1, n); big = u ** 60; size = (0.80 + 0.7 * u ** 8 + 1.3 * big) * 2 / S; light = 0.07 + 0.22 * u ** 3 + 0.45 * u ** 14 + 1.8 * big
-    al, si, li, bi = [], [], [], []
-    for ox in (-2, 0, 2):
-        for oy in (-2, 0, 2): al.append(at + (ox, oy, 0)); si.append(size); li.append(light)
-    al = np.concatenate(al); ok = np.abs(al[:, :2]).max(1) < 1.02; al = al[ok]; one = np.ones(len(al))[:, None]
-    discs(bpy, sc, al, one * (1, 0, 0), one * (0, 1, 0), np.concatenate(si)[ok], np.concatenate(li)[ok])
-    cam = bpy.data.cameras.new('eye'); cam.type = 'ORTHO'; cam.ortho_scale = 2; eye = bpy.data.objects.new('eye', cam); eye.location = (0, 0, 2); sc.collection.objects.link(eye); sc.camera = eye
-    im = shot(bpy, sc, S, S); hot = np.clip(im - 0.7, 0, None); blur = lambda v, s: gaussian_filter(v, s, mode='wrap')
-    im = im + 3.0 * blur(hot, 2.5) * 1.6 + 8.0 * blur(hot, 7) + 10 * blur(hot, 16)
+def tile(S, rng):
+    blur = lambda v, s: gaussian_filter(v, s, mode='wrap')
     # the wisps: torn threads, drawn out by a field of their own; whole round the tile's edges
     f = np.fft.fftfreq(S) * S; k = np.hypot(*np.meshgrid(f, f)); k[0, 0] = 1
     def noise(p, lo): v = np.fft.ifft2(np.fft.fft2(rng.normal(size=(S, S))) * k ** -p * (k > lo)).real; return v / v.std()
     yy, xx = np.mgrid[0:S, 0:S]; a, b = noise(2.6, 1), noise(2.6, 1); v = map_coordinates(noise(1.75, 2), (yy + 26 * a * S / 1024, xx + 26 * b * S / 1024), order=1, mode='grid-wrap'); r = 1 - np.abs(map_coordinates(noise(1.9, 2), (yy + 30 * b * S / 1024, xx - 30 * a * S / 1024), order=1, mode='grid-wrap'))
     w = 0.6 * v + 0.6 * r; w = np.argsort(np.argsort(w.ravel())).reshape(S, S) / S ** 2
-    return np.clip(im, 0, 1).astype(np.float32), w.astype(np.float32)
+    # the threads: fine bright lines where a field is just half, three sizes of them, each bent by the one before; what gives the gas and the Milky Way their fine drawing
+    at, t = (yy + 34 * a * S / 1024, xx + 34 * b * S / 1024), np.zeros((S, S))
+    for lo, much, p in ((3, 0.50, 2.1), (9, 0.32, 1.8), (26, 0.18, 1.6)): v = map_coordinates(noise(p, lo), at, order=1, mode='grid-wrap'); t += much * np.exp(-np.abs(v) * 1.9); at = (at[0] + 0.6 * lo ** 0.5 * v * S / 1024, at[1] - 0.6 * lo ** 0.5 * v * S / 1024)
+    t = np.argsort(np.argsort(t.ravel())).reshape(S, S) / S ** 2
+    return t.astype(np.float32), w.astype(np.float32)
 
 
 if __name__ == '__main__':
     ap = argparse.ArgumentParser(); ap.add_argument('--draft', action='store_true'); ap.add_argument('--seed', type=int, default=5); ap.add_argument('--sheet', default=''); a = ap.parse_args()
-    rng = np.random.default_rng(a.seed); g, ph = dome(1024, rng, a.seed, a.draft); s, w = tile(1024, rng, a.seed)
-    write(os.path.join(ROOT, 'public/data/sky/stars'), {'glow': g ** 0.5, 'way': ph, 'stars': s ** 0.5, 'wisp': w}, [('D', 'glow', 'way'), ('T', 'stars', 'wisp')], {'rim': RIM})
+    rng = np.random.default_rng(a.seed); g, ph = dome(1024, rng, a.seed, a.draft); s, w = tile(1024, rng)
+    write(os.path.join(ROOT, 'public/data/sky/stars'), {'glow': g ** 0.5, 'way': ph, 'thread': s, 'wisp': w}, [('D', 'glow', 'way'), ('T', 'thread', 'wisp')], {'rim': RIM})
     if a.sheet:
         from PIL import Image
         Image.fromarray((np.clip(np.vstack([np.hstack([g, ph]), np.hstack([s, w])]), 0, 1) ** 0.5 * 255).astype(np.uint8)).save(a.sheet)

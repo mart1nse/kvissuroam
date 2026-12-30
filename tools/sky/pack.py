@@ -12,11 +12,11 @@ def webp(v, q):
 def half(v): return ((v[::2, ::2].astype(np.uint16) + v[1::2, ::2] + v[::2, 1::2] + v[1::2, 1::2] + 2) // 4).astype(np.uint8)
 
 
-def write(path, pics, pairs, info, q=90):
+def write(path, pics, pairs, info, q=90, small=True):
     """pics: {name: float picture 0..1}; pairs: [(the pair's name, first, second)]"""
     v = {k: np.clip(p * 255 + 0.5, 0, 255).astype(np.uint8) for k, p in pics.items()}
-    for end, small in (('', False), ('-s', True)):
-        blobs = [(k, webp(half(p) if small else p, q)) for k, p in v.items()]
+    for end, less in (('', False), ('-s', True)) if small else (('', False),):
+        blobs = [(k, webp(half(p) if less else p, q)) for k, p in v.items()]
         head = json.dumps({'pics': [[k, len(b)] for k, b in blobs], 'pairs': [list(p) for p in pairs], 'info': info}, separators=(',', ':')).encode()
         with open(path + end + '.bin', 'wb') as f:
             f.write(struct.pack('<I', len(head)) + head)

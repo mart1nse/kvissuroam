@@ -148,6 +148,7 @@ void main() {
   vec4 e = uInv * vec4(vUv * 2.0 - 1.0, z * 2.0 - 1.0, 1.0);
   // (how near what is there stands, for the lens blur: \`near\` of draw below)
   if (uNear.x > 0.0) near = min(1.0, uNear.x / (length(e.xyz / e.w) + uNear.x) + uNear.y);
+  if (z >= 1.0) near = max(near, 0.85);      // (the sky, in focus but for a breath: Martin, 30 Dec 2026, "make all it (so basically hole sky) sharper")
   if (wet < 0.004 || m.a <= 0.0) { outColor = vec4(0.0, 0.0, 0.0, near); return; }` : 'if (m.a <= 0.0) { outColor = vec4(0.0); return; }'}
   float R = uLong * m.a * ${last ? '1.0' : '0.143'};
   vec3 s = lit(m.rgb) * 1.0;

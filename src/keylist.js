@@ -32,7 +32,8 @@ export function keyListHtml(o) {
     ['5 6', 'side view from the left / the right; the same key again goes back'],
   ]]);
   groups.push(['DRONE', [
-    [o.wasd ? 'V' : 'D', 'up from the car; the same key, C or Esc brings you back to it'],
+    ['O', 'up from the car; the same key, C or Esc brings you back to it'],
+    ['P', 'fix the shot: you drive the car and the drone goes along; again, and you fly on from there'],
     [o.wasd ? 'W S' : '↑ ↓', 'fly forward / back'], [o.wasd ? 'A D' : '← →', 'turn'], ['1 2', 'up / down'], ['3 4', 'left / right without turning'],
   ], 'Drag the picture with the mouse to look around, scroll to zoom. The car brakes and waits; a lap ends, and there is no drone in a race.']);
   groups.push(['MOVING THE CAR', [
@@ -41,7 +42,7 @@ export function keyListHtml(o) {
     ['Home', 'back to the start by the race track'],
   ]]);
   groups.push(['SCREENS', [
-    ['M T', 'city map'], ['L', 'lap times'], ['O', 'options'], ['G', 'garage'],
+    ['M T', 'city map'], ['L', 'lap times'], ['I', 'options'], ['G', 'garage'],
     ['Esc', 'closes the open screen; on the road, the garage'], ['N', 'sound on / off'],
     ...(o.full ? [['F', 'full screen']] : []),
   ]]);

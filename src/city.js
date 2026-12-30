@@ -7,6 +7,7 @@
 // choice of city on). Everything that differs between the cities asks here: the map files (DATA), the server room (api, wsCity),
 // and whether Tartu's hand-built places, the Majoraadi stage and the drag strip are made at all (TARTU).
 import './lighter.js';                         // (first of all: it may take parts of the look out of the address)
+import './highword.js';                        // (before GRAPHICS is asked for: HIGH that did badly last time is AUTO again)
 import { goPage } from './iphone.js';
 import { COARSE_FILE, VEC_FILE, VEC_PACK } from './world/vecpack.js';
 import { CHIP } from './chips.js';
@@ -139,6 +140,7 @@ export function plainWhy({ rich = false, touch = false, webdriver = false, realP
   if (touch) return '';
   if (webdriver && !realPlain) return '';
   if (mark) return mark;
+  if (gfx === 'high') return '';       // (the player's word, whatever is known of the computer; one that did badly is AUTO by the next visit: src/highword.js. 30 Dec 2026)
   if (cores > 0 && cores <= 2) return 'two processor cores';
   if (memory > 0 && memory <= 4) return `${memory} GB of memory`;
   if (gfx === 'low') return 'graphics set low';

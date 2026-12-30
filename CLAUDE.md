@@ -1065,6 +1065,9 @@ drawn, whatever each holds. For every city:
   has held a level with the richer look, and MEDIUM or HIGH picked by hand is always given. What the name cannot say (battery, heat, one memory module) four views round
   the car say, drawn some twelve times more behind the bar with the card's timer on (`src/startweigh.js`; `?startweigh=0`, `=1`; not on a Mac). The level held
   is what the next visit starts on, after one visit.
+- HIGH picked by hand is given whatever is known of the computer (30 Dec 2026; Martin: "force high does not put the game into the rich look"; `plainWhy` in `src/city.js`), and one that did badly (under 36 a second for a third of its
+  driving, graphics lost, page dead) opens on AUTO the next time (`src/highword.js`; computers alone). The look comes with a page loaded anew, by LOAD THE FULL LOOK in the options, never by itself while somebody drives. A new rule
+  that makes a page plainer or lighter lets HIGH by. `node tools/high-word-test.mjs`, `node tools/high-page-test.mjs`.
 - A battery-saving browser (Chrome's Energy Saver, Edge's efficiency mode) hands out 20 to 30 frames a second whatever is drawn: `src/saver.js` finds that in the calm
   garage and AUTO gives up no graphics for it (`?saver=0`; `node tools/saver-test.mjs`). In a small chip's first minute AUTO asks for more room before it climbs: its boost is short.
 - A laptop whose screen can be touched is a computer (`src/touch.js`, the one place that says so: `isTouch`, `TOUCH`; `?touch=1`, `0`; `node tools/touch-test.mjs`). Never tell a phone from a
@@ -3625,7 +3628,8 @@ along the streets, Biķernieki's lamps, flags, signs, cabinets and crowd bars, a
 ## Nothing hangs over the ground (30 Dec 2026)
 Martin, with four pictures from Helsinki: "Some fences barriers and bollards low poles hanging in the air".
 - A height asked once for a whole ring, row or fence hangs where the ground falls away from it: each post asks `M.ground` at its own place. The laser saw a statue's own base as ground, so never take a square's height at its statue. A wall's list of
-  heights is as long as its list of points, or its last stretch is left out while the railing on it stays. `granite_wall` draws its own back down to the ground now.
+  heights is as long as its list of points, or its last stretch is left out while the railing on it stays. `granite_wall` draws its own back down to the ground now. So too its open ends (the same day,
+  of Uspenski's: "this part seems in the air"); better still, a wall on a hill goes on until it meets something. Pavement the registers have where a bank stands today is cut by a line in `tools/hel/pavestray.py`.
 - After a bake of any place: `<venv python> tools/bake/floating.py hel|hml|riga|tln|tartu|rpl <place>` (some seconds; numpy and bpy). It names what ends in the air or has no back, with a view for `tools/hel/shots.mjs`: look before mending, as most
   of what it names in a whole city hangs in life too or stands on a floor the camera is under.
 

@@ -34,12 +34,12 @@ export function createRaceMode({ mp, track, cars, isTouch, toast, chime, fanfare
   // (src/race/penaltyloop.js), closed after three minutes. Every page follows such a race, flag or not.
   const isVelo = () => r?.trk === 'velo';
   const RULES = { maxMs: MAX_MS, lateMs: LATE_MS, laps: LAPS }, rules = () => (isVelo() ? VELO_RACE : RULES);
-  // a race of several laps of the city's own track (Riga's, three of the rallycross: src/race/bikrxrace.js): our laps through the line
+  // a race of several laps of the city's own track (Riga's rallycross had three, one since 30 Dec 2026: src/race/bikrxrace.js): our laps through the line
   const manyLaps = () => isVelo() || LAPS > 1;
   let ownLaps = 0, ownPen = 0, ownFor = 0;
   const lapsDone = () => (isVelo() ? (vj && vjFor === r?.id ? vj.laps : 0) : ownFor === r?.id ? ownLaps : 0);
   const lapNow = () => Math.min(rules().laps, lapsDone() + 1);
-  const RACE_NAME = course ? `${course.name.toUpperCase()} · ${LAPS} LAPS` : `${CIRCUIT_NAME} · 1 LAP`;
+  const RACE_NAME = course ? `${course.name.toUpperCase()} · ${LAPS} LAP${LAPS > 1 ? 'S' : ''}` : `${CIRCUIT_NAME} · 1 LAP`;
   const maxClock = () => clock(rules().maxMs);
   const trackTag = () => (isVelo() || (veloCity && !r?.on) ? 'VELODROME' : RACE_TRACK);
   // the grid: on Toomemägi Küüni carries on straight behind the corner into the start straight, so the line is on
@@ -286,7 +286,7 @@ export function createRaceMode({ mp, track, cars, isTouch, toast, chime, fanfare
   // joiner a minute behind is a minute behind); rt: this racer's own time from their lights
   function progress(id, x, z, t, rt) {
     if (isVelo()) return progressVelo(id, x, z, t, rt);
-    if (LAPS > 1) return progressLaps(id, x, z, t, rt);
+    if (course) return progressLaps(id, x, z, t, rt);
     let p = track_.get(id);
     if (!p) track_.set(id, (p = { hint: -1, prog: null, crossed: false, first: true, marks: [], t: 0 }));
     // (not followed for a while: the tab was hidden, or no position came. Where they are now is far from where
@@ -345,7 +345,7 @@ export function createRaceMode({ mp, track, cars, isTouch, toast, chime, fanfare
     if (id === mp.id) trailAdd(p, prog, t);
     return p;
   }
-  // And over several laps of the city's own track (Riga's rallycross): the same, found on its line by the place before, as the lap doubles back beside
+  // And on a course of the races' own, one lap or several (Riga's rallycross): the same, found on its line by the place before, as the lap doubles back beside
   // itself. First seen late, or not followed for a while (a hidden tab): on the lap that a quick racer's pace (LAP_PACE) says.
   const LAP_PACE = 24;                                    // m/s
   function progressLaps(id, x, z, t, rt) {
@@ -924,7 +924,8 @@ export function createRaceMode({ mp, track, cars, isTouch, toast, chime, fanfare
       // again from the lap it followed, worker/follow.js cutPen, and its results have its own count)
       // (and a Rapla race its track limits' seconds, Martin 19 Dec 2026: "put the track limits seconds during a race on top
       // of the finish time")
-      const cut = LAPS > 1 ? ownPen : PARNU || RAPLA || HML || HEL || RIGA ? lap.cut || 0 : 0;
+      // (a course of the races' own, Riga's rallycross: its lap clock says its seconds as `pen`)
+      const cut = LAPS > 1 ? ownPen : course ? lap.pen || 0 : PARNU || RAPLA || HML || HEL || RIGA ? lap.cut || 0 : 0;
       finishedMs = own + Math.max(0, greenT(m) - r.tGreen) + cut * 1000;
       finAt = now();
       // (the standings stay up until everyone is through, a new race starts or 7:00: Martin 2026-11-24)

@@ -2,10 +2,10 @@
 // track"): the course as a race follows it, on the page (racemode.js, grid.js) and on the server (worker/follow.js). The timed lap has a point
 // a metre and two borders (rxrules.js); a race wants what the circuits have, a point every 2 m and a half width, so it is made of the same
 // file here: the middle between the borders, and half the way across.
-// A lap is a third of the circuit's, so a race is three: as long as it was, and more than one chance at each bend.
+// A race is one lap of it (Martin, 30 Dec 2026: "make RX race in riga 1 lap"; three until then). Any number works here: the page and the server both read it.
 import RX from './bikrx.json';
 
-export const BIKRX_LAPS = 3;
+export const BIKRX_LAPS = 1;
 export const BIKRX_LAP = (() => {
   const pts = [], hw = [];
   for (let i = 0; i < RX.pts.length; i += 2) {

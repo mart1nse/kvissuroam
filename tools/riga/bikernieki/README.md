@@ -79,7 +79,7 @@ bikernieki to this smaller track". 1,282 m, anticlockwise, inside the circuit an
   (`LOOK.FIRM`, `firmMark` in `src/skidmarks.js`, where the world says `firmBed`) are the same kind by the same program, a slab under each tyre as it lands (its colour from dust brown to black by how hard it slides and how much worn rubber `marks.py` laid there, `world.rubberAt`): nothing is swept aside on such a bed, so no ruts.
 - **Rules**: `src/race/bikrxrules.js` (all four wheels 0.5 m past an edge +2 s, 1.5 m +5 s, hidden gates every 10 m). Track `rx` of Riga's room. Which of the two tracks a car is on where they share the road is
   told by the way it looks (`bikRxWay`).
-- **Races** are here and not on the circuit: `src/race/bikrxrace.js` (`BIKRX_LAPS`, three; the server reads the same file). The circuit keeps its timed laps and its board.
+- **Races** are here and not on the circuit: `src/race/bikrxrace.js` (`BIKRX_LAPS`, one since 30 Dec 2026; the server reads the same file). The circuit keeps its timed laps and its board.
 - The recordings and photographs were for looking at only; the names on the cloths (`rx/banners.py`) are made up, and there are no people.
 
 Where that track cuts the circuit's walls, `opened` in `plan.py` ends them 2.8 m from its border (`BACK`), behind its own row of walls, and leaves out a circuit's wall that stands where the rallycross has one. After either plan runs, the other runs too: `plan.py`, then `rx/plan.py`.

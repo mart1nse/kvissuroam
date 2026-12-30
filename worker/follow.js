@@ -67,7 +67,7 @@ const NEAR_ROAD = 25;            // m beyond the road: a car found again must be
 
 // A circuit as the server follows it: Toomemägi's in Tartu's lobby, Pirita-Kose's in Tallinn's (src/city.js, Martin 28 Nov
 // 2026). Each lobby keeps its own (courseOf); the module's own exports below are Toomemägi's.
-// (laps: a race of more than one, Riga's on the rallycross, 27 Dec 2026: the gates and the line over again for each, and AT, how far along the
+// (laps: a race of more than one, as Riga's on the rallycross had from 27 to 30 Dec 2026: the gates and the line over again for each, and AT, how far along the
 // whole race each stands, in lap points)
 export function makeCourse(LAP, PACE, laps = 1) {
   const LAP_GATES = lapGates(LAP);
@@ -270,7 +270,7 @@ function bikCourse() {
   return c;
 }
 // Where a room's races are when that is not its circuit (Martin, 27 Dec 2026: "shift the race part of bikernieki to this smaller track"): Riga's on
-// Biķernieki's rallycross, three laps (src/race/bikrxrace.js), with its own lap's seconds (src/race/bikrxrules.js) counted over each
+// Biķernieki's rallycross, one lap since 30 Dec 2026 (BIKRX_LAPS, src/race/bikrxrace.js), with its own lap's seconds (src/race/bikrxrules.js) counted over each
 function bikRxCourse() {
   const c = makeCourse(BIKRX_LAP, BIKRX_PACE, BIKRX_LAPS);
   c.cutPen = (f, spec) => (f && f.xs.length > 1 && spec ? BIKRX_CHECK.rxRacePen(f.xs, f.zs, f.ws, dimsOf(spec)) : 0);

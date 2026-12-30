@@ -34,6 +34,7 @@ import { ALONG, WALL_ALONG, wallsAlong } from './world/alongwall.js';
 import { createWaterMirror } from './world/watermirror.js';
 import { lightShadow } from './cars/carshadow.js';
 import { lightCar, CAR_LIGHT } from './cars/carlight.js';
+import { lampsHere } from './cars/lampbase.js';
 import { LAMPS, POOLS_NEAR, lampsPut } from './world/lightrays.js';
 import { createTerrain, SHEEN, SHEEN_RICH, DAPPLE, DAMP, WOOD, GREEN, SHORE, DRY_CAP, FINE, RAIN, lightGround, rainPut, dryPut, NOISE } from './world/terrain.js';
 import { BLADE_TONE, GRASS_FX, PIECE_FX, WHOLE_FX } from './world/rpl/grassfx.js';
@@ -590,6 +591,8 @@ const LAMPLIT = LOOK && BUILT_UP && LIGHT_LOOK && !isTouch && params.get('lampli
 // (and every car that is driven there has its lamps lit, a phone's page too: src/cars/carlights.js; ?carlights=0 without)
 const WORLD_LIT = !!parts[CITY].WORLD_BEAMS && params.get('worldlamps') !== '0';
 const CAR_LIT = LIGHT_LOOK && params.get('carlights') !== '0' && !!parts[CITY].createCarLights;
+// (one base for all cities' lamps, and the few figures that are this city's own: src/cars/lampbase.js)
+const LAMPS_HERE = CAR_LIT ? lampsHere(parts[CITY].CAR_LAMPS) : null;
 // (and what of that light shows in the air, in the pass of the sun's rays: two soft beams before each car, a glow in mist, steam, smoke, dust and whirled up leaves: CAR_AIR there; ?carrays=0 without)
 const CAR_RAYS = CAR_LIT && BUILT_UP && params.get('carrays') !== '0' && !!parts[CITY].CAR_BEAMS && !!parts[CITY].CAR_AIR;
 const temporal = LOOK && BUILT_UP ? createTemporal({ five: isTouch, corners: params.get('corner') !== '0', deep: (NORTH || EE_MORE) && params.get('deep') !== '0', lamps: LAMPLIT, beams: CAR_LIT ? (WORLD_LIT ? parts[CITY].WORLD_BEAMS : parts[CITY].CAR_BEAMS) : null, soaked: RAIN && !isTouch }) : null;
@@ -603,7 +606,7 @@ const RAYS_ANEW = NEW_RAYS && LIGHT_LOOK && params.get('sunrays') !== '0';
 // (Riga after rain: the street mirrored in its own wet stones, src/wetmirror.js; ?wetmirror=0 the picture round the car alone)
 const wetMirror = LOOK && RAIN && temporal && params.get('wetmirror') !== '0' ? parts[CITY].createWetMirror({ env: DAMP.env, prev: ENV_FADE.prev, fade: ENV_FADE.k, gain: DAMP.gain, noise: NOISE }) : null;
 // (the head lamps of Riga, Helsinki, Hämeenlinna and Rapla: what their light does once it has left them, src/cars/worldlamps.js; ?worldlamps=0 the beams alone)
-const worldLamps = CAR_LIT && temporal && WORLD_LIT ? parts[CITY].createWorldLamps({ noise: NOISE, phone: isTouch, city: parts[CITY].CAR_WORLD || null }) : null;
+const worldLamps = CAR_LIT && temporal && WORLD_LIT ? parts[CITY].createWorldLamps({ noise: NOISE, phone: isTouch, light: LAMPS_HERE }) : null;
 const lampLight = LAMPLIT ? parts[CITY].createLampLight(renderer, { dir: `${import.meta.env.BASE_URL}data/`, stand: (NORTH || EE_MORE) && params.get('lampshade') !== '0' }) : null;
 const poolsPut = () => { POOLS_NEAR.value = lampLight.on && lampLight.strength > 0 ? 62 : 0; };
 // (and the damp air of its narrow streets, a computer's: src/streetair.js; ?air=0 without)
@@ -639,7 +642,7 @@ renderer.shadowMap.type = THREE.PCFShadowMap;
 
 const scene = new THREE.Scene();
 skipHidden(scene);                // hidden places are not walked every frame (src/still.js)
-const carLights = CAR_LIT ? parts[CITY].createCarLights(scene, { phone: isTouch, beams: !!parts[CITY].CAR_BEAMS, night: parts[CITY].CAR_DARK || null, burn: parts[CITY].CAR_BURN || 0, fore: parts[CITY].CAR_FRONT ?? 1, heads: () => (props ? props.heads() : NO_HEADS()) }) : null;
+const carLights = CAR_LIT ? parts[CITY].createCarLights(scene, { phone: isTouch, beams: !!parts[CITY].CAR_BEAMS, night: LAMPS_HERE.night, burn: LAMPS_HERE.burn, fore: LAMPS_HERE.front, heads: () => (props ? props.heads() : NO_HEADS()) }) : null;
 scene.fog = new THREE.Fog(FOG_COLOR, 420, 2800);
 const camera = new THREE.PerspectiveCamera(58, innerWidth / innerHeight, 0.3, quality.far);
 // (what builds itself during a drive is made ready for the graphics card before it is shown: src/warm.js; ?warm=0 for the old way)

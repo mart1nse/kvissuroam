@@ -1,12 +1,13 @@
 // The drone flown from the car (src/drone.js; Martin, 29 Dec 2026). In a desktop browser, on the real page:
-//  - D sends it up behind the car, which stays in the picture; the car brakes and stands;
+//  - O sends it up behind the car, which stays in the picture; the car brakes and stands;
 //  - the arrows fly and turn it, 1 and 2 are its height, and none of them moves the car or votes for a race;
 //  - the mouse's wheel is its lens, from wide to long, and the car's view has its own again;
-//  - D, C, V and Esc bring the view back, from far off too; V sends it up where WASD drives;
+//  - O, C and Esc bring the view back, from far off too; D and V are nothing of its;
+//  - P fixes its shot: the car is driven and stays in the picture where it was, nothing between them; P again flies on, O is the car's view, P from there the shot again;
 //  - it goes into no house and not under the ground, keeps its reach and its height, and the map is there wherever it is;
 //  - none on a moving lap, under a race's hold, with the map open; put somewhere (H) or in the garage the view is the car's again;
 //  - a phone has none.
-// node --import ./tools/draw-nothing.mjs tools/drone-test.mjs [only=fly|walls|ways|phone, a minute each] [q=city=tallinn] [at=x,z,yaw] [shots=<dir>: pictures, without draw-nothing]
+// node --import ./tools/draw-nothing.mjs tools/drone-test.mjs [only=fly|walls|ways|fix|phone, a minute each] [q=city=tallinn] [at=x,z,yaw] [shots=<dir>: pictures, without draw-nothing]
 import { createRequire } from 'node:module';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const arg = (k, d = '') => { const a = process.argv.find((s) => s.startsWith(k + '=')); return a ? a.slice(k.length + 1) : d; };
@@ -46,7 +47,7 @@ await until(() => __game.input.enabled !== false, null, 30000); await p.waitForT
 
 let a, b, c;
 if (part('fly')) {
-await key('KeyD'); check('D sends it up', await flying());
+await key('KeyO'); check('O sends it up', await flying());
 a = await pose();
 check('about half the overhead view\'s height', a.y - a.ground > 9 && a.y - a.ground < 26, (a.y - a.ground).toFixed(1));
 check('the car is in the picture', a.sz < 1 && Math.abs(a.sx) < 0.9 && a.sy > -0.95 && a.sy < 0.3, `${a.sx.toFixed(2)}, ${a.sy.toFixed(2)}`);
@@ -75,8 +76,8 @@ await shot('tele');
 await wheel(100, 60); check('scrolling out a wide one', await until(() => __game.camera.fov > 82 && __game.camera.fov < 86, null, 15000), await p.evaluate(() => __game.camera.fov.toFixed(1)));
 check('and none in a wide one', await p.evaluate(() => __game.drone().tele === 0));
 await shot('wide');
-for (const back of ['KeyD', 'KeyC', 'KeyV', 'Escape']) {
-  if (!(await pose()).on) { await key('KeyD'); await flying(); }
+for (const back of ['KeyO', 'KeyC', 'Escape']) {
+  if (!(await pose()).on) { await key('KeyO'); await flying(); }
   await key(back); check(`${back} brings the view back`, await down());
 }
 check('Esc from the drone did not open the garage', await p.evaluate(() => __game.mode === 'drive'));
@@ -87,7 +88,7 @@ check('the camera is behind the car again', Math.hypot(a.cam[0] - a.cx, a.cam[2]
 
 if (part('walls')) {
 // low, straight on, many ways: never in a house, never under the ground, the map always there
-await key('KeyD'); await flying();
+await key('KeyO'); await flying();
 await p.evaluate(() => {
   const g = __game, d = g.drone(), w = g.world, W = window.__seen = { n: 0, inside: 0, under: 9, far: 0, high: 0, notReady: 0, step: 0, long: 0, n25: 0 };
   let l = null, t = performance.now();
@@ -121,26 +122,52 @@ a = await pose(); check('at the car at once', Math.hypot(a.cam[0] - a.cx, a.cam[
 check('the map round the car is there', await p.evaluate(() => __game.world.ready(__game.car.x, __game.car.z)));
 }
 
+if (part('fix')) {
+await key('KeyO'); check('up', await flying());
+await hold('Digit4', () => __game.drone().away > 21); await p.waitForTimeout(1200);
+a = await pose(); await key('KeyP'); await until(() => __game.drone().pose.state === 'fix'); await p.waitForTimeout(600); b = await pose();
+check('P leaves the picture as it is', Math.abs(b.sx - a.sx) < 0.03 && Math.abs(b.sy - a.sy) < 0.03, `${a.sx.toFixed(3)},${a.sy.toFixed(3)} ${b.sx.toFixed(3)},${b.sy.toFixed(3)}`);
+check('the car\'s gauges are back, the drone\'s keys gone', await p.evaluate(() => !document.body.classList.contains('droning') && document.querySelector('#drone').classList.contains('hidden')));
+await p.evaluate(() => { const g = __game, d = g.drone(), w = g.world, W = window.__fix = { n: 0, out: 0, under: 9, step: 0, near: 1e9, far: 0, inside: 0, moved: 0 }, V = g.camera.position.constructor, v = new V(); let l = null, la = null; const x0 = g.car.x, z0 = g.car.z;
+  const tick = () => { if (d.pose.state !== 'fix') return; const c = g.car, cam = g.camera.position; W.n++; W.moved = Math.max(W.moved, Math.hypot(c.x - x0, c.z - z0)); v.set(c.x, c.y + 0.6, c.z).project(g.camera); if (v.z > 1 || Math.abs(v.x) > 1 || Math.abs(v.y) > 1) W.out++;
+    W.under = Math.min(W.under, cam.y - w.heightAt(cam.x, cam.z)); const D = Math.hypot(cam.x - c.x, cam.z - c.z); W.near = Math.min(W.near, D); W.far = Math.max(W.far, D);
+    if (w.sdfAt(cam.x, cam.z) < -0.2 && cam.y < w.wallTop(cam.x, cam.z, cam.y)) W.inside++; requestAnimationFrame(tick); }; tick(); });
+await key('ArrowUp', 'keydown'); await until(() => window.__fix.moved > 60, null, 60000);
+for (let i = 0; i < 4; i++) { await key(i % 2 ? 'ArrowLeft' : 'ArrowRight', 'keydown'); await p.waitForTimeout(1200); await key(i % 2 ? 'ArrowLeft' : 'ArrowRight', 'keyup'); await p.waitForTimeout(1500); }
+await key('ArrowUp', 'keyup');
+const F = await p.evaluate(() => window.__fix); console.log('     ', JSON.stringify(F));
+check('the car is driven', F.moved > 60, F.moved.toFixed(0) + ' m'); check('and never leaves the picture', F.out < F.n * 0.02, `${F.out} of ${F.n}`);
+check('never under the ground', F.under > 0.3, F.under.toFixed(2)); check('hardly ever in a house', F.inside < F.n * 0.03, `${F.inside} of ${F.n}`);
+await shot('fixed');
+await key('KeyP'); await until(() => __game.drone().pose.state === 'fly', null, 15000); c = await pose();
+check('P again: the drone flies', c.state === 'fly' && await until(() => Math.hypot(__game.car.vx, __game.car.vy) < 0.5, null, 20000));
+await key('KeyP'); await until(() => __game.drone().pose.state === 'fix'); await key('KeyO'); check('O from the fixed shot: the car\'s view', await down());
+await p.waitForTimeout(500); a = await pose(); check('behind the car', Math.hypot(a.cam[0] - a.cx, a.cam[2] - a.cz) < 14);
+await key('KeyP'); check('P from the car: the shot again', await until(() => __game.drone().pose.state === 'fix' && __game.drone().mix === 1, null, 10000)); b = await pose(); check('with the car in it', Math.abs(b.sx) < 1 && Math.abs(b.sy) < 1, `${b.sx.toFixed(2)},${b.sy.toFixed(2)}`);
+await key('KeyC'); check('C: the car\'s view', await down());
+await key('KeyI'); await p.waitForTimeout(400); check('I opens the options', await p.evaluate(() => !document.querySelector('#options, #opt, [data-panel="options"]')?.classList.contains('hidden')));
+}
+
 if (part('ways')) {
 { // a lap on the move and a race's grid refuse it; a lap that stands ends; a race that takes the car while it flies has the view back
   const say = (o, k, v) => p.evaluate(([o, k, v]) => Object.defineProperty(__game[o](), k, { configurable: true, get: () => v }), [o, k, v]);
   const speed = (v) => p.evaluate((v) => { __game.car.vx = v; }, v);
-  await say('race', 'running', true); await speed(20); await key('KeyD');
+  await say('race', 'running', true); await speed(20); await key('KeyO');
   check('a lap on the move is not lost to it', !(await pose()).on);
-  await until(() => Math.abs(__game.car.vx) < 0.5, null, 20000); await p.waitForTimeout(500); await key('KeyD'); check('from a standstill it goes up', await flying(), await p.evaluate(() => JSON.stringify([__game.car.vx, __game.car.crash, __game.drone().pose.state, [...document.querySelectorAll('#hud *')].filter((e) => !e.children.length && /DRONE/.test(e.textContent)).map((e) => e.textContent)])));
+  await until(() => Math.abs(__game.car.vx) < 0.5, null, 20000); await p.waitForTimeout(500); await key('KeyO'); check('from a standstill it goes up', await flying(), await p.evaluate(() => JSON.stringify([__game.car.vx, __game.car.crash, __game.drone().pose.state, [...document.querySelectorAll('#hud *')].filter((e) => !e.children.length && /DRONE/.test(e.textContent)).map((e) => e.textContent)])));
   await say('race', 'running', false);
   await say('raceMode', 'holding', true); check('a race takes the car: the car\'s view', await down());
-  await key('KeyD'); await p.waitForTimeout(300); check('none on a race\'s grid', !(await pose()).on);
+  await key('KeyO'); await p.waitForTimeout(300); check('none on a race\'s grid', !(await pose()).on);
   await say('raceMode', 'holding', false);
 }
-await key('KeyM'); await p.waitForTimeout(600); await key('KeyD'); await p.waitForTimeout(300);
+await key('KeyM'); await p.waitForTimeout(600); await key('KeyO'); await p.waitForTimeout(300);
 check('none with the map open', !(await pose()).on); await key('KeyM'); await p.waitForTimeout(600);
-await key('KeyD'); await flying(); await key('KeyH'); check('H: the car\'s view again', await down()); await p.waitForTimeout(4000);
+await key('KeyO'); await flying(); await key('KeyH'); check('H: the car\'s view again', await down()); await p.waitForTimeout(4000);
 await until(() => { const r = document.querySelector('#ready'); return !r || r.classList.contains('hidden') || getComputedStyle(r).opacity === '0'; }, null, 30000);
 await p.waitForTimeout(3000);
-await key('KeyD'); await flying(); await key('KeyG'); check('G: the garage', await down() && await p.evaluate(() => __game.mode === 'menu' && !document.body.classList.contains('droning')));
+await key('KeyO'); await flying(); await key('KeyG'); check('G: the garage', await down() && await p.evaluate(() => __game.mode === 'menu' && !document.body.classList.contains('droning')));
 await p.evaluate(() => { __game.startDriving(true); __game.input?.setWasd?.(true); }); await until(() => __game.mode === 'drive' && !__game.flying); await p.waitForTimeout(3000);
-if (await p.evaluate(() => !!__game.input?.wasd)) { await key('KeyD'); await p.waitForTimeout(400); check('WASD: D steers', !(await pose()).on); await key('KeyV'); check('WASD: V sends it up', await flying()); await key('KeyV'); await down(); } else console.log('     (no input in the test hook: WASD not tried)');
+if (await p.evaluate(() => !!__game.input?.wasd)) { await key('KeyD'); await key('KeyV'); await p.waitForTimeout(400); check('WASD: D and V do not', !(await pose()).on); await key('KeyO'); check('WASD: O does', await flying()); await key('KeyO'); await down(); } else console.log('     (no input in the test hook: WASD not tried)');
 }
 await browser.close();
 console.log(bad ? `${bad} FAILED` : 'all ok');

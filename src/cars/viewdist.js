@@ -21,11 +21,12 @@ export function rearShift(spec) {
 // The Impreza's distance from its own point. speed in m/s; near 0 CHASE, 1 CLOSE; more: a car's own `cam.dist`.
 // A phone goes out less with speed in both (Martin, 26 Dec 2026: "Only on mobile, don't let the chase cam go out that far with speed. Reduce the max amount
 // by 40%"), and CLOSE half of that again (the same evening: "reduce the close camera going out with speed once more, now by 50 percent less").
-// CLOSE's share of the way out with speed on a computer: from 4.8 m to 7 at 252 km/h (Martin, 30 Dec 2026: "change it from 8.6 to 7 and align the middle
-// distances accordingly"; 0.7 before).
-const CLOSE_OUT = 0.4088;
+// On a computer CLOSE goes out in one even slope, from 4.8 m to 6 at 252 km/h (Martin, 30 Dec 2026: "use the transition from 0-50kph to fill the area of
+// 0-100kph ... move away a bit slower. and then go smoothly to the next lenths. cap the max length at 6m"): 5.27 m, where it was at 50, is at 100 now, and
+// that lies on the straight line to 6. (Before: 8.6 m at most, 7 for a morning.)
+const CLOSE_MORE = 1.2 / 0.75;   // m, before the quarter CLOSE takes off everything
 export function viewDist(speed, near, touch, more = 0) {
   const out = Math.min(speed, 55) * 0.035 + Math.min(speed, 70) * 0.075;
-  const share = touch ? (1.2 - 0.5 * near) * 0.6 * (1 - 0.5 * near) : 1.2 + (CLOSE_OUT - 1.2) * near;
-  return (6.4 + 0.1 * (1 - near) + more + out * share) * (1 - 0.25 * near);
+  const way = touch ? out * (1.2 - 0.5 * near) * 0.6 * (1 - 0.5 * near) : out * 1.2 * (1 - near) + CLOSE_MORE * Math.min(speed / 70, 1) * near;
+  return (6.4 + 0.1 * (1 - near) + more + way) * (1 - 0.25 * near);
 }

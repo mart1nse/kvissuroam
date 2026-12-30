@@ -57,7 +57,7 @@ export function touchChoice({ box, view, driving, toast, go = () => location.rel
     const touched = (e) => {
       if (e.pointerType !== 'touch' || !driving() || ++n < 3) return;
       view.removeEventListener('pointerdown', touched);
-      toast('PEDALS ON THE SCREEN? OPTIONS (O) · TOUCH SCREEN', 5000);
+      toast('PEDALS ON THE SCREEN? OPTIONS (I) · TOUCH SCREEN', 5000);
     };
     view.addEventListener('pointerdown', touched);
   }

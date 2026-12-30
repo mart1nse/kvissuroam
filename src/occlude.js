@@ -66,24 +66,29 @@ export function createOcclusion(renderer, scene, camera, haze, enabled) {
   // (a shape's box, read straight off its list: three.js's own way makes a vector of each corner, and the houses of a
   // square that came into the picture together took 27 ms of one frame, 22 Dec 2026)
   // (`userData.box`: a piece that draws a part of a list it shares says where that part stands, the cells of a square's houses)
-  function boxPart(a, w, from, to, lo, hi) {
-    let x0 = lo[0], y0 = lo[1], z0 = lo[2], x1 = hi[0], y1 = hi[1], z1 = hi[2];
+  // (`b`: the box so far, lowest x y z, then highest. A few hundred points a call: gone over in one call, the loop was compiled while it first ran,
+  // before the browser had ever come to the lines after it, and that code was thrown out at the end of call after call, up to 93
+  // times on a lap of Rapla, 30 Dec 2026)
+  const emptyBox = () => Float64Array.of(Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity);
+  function boxFew(a, w, from, to, b) {
+    let x0 = b[0], y0 = b[1], z0 = b[2], x1 = b[3], y1 = b[4], z1 = b[5];
     for (let i = from * w, n = to * w; i < n; i += w) {
       const x = a[i], y = a[i + 1], z = a[i + 2];
       if (x < x0) x0 = x; if (x > x1) x1 = x;
       if (y < y0) y0 = y; if (y > y1) y1 = y;
       if (z < z0) z0 = z; if (z > z1) z1 = z;
     }
-    lo[0] = x0; lo[1] = y0; lo[2] = z0; hi[0] = x1; hi[1] = y1; hi[2] = z1;
+    b[0] = x0; b[1] = y0; b[2] = z0; b[3] = x1; b[4] = y1; b[5] = z1;
   }
+  function boxPart(a, w, from, to, b) { for (let i = from; i < to; i += 400) boxFew(a, w, i, Math.min(to, i + 400), b); }
   function boxOf(g) {
     if (g.userData.box) { g.boundingBox = g.userData.box; return; }
     const P = g.attributes.position, a = P.array, w = P.itemSize;
     if (P.isInterleavedBufferAttribute || P.normalized || w < 3 || g.morphAttributes.position) { g.computeBoundingBox(); return; }
-    const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
-    boxPart(a, w, 0, P.count, lo, hi);
+    const b = emptyBox();
+    boxPart(a, w, 0, P.count, b);
     g.boundingBox ||= new THREE.Box3();
-    g.boundingBox.min.fromArray(lo); g.boundingBox.max.fromArray(hi);
+    g.boundingBox.min.fromArray(b); g.boundingBox.max.fromArray(b, 3);
   }
   function watch(o, boxed = false) {
     if (o.userData.occ) return;
@@ -154,18 +159,18 @@ export function createOcclusion(renderer, scene, camera, haze, enabled) {
   function measureLater(o) {
     const g = o.geometry, P = g.attributes.position;
     if (g.userData.box || (g.userData.boxed && g.boundingBox) || !P.array || P.isInterleavedBufferAttribute || P.normalized || P.itemSize < 3 || g.morphAttributes.position || P.count <= PART) return false;
-    half = { o, g, P, v: P.version, sum: someOf(P.array), i: 0, lo: [Infinity, Infinity, Infinity], hi: [-Infinity, -Infinity, -Infinity] };
+    half = { o, g, P, v: P.version, sum: someOf(P.array), i: 0, b: emptyBox() };
     return true;
   }
   function measure() {
     const h = half, a = h.P.array, w = h.P.itemSize;
     if (!h.o.parent || !a || h.g.attributes.position !== h.P || h.P.version !== h.v || h.o.userData.occ) { half = null; return; }      // (gone, let go or changed meanwhile: looked at again in the next round)
-    boxPart(a, w, h.i, h.i = Math.min(h.P.count, h.i + PART), h.lo, h.hi);
+    boxPart(a, w, h.i, h.i = Math.min(h.P.count, h.i + PART), h.b);
     if (h.i < h.P.count) return;
     half = null;
     if (someOf(a) !== h.sum) return;      // (moved in place while it was measured)
     h.g.boundingBox ||= new THREE.Box3();
-    h.g.boundingBox.min.fromArray(h.lo); h.g.boundingBox.max.fromArray(h.hi);
+    h.g.boundingBox.min.fromArray(h.b); h.g.boundingBox.max.fromArray(h.b, 3);
     watch(h.o, true);
   }
   function scan() {

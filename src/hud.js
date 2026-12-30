@@ -242,6 +242,18 @@ export function createHud(world) {
       // Martin 19 Dec 2026: "over lapping texts at lap end")
       const lsplit = !document.body.classList.contains('touch') && document.querySelector('#lap:not(.hidden)') && document.querySelector('#lapsplit:not(.hidden)');
       if (lsplit) under = Math.max(under, lsplit.getBoundingClientRect().bottom + 8);
+      // (and on a computer every message goes below a lap's clock panel and the rows of track and city buttons: somebody's
+      // record lay behind both, half of it unreadable; Martin 30 Dec 2026: "on desktop perhaps move this a bit lower")
+      if (!small && !jump && !document.body.classList.contains('touch')) {
+        let low = 0;
+        for (const p of document.querySelectorAll(':is(#lap, #rxlap):not(.hidden)')) if (p.offsetParent) low = Math.max(low, p.getBoundingClientRect().bottom);
+        const row = low && document.querySelector('#trackpills');
+        if (row?.offsetParent) low = Math.max(low, row.getBoundingClientRect().bottom);
+        if (low) under = Math.max(under, low + 12);
+        // (and below another city's news while it shows there, src/recnote.js)
+        const news = low && document.querySelector('#recnote.on');
+        if (news) under = Math.max(under, news.getBoundingClientRect().bottom + 8);
+      }
       const again = document.querySelector('#stageagain:not(.hidden)');
       if (again) under = Math.max(under, again.getBoundingClientRect().bottom + 6);
       const touch = document.body.classList.contains('touch');

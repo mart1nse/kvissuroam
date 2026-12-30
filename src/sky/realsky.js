@@ -101,11 +101,19 @@ const NIGHT = /* glsl */ `  // (northern lights and stars, behind every cloud: n
     }
   }
 `;
+// (the great white sun of Riga's galaxy skies, told by its size: rose at its foot, over a pale blush into a white that cools a little at its top, and
+// a touch darker towards its rim, as a real one is. Martin, 30 Dec 2026, out of four drafts: "White to rose")
+const WHITE_SUN = STAR_CLOUDS ? `    if (T_fxA.y > 1.0) {
+      vec3 w = mix(vec3(0.84, 0.54, 0.72), vec3(0.86, 0.70, 0.80), smoothstep(-0.95, -0.30, y));
+      w = mix(mix(w, vec3(0.86, 0.84, 0.84), smoothstep(-0.30, 0.45, y)), vec3(0.84, 0.87, 0.88), smoothstep(0.45, 0.95, y));
+      sunCol = mix(sunCol, w * (1.0 - 0.08 * smoothstep(0.55, 1.0, ang / R)), min(1.0, 4.0 * (T_fxA.y - 1.0)));
+    }
+` : '';
 const SUN = /* glsl */ `  float ang = acos(clamp(dot(d, uSun), -1.0, 1.0)), R = 0.088 * max(1.0, T_fxA.y);      // (slits over 1: a sun that much larger)
   if (ang < R * 3.2) {
     float y = (d.y - uSun.y) / R;
     vec3 sunCol = mix(T_discL, T_discH, smoothstep(-0.95, 0.55, y));
-    float disc = (1.0 - smoothstep(R * 0.93, R * 1.01, ang)) * (1.0 + min(T_fxC.x, 0.0)), bar = 1.0;
+${WHITE_SUN}    float disc = (1.0 - smoothstep(R * 0.93, R * 1.01, ang)) * (1.0 + min(T_fxC.x, 0.0)), bar = 1.0;
     if (y < 0.25 && uLay.w < 0.5 && T_fxC.x + T_fxB.z < 0.5) {
       float k = (0.25 - y) / 1.25, wob = texture2D(tM, vec2(dot(d.xz, vec2(-sw.y, sw.x)) * 1.7, y * 0.09)).r;
       bar = 1.0 - 0.85 * smoothstep(0.42, 0.62 + 0.2 * (1.0 - k), abs(fract(k * 4.6 + 0.35 * wob) - 0.5) + 0.30 * k) * smoothstep(0.0, 0.25, k);

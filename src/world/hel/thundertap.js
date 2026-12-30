@@ -1,7 +1,7 @@
 // How the Anderson's boards round the Helsinki Thunder circuit show that they can be pressed (Martin, 30 Dec 2026, of five drafts: "have the drip happen in all the andersons
 // logos, can be with lower freequency and not make any graphics heavier. regarding the link I like to loose corner, coult the loose corner thext be the text tap in addiiton to the
 // arrow? make it open every now and then. perhaps thunder spawn is always open"). A drop falls into the mark every 8 s and its rings run out over the cloth, turning the letters
-// they pass teal (black on a teal board); every other time the board's upper left corner comes loose after them, TAP and an arrow under it. By the mark, never over the name (he, the
+// they pass teal (black on a teal board); every other time a corner of the board at the left comes loose after them, TAP and an arrow under it. By the mark, never over the name (he, the
 // same day: "make the corner where the logo is on the left be opening up? then it would not go over the text"). By the spawn it opens and shuts all the time ("show tap for 2 sec, then close it for one second and then show again").
 // `?adtap=0` without.
 //
@@ -9,7 +9,8 @@
 // it is by two bytes (`aTap`), the corners' program works out how far its drop and its corner are, and only an Anderson's own dots look at it. What is asked in dots is the
 // boards' picture's (tools/hel/thunder/boards.py, ADS): the long board lies 764 wide and 146 high in it, the small one 256 by 112.
 // On a computer a mouse pointer that clicks is there in the place of TAP (he, that afternoon: "keep tap for phones. for computers instead of tap perhaps a click icon of sorts?"); which
-// of the two is settled as the page starts (`TOUCH`), so a page has the one program as before.
+// of the two is settled as the page starts (`TOUCH`), so a page has the one program as before. The long boards open at the lower left corner since then, on phones too
+// (he, the same day: "would fit a bit better if this lower left corner would be turned open"); the small ones keep the upper one, their name stands in the lower.
 import * as THREE from 'three';
 import { TOUCH } from '../../touch.js';
 
@@ -93,16 +94,18 @@ if ( vTap.z > 0.5 ) {
 		}
 		diffuseColor.rgb = mix( diffuseColor.rgb, tNew, fade * max( lit * ink, 0.75 * line * cloth ) );
 	}
-	// ---- the loose corner: how far from the board's left side, how far under its top (on the small one it ends beside the mark)
+	// ---- the loose corner: how far from the board's left side, how far under its top, or over its foot (on the small one it ends beside the mark)
 	if ( vTap.y > 0.01 ) {
 		float kc = small ? 0.6 : 1.0;
-		vec2 c = p / kc, leg = vec2( 190.0, 106.0 ) * vTap.y;
+		vec2 c = p / kc, sign = c;
+		if ( ! small ) { c.y = 146.0 - c.y; sign += ${TOUCH ? 'vec2( 0.0, - 99.0 )' : 'vec2( 13.0, - 66.0 )'}; }
+		vec2 leg = vec2( 190.0, 106.0 ) * vTap.y;
 		float len = length( leg ), over = dot( c, leg.yx ) / len - leg.x * leg.y / len, s = dot( c - vec2( leg.x, 0.0 ), vec2( - leg.x, leg.y ) ) / ( len * len ), aw = tw / kc;
 		// (the flap: a curved triangle folded up over the cloth)
 		float tip = 30.0 * vTap.y * pow( clamp( s < 0.74 ? s / 0.74 : ( 1.0 - s ) / 0.26, 0.0, 1.0 ), 0.8 );
 		if ( over < 0.0 ) {
 			vec3 b = tTeal * ( 0.62 + 0.38 * smoothstep( 0.0, 16.0, - over ) );
-			b = mix( b, vec3( 1.15 ), smoothstep( 2.9 + aw, 2.9 - aw, tapSign( c ) ) );
+			b = mix( b, vec3( 1.15 ), smoothstep( 2.9 + aw, 2.9 - aw, tapSign( sign ) ) );
 			diffuseColor.rgb = b;
 		} else if ( s > 0.0 && s < 1.0 ) {
 			diffuseColor.rgb *= 1.0 - 0.42 * smoothstep( 16.0, 0.0, over - tip ) * smoothstep( 0.0, 10.0, tip );

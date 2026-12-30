@@ -27,8 +27,11 @@ const BIG = 3.3, PHONE = 0.4;                            // (the share of the ru
 // (`cap`: the most of a kind that are ever round a car). A grain is a crumb a third to nine tenths of its size, drawn only where it is more than a pixel
 const FAR_SEEN = PARNU && !TOUCH;
 const caps = FAR_SEEN ? [3600, 5400, 5200] : PARNU ? [1500, 2300, 3600] : RAPLA ? [700, 1000, 1800] : [600, 900, 1300];
-export const LAP_KINDS = { roll: { ...BITS.roll, see: FAR_SEEN ? 40 : 26, phone: 1, cap: caps[0] }, crumb: { ...BITS.crumb, see: FAR_SEEN ? 38 : 26, phone: 1, cap: caps[1] }, stone: { ...BITS.stone, cap: 520 }, pebble: { ...BITS.pebble, cap: 300 },
-  grain: { ...BITS.crumb, of: 'crumb', see: 20, fine: 4, phone: 1, spare: 0, cap: caps[2] } };
+// Rapla alone in Estonia has lamps that light the road, and a low sun: the rubber's own brown grey (0x74716d) came out as pale rims in them and the big bits looked like stones
+// (Martin, 30 Dec 2026, of Thunder's, then "check that they have the earlier fix for all worlds w front lights"). A third as light there
+const SOOT = RAPLA ? { pale: 0.3, glow: 0.02 } : {};
+export const LAP_KINDS = { roll: { ...BITS.roll, see: FAR_SEEN ? 40 : 26, phone: 1, ...SOOT, cap: caps[0] }, crumb: { ...BITS.crumb, see: FAR_SEEN ? 38 : 26, phone: 1, ...SOOT, cap: caps[1] }, stone: { ...BITS.stone, cap: 520 }, pebble: { ...BITS.pebble, cap: 300 },
+  grain: { ...BITS.crumb, of: 'crumb', see: 20, fine: 4, phone: 1, spare: 0, ...SOOT, cap: caps[2] } };
 // how many bits the page's one engine keeps places for, beside its leaves
 export const LAP_ROOM = (phone) => (PARNU ? (phone ? 17000 : 46000) : RAPLA ? (phone ? 4000 : 9000) : phone ? 2400 : 5500);
 const TARMAC = ['toome line', 'pirita line', 'audru line', 'rapla kart line'], GRAVEL = ['rallycross line', 'rapla supermoto line'];

@@ -3291,7 +3291,10 @@ and all tools in order, `tools/riga/parts/` each part's. A key of its own: `?fin
     reads it: up off the wet road onto walls and crowns, back from a street's windows, two shadows a post or parked car, the lamps in dark glass, signs and reflectors that answer. Which walls, posts and signs is asked
     of the world some seven times a second (`gather`, `meet`), so a new house, lamp or sign needs nothing for it. Riga's evening is bright, so its `gain` is 12.
     In Helsinki, Hämeenlinna and Rapla too since 30 Dec 2026 (Martin: "they look a m a z i n g", then "add these to other ones as well with headlights. tone it a bit down perhaps for helsinki and rapla"): `DARK` there, gain 5 and
-    Rapla's 4, a city's own figures in its `CAR_WORLD`. Their frame's alpha is not wetness, so only a wet city's program reads it (`WET`). Some 1 % of a frame in each on the software card, Riga the same.
+    Rapla's 4, a city's own figures in its `CAR_WORLD`. Their frame's alpha is not wetness, so only a wet city's program reads it (`WET`).
+    Rapla's head lamps are half as strong in all of it since that afternoon (`CAR_FRONT` in `src/cities/estonia.js`; he: "reduce the intensity of the lights anyway by 50% in rapla"); the red behind is not.
+    And a pass at half the frame reads the frame's depths by whole dots (`texelFetch` at twice its own pixel), never by shares of the screen: where the frame's height is odd the middle row looked right between two rows,
+    which a real card takes for one, and a bright line lay flickering across the road before the car (the same day; `spotAt` there, `spot` in `src/lamplight.js`). No picture made on the test machine shows it. Some 1 % of a frame in each on the software card, Riga the same.
     And for whoever stands before the car they burn (30 Dec; he: "have them show that they are working when looking form the front too"; `CAR_BURN` in `src/cities/riga.js`, `burns` in `carlights.js`): a small white light in
     each lamp and a glow that swells as the eye comes into its beam. 0.6 of that in the three others.
   - One wind (`src/world/wind.js`, Finland's own): the mist, the steam, and cloth in the places made in Blender (`src/world/blown.js`: a `sheet` part beside a pole is a flag, a hanging one a banner, a roof

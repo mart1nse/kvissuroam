@@ -31,7 +31,7 @@ in vec2 vUv;
 out vec4 outColor;
 uniform highp sampler2D tDepth;
 uniform mat4 uInv;                    // the screen to the camera's space
-uniform vec2 uHalf, uOff;             // the light picture's size; where in its pixel each looks this frame (its share of the screen)
+uniform vec2 uDot;                    // which of its four dots of the frame each looks at this time (0 or 1 each way)
 `;
 const LIGHT = HEAD + /* glsl */ `
 uniform sampler2D tLeaf;
@@ -46,7 +46,11 @@ uniform vec3 uCarBox[${CARS}];
 uniform vec4 uP[${N * POSTS}];                // what stands upright by each lamp: its place, half its width (under 0: a sign, a plate over a thin post), its top
 uniform vec4 uB[${N * BOXES}], uQ[${N * BOXES}];      // and boxes: the middle, half the length and width (the length under 0: a parked car); the way the length goes, foot, top
 #endif
-vec3 spot(vec2 uv) { float z = textureLod(tDepth, uv, 0.0).r * 2.0 - 1.0; vec4 e = uInv * vec4(uv * 2.0 - 1.0, z, 1.0); return uEye * (e.xyz / e.w); }
+// (by the frame's own dots, never by shares of the screen, or a line lies across the picture's middle where its height is odd: src/cars/worldlamps.js)
+vec3 spot(ivec2 q) {
+  ivec2 size = textureSize(tDepth, 0);
+  vec4 e = uInv * vec4((vec2(q) + 0.5) / vec2(size) * 2.0 - 1.0, texelFetch(tDepth, clamp(q, ivec2(0), size - 1), 0).r * 2.0 - 1.0, 1.0); return uEye * (e.xyz / e.w);
+}
 float leaf(vec2 uv, float lod) { float t = textureLod(tLeaf, uv, lod).r; return max(t * t, 0.004); }
 // how many metres of a box the way from o along w goes through before d
 float through(vec3 o, vec3 w, float d, vec3 lo, vec3 hi) {
@@ -55,13 +59,13 @@ float through(vec3 o, vec3 w, float d, vec3 lo, vec3 hi) {
 }
 void main() {
   outColor = vec4(0.0);
-  vec2 at = vUv + uOff, px = 0.5 / uHalf;
-  if (textureLod(tDepth, at, 0.0).r > 0.99999) return;
+  ivec2 at = min(ivec2(gl_FragCoord.xy) * 2 + ivec2(uDot), textureSize(tDepth, 0) - 1);
+  if (texelFetch(tDepth, at, 0).r > 0.99999) return;
   vec3 p = spot(at);
   float far = length(p);
   if (far > uReach + 24.0) return;
   // which way it faces, by its neighbours: on each side the nearer one in depth, or an edge would read as a slope
-  vec3 a = spot(at + vec2(px.x, 0.0)) - p, b = p - spot(at - vec2(px.x, 0.0)), c = spot(at + vec2(0.0, px.y)) - p, e = p - spot(at - vec2(0.0, px.y));
+  vec3 a = spot(at + ivec2(1, 0)) - p, b = p - spot(at - ivec2(1, 0)), c = spot(at + ivec2(0, 1)) - p, e = p - spot(at - ivec2(0, 1));
   vec3 n = cross(dot(a, a) < dot(b, b) ? a : b, dot(c, c) < dot(e, e) ? c : e);
   n /= length(n) + 1e-12;
   float sum = 0.0;
@@ -153,7 +157,7 @@ const CROWN = { 4: [0.46, 0.46, 1.3, 0.62], 16: [0.46, 0.46, 1.4, 0.62], 5: [0.7
 
 export function createLampLight(renderer, { dir = '/data/', stand = false } = {}) {
   const v4 = (n) => Array.from({ length: n }, () => new THREE.Vector4());
-  const shared = { tDepth: { value: null }, uInv: { value: new THREE.Matrix4() }, uHalf: { value: new THREE.Vector2() }, uOff: { value: new THREE.Vector2() } };
+  const shared = { tDepth: { value: null }, uInv: { value: new THREE.Matrix4() }, uDot: { value: new THREE.Vector2() } };
   const mat = (fragmentShader, uniforms, more = {}) => new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: VERT, fragmentShader, uniforms: { ...shared, ...uniforms }, depthTest: false, depthWrite: false, toneMapped: false, fog: false, ...more });
   const light = mat(LIGHT, {
     tLeaf: { value: leafPicture(dir + 'north/leafshade.webp') }, uEye: { value: new THREE.Matrix3() }, uN: { value: 0 }, uCars: { value: 0 }, uReach: { value: 70 }, uTurn: { value: 0 }, uPix: { value: 0.001 },
@@ -296,13 +300,13 @@ export function createLampLight(renderer, { dir = '/data/', stand = false } = {}
       const a = Math.max(2, w >> 1), b = Math.max(2, h >> 1);
       if (pic.width !== a || pic.height !== b) pic.setSize(a, b);
       no = (no + 1) % 64;
-      shared.tDepth.value = frame.depthTexture; shared.uInv.value.copy(camera.projectionMatrixInverse); shared.uHalf.value.set(a, b);
-      shared.uOff.value.set((no & 1 ? 0.5 : -0.5) / w, (no & 2 ? 0.5 : -0.5) / h);
+      shared.tDepth.value = frame.depthTexture; shared.uInv.value.copy(camera.projectionMatrixInverse);
+      shared.uDot.value.set(no & 1, (no >> 1) & 1);
       U.uEye.value.setFromMatrix4(camera.matrixWorld); U.uTurn.value = (no * 0.618034) % 1; U.uPix.value = 2 / (camera.projectionMatrix.elements[5] * h);
       const e = camera.matrixWorld.elements;
       for (let i = 0; i < U.uCars.value; i++) U.uCar.value[i].copy(goes[i].matrixWorld || goes[i]).invert().multiply(from.makeTranslation(e[12], e[13], e[14]));
       pass(light, pic);
-      temporal.lamplight(pic.texture, colour, at.set(a, b, shared.uOff.value.x, shared.uOff.value.y));
+      temporal.lamplight(pic.texture, colour, at.set(a, b, shared.uDot.value.x, shared.uDot.value.y));
     },
   };
   const goes = new Array(CARS).fill(null), from = new THREE.Matrix4();

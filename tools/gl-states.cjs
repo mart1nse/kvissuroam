@@ -8,7 +8,7 @@
 //   vertex program made ONCE MORE, at that drawing, while everybody waits (ANGLE: `getSignature` and
 //   `getVertexExecutableForCachedInputLayout` in ProgramExecutableD3D.cpp; the formats marked VERTEX_CONVERT_GPU in
 //   formatutils11.cpp). So does a framebuffer with other colour pictures than the first (`updateCachedOutputLayout`).
-// - a Mac (Metal): the driver makes a "pipeline" for each program with each layout of its shape's lists (kind, place, step),
+// - a Mac (Metal): the driver makes a "pipeline" for each program with each layout of its shape's lists (kind, step),
 //   each kind of picture drawn into, each way of blending and each colour mask (`RenderPipelineDesc` in mtl_state_cache.h).
 // `__gls.vs` are the vertex programs made again on Windows, `__gls.pipes` the pipelines, each with the frame it was first met.
 module.exports = () => {
@@ -21,8 +21,11 @@ module.exports = () => {
   wrap('enableVertexAttribArray', (gl, [i]) => { at(i).on = true; vao.key = null; });
   wrap('disableVertexAttribArray', (gl, [i]) => { at(i).on = false; vao.key = null; });
   wrap('vertexAttribDivisor', (gl, [i, d]) => { at(i).div = d; vao.key = null; });
-  wrap('vertexAttribPointer', (gl, [i, size, type, norm, stride, off]) => { const a = at(i); a.sig = type === 5126 || type === 5131 || norm ? 'f' : (type === 5121 || type === 5123 || type === 5125 ? 'u' : 'i'); a.fmt = `${type}x${size}${norm ? 'n' : ''}`; a.lay = `${stride}:${off}`; vao.key = null; });
-  wrap('vertexAttribIPointer', (gl, [i, size, type, stride, off]) => { const a = at(i); a.sig = 'f'; a.fmt = `${type}x${size}I`; a.lay = `${stride}:${off}`; vao.key = null; });
+  // (where in its buffer a list begins is no part of it: ANGLE hands Metal every list at offset 0 of its own binding, and only the step counts, `setupDraw` in
+  // VertexArrayMtl.mm. Until 30 Dec 2026 the start was counted, and each piece on a shared list, src/world/shelf.js, read as a new kind)
+  const wide = (type, size) => size * ({ 5120: 1, 5121: 1, 5122: 2, 5123: 2, 5131: 2 }[type] || 4);
+  wrap('vertexAttribPointer', (gl, [i, size, type, norm, stride, off]) => { const a = at(i); a.sig = type === 5126 || type === 5131 || norm ? 'f' : (type === 5121 || type === 5123 || type === 5125 ? 'u' : 'i'); a.fmt = `${type}x${size}${norm ? 'n' : ''}`; a.lay = stride || wide(type, size); vao.key = null; });
+  wrap('vertexAttribIPointer', (gl, [i, size, type, stride, off]) => { const a = at(i); a.sig = 'f'; a.fmt = `${type}x${size}I`; a.lay = stride || wide(type, size); vao.key = null; });
   wrap('useProgram', (gl, [p]) => { prog = p; });
   const info = (gl, p) => { let q = progs.get(p); if (!q) { q = { id: ++ids, at: [] }; const n = gl.getProgramParameter(p, 35721); for (let i = 0; i < n; i++) { const a = gl.getActiveAttrib(p, i), l = gl.getAttribLocation(p, a.name); if (l < 0) continue; const m = a.type === 35676 ? 4 : a.type === 35675 ? 3 : 1; for (let k = 0; k < m; k++) q.at.push([l + k, a.name]); } progs.set(p, q); } return q; };
   // the pictures drawn into

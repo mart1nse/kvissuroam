@@ -5,6 +5,7 @@
 // (tools/riga/bikernieki/kerb.py: red, white, bare concrete, yellow, red bleached to pink, three of each), one shape cut by squares of ground.
 import * as THREE from 'three';
 import { jobs } from '../../jobs.js';
+import { packedPhoto } from '../packfront.js';
 import { cutSquares } from '../cutsquares.js';
 import { slimNormals } from '../slim.js';
 import { ktx2Ready } from '../../ktx2.js';
@@ -144,6 +145,7 @@ export function* kerbMeshes(group, h, { phone = false } = {}) {
   slimNormals(geo);
   yield 'frame';
   while (!pic.done) yield 'wait';
+  if (phone && pic.map) { pic.map = yield* packedPhoto(pic.map); yield 'frame'; }
   const mat = new THREE.MeshLambertMaterial({ map: pic.map, vertexColors: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
   if (pic.map) { jobs.upload(pic.map); yield; }
   for (const g of cutSquares(geo, 60)) {

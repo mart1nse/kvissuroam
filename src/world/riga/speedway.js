@@ -14,6 +14,7 @@ import { keepWet } from '../wettop.js';
 import { packedSteps } from '../../ktx2.js';
 import { skyPics } from '../../sky/skypics.js';
 import { bakedCopies, bakedLot, bakedMesh, bakedModels } from '../tln/bake.js';
+import { createShelf } from '../shelf.js';
 import { flatPaint } from '../tln/culture.js';
 import { SURFACE } from '../data.js';
 import { createSpeedLoose } from './speedloose.js';
@@ -153,8 +154,8 @@ export function createSpeedway(scene, world, { shadows = true, phone = false, su
   const share = (made) => {
     const ball = made[0].isInstancedMesh ? made[0].boundingSphere.clone() : made[0].geometry.boundingSphere.clone();
     for (const m of made) ball.union(m.isInstancedMesh ? m.boundingSphere : m.geometry.boundingSphere);
-    for (const m of made) { if (m.isInstancedMesh) m.boundingSphere = ball; else m.geometry.boundingSphere = ball.clone(); if (m.userData.beyond) m.userData.casts = true; group.add(m); }
-  };
+    for (const m of made) { if (m.isInstancedMesh) m.boundingSphere = ball; else m.geometry.boundingSphere = ball.clone(); if (m.userData.beyond) m.userData.casts = true; on.add(m); }
+  }, on = createShelf(group, phone);              // (a phone's small lists on shared ones)
   function* build() {
     const M = yield* bakedModels('speedwaythings');
     const S = yield* bakedModels('speedwaystands');
@@ -190,7 +191,7 @@ export function createSpeedway(scene, world, { shadows = true, phone = false, su
     // ---- the green net pegged down over the field, modelled on the measured ground (its heights are the map's own, over y)
     const nets = [];
     for (const [name, x, z, y] of PLAN.nets) if (M[name]) nets.push([M[name], x, y + NET_UP, z, 0]);
-    for (const m of yield* bakedLot(nets, { shadows: false, within: 420 * f, name: 'speedway nets' })) group.add(m);
+    for (const m of yield* bakedLot(nets, { shadows: false, within: 420 * f, name: 'speedway nets' })) on.add(m);
     yield;
     // ---- the fence: copies of a few bays, each leaned along the ground
     const lists = new Map();
@@ -208,6 +209,7 @@ export function createSpeedway(scene, world, { shadows = true, phone = false, su
       if (jobs.late()) yield;
     }
     for (const l of quarters.values()) { share(l); yield; }
+    yield* on.flush();
     // ---- the row of cones along the grass, a car sends them flying
     if (row.length) { cones = { made: bakedCopies(M.cone, row, { shadows: false, within: 140 * f, name: 'speedway cones' }), all: row.map(([x, y, z, yaw]) => ({ x, y, z, yaw, X: x, Y: y, Z: z, vx: 0, vy: 0, vz: 0, turn: 0, spin: 0, hit: false })) }; for (const m of cones.made) { m.boundingSphere.radius += 25; group.add(m); } }
     done = true;

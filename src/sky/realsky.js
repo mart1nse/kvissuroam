@@ -97,7 +97,7 @@ const NIGHT = /* glsl */ `  // (northern lights and stars, behind every cloud: n
     }
   }
 `;
-const SUN = /* glsl */ `  float ang = acos(clamp(dot(d, uSun), -1.0, 1.0)), R = 0.088;
+const SUN = /* glsl */ `  float ang = acos(clamp(dot(d, uSun), -1.0, 1.0)), R = 0.088 * max(1.0, T_fxA.y);      // (slits over 1: a sun that much larger)
   if (ang < R * 3.2) {
     float y = (d.y - uSun.y) / R;
     vec3 sunCol = mix(T_discL, T_discH, smoothstep(-0.95, 0.55, y));
@@ -109,7 +109,7 @@ const SUN = /* glsl */ `  float ang = acos(clamp(dot(d, uSun), -1.0, 1.0)), R = 
     // (the old sky's: straight slits, wider towards its foot)
     if (T_fxA.y > 0.0 && uEnv < 0.5) {
       float k = max(0.15 - y, 0.0) / 1.15, b = fract(k * 6.0 - 0.15), w = 0.18 + 0.38 * k;
-      bar = mix(bar, y < 0.15 ? smoothstep(w - 0.05, w + 0.05, b) * (1.0 - smoothstep(0.95, 1.0, b)) : 1.0, T_fxA.y);
+      bar = mix(bar, y < 0.15 ? smoothstep(w - 0.05, w + 0.05, b) * (1.0 - smoothstep(0.95, 1.0, b)) : 1.0, min(T_fxA.y, 1.0));
     }
     // (the moon: its own face, the seas, the highlands and the hills as they are, tools/sky/moon.py: how light its ground is and how warm
     // that grey. Even until the picture is there. The light ground stands a little under what the picture can show, or its craters burn out)

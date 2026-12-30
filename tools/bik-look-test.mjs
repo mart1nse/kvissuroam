@@ -50,7 +50,7 @@ for (const part of ['computer', 'phone']) {
   await p.evaluate(() => { __game.placeLook.again(); });
   await at(X, Z);
   ok(Math.abs((await all()).haze1 - 530) < 1, 'and all of it is back after RESET');
-  const theme = await p.evaluate(() => { const S = __game.newSky; S.put('sky', S.names.indexOf('ROSE')); return __game.lookGet('haze1'); });
+  const theme = await p.evaluate(() => { const S = __game.newSky; S.put('sky', S.names.indexOf('NEBULA')); return __game.lookGet('haze1'); });
   ok(Math.abs(theme - 360) < 1, 'another theme begins from the city\'s own values');
   await b.close();
 }

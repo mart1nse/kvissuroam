@@ -10,7 +10,7 @@ import { createRequire } from 'node:module';
 const { chromium } = createRequire(import.meta.url)('playwright');
 // where the camera stands and looks: x, metres over the ground, z; and how wide it sees, up and down
 const VIEW = {
-  riga: { page: 'riga=1&city=riga&sky=rose', eye: [472, 2.5, 452], look: [500, 12.4, 491], fov: 59 },
+  riga: { page: 'riga=1&city=riga', eye: [472, 2.5, 452], look: [500, 12.4, 491], fov: 59 },
   tartu: { page: 'city=tartu', eye: [1431, 3.6, 2836], look: [1397, 10.5, 2857], fov: 62 },
   tallinn: { page: 'city=tallinn&xmas=0', eye: [-5694, 3, 2900], look: [-5701, 16, 2960], fov: 60 },
   parnu: { page: 'city=parnu', eye: [2730, 6, 1862], look: [2744, 8, 2048], fov: 40 },

@@ -69,8 +69,8 @@ const CASES = [
   ['north', 'city=helsinki&fin=1&here=515,10190,0&aatest', false, true, 0, true],
   ['northPhone', 'city=helsinki&fin=1&here=515,10190,0', true, true, 0, true],
   ['northHml', 'city=hameenlinna&fin=1&here=2560,935,0&aatest', false, true, 0, true],
-  ['riga', 'city=riga&riga=1&aatest&sky=rose', false, true, 0, true],
-  ['rigaPhone', 'city=riga&riga=1&sky=rose', true, true, 0, true],
+  ['riga', 'city=riga&riga=1&aatest&sky=milky+way', false, true, 0, true],
+  ['rigaPhone', 'city=riga&riga=1&sky=milky+way', true, true, 0, true],
   ['rain', 'city=riga&riga=1&aatest', false, true, 0, true],        // (the wet streets' own mirror: src/wetmirror.js)
   ['rainPhone', 'city=riga&riga=1', true, true, 0, true],
   // (Estonia's cities with what is not live there yet, EE_MORE in src/city.js: all that the ground's program and the finish read there, and Rapla's head lights on the road)

@@ -31,10 +31,12 @@ const inLooks = (o) => { if (o.userData.within > 0 && o.frustumCulled) return fa
 
 // (a list whose numbers the page has let go once they were on the card, src/world/cardonly.js: it says what they were, `madeOf`)
 const makerOf = (d) => (d.array ? d.array.constructor : d.madeOf);
+// (where in one step of its list; a stretch of a shelf, src/world/shelf.js, is an ordinary list that begins further on: no kind of its own)
+const inside = (a) => (a.data.shelf ? a.offset % a.data.stride : a.offset);
 // the sort of one list, as the card is told of it
 function sortOf(a) {
   const d = a.isInterleavedBufferAttribute ? a.data : null, each = d ? (d.isInstancedInterleavedBuffer ? d.meshPerAttribute : 0) : (a.isInstancedBufferAttribute ? a.meshPerAttribute : 0);
-  return `${makerOf(d || a)?.name || '?'}${a.isFloat16BufferAttribute ? 'h' : ''}${a.itemSize}${a.normalized ? 'n' : ''}${a.gpuType === THREE.IntType ? 'w' : ''}${d ? `s${d.stride}o${a.offset}` : ''}${each ? `i${each}` : ''}`;
+  return `${makerOf(d || a)?.name || '?'}${a.isFloat16BufferAttribute ? 'h' : ''}${a.itemSize}${a.normalized ? 'n' : ''}${a.gpuType === THREE.IntType ? 'w' : ''}${d && !(d.shelf && d.stride === a.itemSize) ? `s${d.stride}o${inside(a)}` : ''}${each ? `i${each}` : ''}`;
 }
 const whole = (g) => { for (const k in g.attributes) { const a = g.attributes[k]; if (!makerOf(a.isInterleavedBufferAttribute ? a.data : a)) return false; } return true; };
 
@@ -58,7 +60,10 @@ export function createFirstDraws(renderer, scene, send = null) {
       if (d) {
         let q = datas.get(d);
         if (!q) { const list = listLike(d, d.stride); q = d.isInstancedInterleavedBuffer ? new THREE.InstancedInterleavedBuffer(list, d.stride, d.meshPerAttribute) : new THREE.InterleavedBuffer(list, d.stride); datas.set(d, q); }
-        s.setAttribute(k, new THREE.InterleavedBufferAttribute(q, a.itemSize, a.offset, a.normalized));
+        const one = new THREE.InterleavedBufferAttribute(q, a.itemSize, inside(a), a.normalized);
+        if (a.gpuType !== undefined) one.gpuType = a.gpuType;
+        if (a.isFloat16BufferAttribute) one.isFloat16BufferAttribute = q.isFloat16BufferAttribute = true;
+        s.setAttribute(k, one);
         continue;
       }
       const list = listLike(a, a.itemSize), one = a.isInstancedBufferAttribute ? new THREE.InstancedBufferAttribute(list, a.itemSize, a.normalized, a.meshPerAttribute) : new THREE.BufferAttribute(list, a.itemSize, a.normalized);

@@ -647,9 +647,14 @@ const firstDraws = warmer.firsts = createFirstDraws(renderer, scene, sendTex);
 const moveLo = Array.from({ length: MOVERS }, () => new THREE.Vector3()), moveHi = Array.from({ length: MOVERS }, () => new THREE.Vector3());
 const BOX_W = 0.25, BOX_L = 0.45, boxTop = (hl) => (hl > 4 ? 3.6 : 2.1);
 // (and the road under each of them, in five figures: a point of it and its slopes, from the ground under the car's four
-// corners. The boxes lean with their cars and hold a strip of the road then; what lies on that plane is the road's)
-const moveRoad = Array.from({ length: 4 }, () => new Float64Array(5));
-function roadUnder(out, g, hw, hl) {
+// corners. The boxes lean with their cars and hold a strip of the road then; what lies on that plane is the road's. A sixth where that
+// plane is as steep as stairs (STAIRS; no street is): how far out the car's body and tyres reach, src/temporal.js `besideCar`)
+const moveRoad = Array.from({ length: 4 }, () => new Float64Array(6)), STAIRS = 0.17;
+function wideOf(hw, wheels, spec) {
+  const f = wheels?.fr?.steer.position.x || 0, r = wheels?.rr?.steer.position.x || 0, t = spec?.tyreWidth;
+  return Math.max(hw, f + (t ? t[0] : 0.225) / 2, r + (t ? t[1] : 0.225) / 2) + 0.03;
+}
+function roadUnder(out, g, hw, hl, wide) {
   const e = g.matrixWorld.elements, p = g.position, x = p.x, y = p.y, z = p.z, h = Math.sqrt(e[8] * e[8] + e[10] * e[10]) || 1;
   const s = (e[8] / h) * hl * 0.8, c = (e[10] / h) * hl * 0.8, t = (e[10] / h) * hw, u = (-e[8] / h) * hw;      // (along the car, and across it)
   const a = world.groundAt(x + s + t, z + c + u, y), b = world.groundAt(x + s - t, z + c - u, y);
@@ -657,6 +662,7 @@ function roadUnder(out, g, hw, hl) {
   const m = (a + b + d + f) / 4, along = (a + b - d - f) / (4 * (s * s + c * c)), across = (a + d - b - f) / (4 * (t * t + u * u));
   out[0] = x; out[1] = Number.isFinite(m) ? m : -1e4; out[2] = z;
   out[3] = Number.isFinite(m) ? along * s + across * t : 0; out[4] = Number.isFinite(m) ? along * c + across * u : 0;
+  out[5] = out[3] * out[3] + out[4] * out[4] > STAIRS * STAIRS ? wide : 0;
 }
 const moverCars = [], byCamD = (a, b) => a.camD - b.camD, goMats = Array.from({ length: 7 }, () => new THREE.Matrix4());
 // What stands in a street lamp's way (src/lamplight.js, `stand`; Finland's two cities): the posts, signs and bins of the streets, the parked cars and a
@@ -679,14 +685,14 @@ function moversPut() {
   temporal.ground = camera.position.y - (world ? world.groundAt(camera.position.x, camera.position.z, camera.position.y) : 0);
   let n = 0;
   lampLight?.clear();
-  const put = (g, hw, hl, beam) => {
+  const put = (g, hw, hl, beam, wheels, spec) => {
     if (n >= 4 || !g?.visible || !world) return;
     lampLight?.car(g, hw, hl);
     moveLo[n].set(-hw - BOX_W, -0.35, -hl - BOX_L); moveHi[n].set(hw + BOX_W, boxTop(hl), hl + BOX_L);
-    roadUnder(moveRoad[n], g, hw, hl);
+    roadUnder(moveRoad[n], g, hw, hl, wideOf(hw, wheels, spec));
     temporal.mover(g, moveLo[n], moveHi[n], moveRoad[n], beam); n++;
   };
-  if (model && car) { put(model.group, car.halfWid, car.halfLen, carLights?.beam('')); if (model.group.visible) small?.goes(model.group.matrixWorld, car.halfWid + BOX_W, boxTop(car.halfLen), car.halfLen + BOX_L); }
+  if (model && car) { put(model.group, car.halfWid, car.halfLen, carLights?.beam(''), model.wheels, car.spec); if (model.group.visible) small?.goes(model.group.matrixWorld, car.halfWid + BOX_W, boxTop(car.halfLen), car.halfLen + BOX_L, moveRoad[0][5]); }
   if (skywheel) { n = skywheel.moving(temporal, n, MOVERS, small, true); }
   if (!mp) return;
   moverCars.length = 0;
@@ -699,7 +705,11 @@ function moversPut() {
   const most = carLights ? carLights.most : 3;
   if (moverCars.length > most) moverCars.sort(byCamD);
   const left = moverCars.length > most ? moverCars[most].camD : 99;
-  for (let i = 0; i < moverCars.length && i < 3; i++) { const m = moverCars[i], o = mp.remote(m.id); if (o?.near) put(o.model?.group, m.hw, m.hl, carLights && i < most ? carLights.beam(m.id, Math.min(1, (left - m.camD) / 5)) : null); }
+  for (let i = 0; i < moverCars.length && i < 3; i++) {
+    const m = moverCars[i], o = mp.remote(m.id), at = n;
+    if (o?.near) put(o.model?.group, m.hw, m.hl, carLights && i < most ? carLights.beam(m.id, Math.min(1, (left - m.camD) / 5)) : null, o.model?.wheels, m.spec);
+    m.stairs = n > at ? moveRoad[at][5] : 0;
+  }
   if (skywheel) n = skywheel.moving(temporal, n, MOVERS, null, false);
   // (the trams that drive by their sections, nearest first: src/world/lines.js)
   const trams = railLines?.close;
@@ -709,7 +719,9 @@ function moversPut() {
   }
   // (no car that drives throws the corner shade on the road, a far one's stand-in neither: src/corner.js)
   for (let i = 0; small && i < moverCars.length && i < goMats.length; i++) {
-    const o = moverCars[i], off = o.a - o.spec.wheelbase / 2, m = goMats[i];
+    const o = moverCars[i], wide = i < 3 ? o.stairs : 0;
+    if (wide > 0) { small.goes(mp.remote(o.id).model.group.matrixWorld, o.hw + BOX_W, boxTop(o.hl), o.hl + BOX_L, wide); continue; }      // (on stairs its box leans as it does)
+    const off = o.a - o.spec.wheelbase / 2, m = goMats[i];
     m.makeRotationY(-o.yaw).setPosition(o.x + Math.sin(o.yaw) * off, o.y, o.z - Math.cos(o.yaw) * off);
     small.goes(m, o.hw + BOX_W, boxTop(o.hl), o.hl + BOX_L);
   }
@@ -3117,7 +3129,7 @@ async function boot() {
   // Helsinki's: the lift up the Olympic Stadium's tower and the jump off it (src/world/hel/stadiontower.js)
   stadiumTower = HEL && HEL_PREVIEW ? createStadiumTower(scene, world, { shadows: !isTouch, note: (t, ms) => hud.note(t, ms), busy: () => !!(race?.running || raceMode?.ghost || raceMode?.pin) }) : null;
   tower = teletorn || stadiumTower;
-  piritaKlooster = TALLINN ? createPiritaKlooster(scene, world, { shadows: !isTouch }) : null; // the Pirita convent ruin (src/world/tln/piritaklooster.js)
+  piritaKlooster = TALLINN ? createPiritaKlooster(scene, world, { shadows: !isTouch, busy: () => !!velo?.running }) : null; // the Pirita convent ruin (src/world/tln/piritaklooster.js)
   linnahall = TALLINN ? createLinnahall(scene, world, { shadows: !isTouch }) : null; // Linnahall by the sea (src/world/tln/linnahall.js)
   rocca = TALLINN ? createRocca(scene, world, { shadows: !isTouch }) : null; // the open-air museum at Rocca al Mare (src/world/tln/rocca.js)
   oleviste = TALLINN ? createOleviste(scene, world, { shadows: !isTouch }) : null; // Oleviste's spire (src/world/tln/oleviste.js)
@@ -4587,6 +4599,8 @@ function raceOf({ city, gid }) {
   return !!drag?.pairs?.some((p) => p[0]?.run && p[1]?.run && p.map((l) => l.name).join() !== over);
 }
 let gmap = null, gmapSoon = null, gmPick = null, gmTrack = null;     // (gmapSoon: its file still on the way)
+// (a computer on the lowest graphics because it can do no more: not GRAPHICS LOW picked by hand, nor a browser that draws in software; ?lownote=1 shows it)
+function lowNow() { return params.get('lownote') === '1' || (!isTouch && !chipGpu.software && gfx.mode === 'auto' && !navigator.webdriver && (!!xlow || gfx.level <= 1)); }
 function mapGarage({ createGarageMap }) {
   const pick = (p) => { gmPick = p; };
   gmap = createGarageMap({ menu: $('#menu'), cars: CARS, groups: CAR_GROUPS, car: carId, city: board.away?.city || CITY, track: board.away?.track || board.track, small: isTouch, tight: smallPhone, calm: IOS || smallPhone,
@@ -4595,7 +4609,7 @@ function mapGarage({ createGarageMap }) {
     onTrack: (city, gid, drift) => { pick(gmTrack = drift ? { drift } : { gid }); board.pick(city, gid); layoutMenu(); },
     // (a place: the city's own track goes with it, for its counts and its still picture; none: back to the track picked before)
     onPlace: (p, gid) => { if (!p) { pick(gmTrack); return; } pick({ place: p }); board.pick(p.city, gid); layoutMenu(); },
-    fresh: () => !!gmPick || !drivenOnce });
+    fresh: () => !!gmPick || !drivenOnce, low: lowNow });
   // (a page come from another city goes straight onto the road: its garage sleeps until it is opened)
   if (arrival || mode === 'drive') { gmap.sleep(); gmap.rest(); }
 }

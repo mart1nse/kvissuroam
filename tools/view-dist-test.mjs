@@ -9,7 +9,7 @@ let bad = 0;
 const say = (ok, t) => { if (!ok) bad++; console.log(`${ok ? 'ok  ' : 'FAIL'} ${t}`); };
 const is = (v, w, t) => say(Math.abs(v - w) < 0.02, `${t}: ${v.toFixed(2)} m (${w})`);
 const tail = (s) => REAR[s.id] + s.wheelbase * (0.5 - s.cgFront);
-is(viewDist(0, 1, false), 4.8, 'CLOSE standing'); is(viewDist(70, 1, false), 7, 'CLOSE at 252 km/h'); is(viewDist(90, 1, false), 7, 'CLOSE at 324 km/h');
+is(viewDist(0, 1, false), 4.8, 'CLOSE standing'); is(viewDist(100 / 3.6, 1, false), 5.27, 'CLOSE at 100 km/h'); is(viewDist(70, 1, false), 6, 'CLOSE at 252 km/h'); is(viewDist(90, 1, false), 6, 'CLOSE at 324 km/h');
 is(viewDist(0, 0, false), 6.5, 'CHASE standing'); is(viewDist(70, 0, false), 15.11, 'CHASE at 252 km/h');
 is(viewDist(70, 1, true), 5.93, 'a phone\'s CLOSE at 252 km/h, as it was'); is(viewDist(70, 0, true), 11.67, 'a phone\'s CHASE at 252 km/h, as it was');
 is(rearShift(CARS.impreza), 0, 'the Impreza is the benchmark'); is(rearShift(CARS.bus), 0, 'the bus keeps its own view');

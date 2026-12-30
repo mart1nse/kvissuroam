@@ -10,6 +10,7 @@ import { feetBy, feetCame } from './feet.js';
 import { cardOnlyAttrs, bytes3 } from './cardonly.js';
 import { slim } from './slim.js';
 import { createHouseCells } from './housecells.js';
+import { letLent } from './loosecut.js';
 import { stats } from '../stats.js';
 import { greyBack } from './signback.js';
 import { jobs } from '../jobs.js';
@@ -63,6 +64,7 @@ const POLELAMP = 66, HUNG = 68, WALLLAMP = 69, ADPILLAR = 70, POSTER = 71, LOCKE
 // and what stands before the Old Town's cafes along its lanes (tools/riga/oldtown.py, 26 Dec 2026): two cane chairs at a small table with a candle, a slate
 // with the day's lines, half a barrel of geraniums. All of it light: a car sends it flying
 const BISTRO = 78, MENUBOARD = 79, TUB = 80;
+const GUEST = -2;      // (what another file has set down and hands over to be knocked: `guests` below)
 const isSign = (kind) => kind >= SIGN0 && kind < SIGN0 + FACES;
 
 function part(geo, hex) {
@@ -251,6 +253,12 @@ const STANDS = { [LIGHT]: [0.09, 8.2], [POLE]: [0.12, 8.5], [SIGNAL]: [0.13, 3.4
   [ROADLAMP]: [0.1, 10], [CROSSLAMP]: [0.1, 10], [TWINLAMP]: [0.1, 10], [ISLELAMP]: [0.075, 6], [KEEPPOST]: [0.1, 1.9], [EITHERPOST]: [0.1, 1.9], [TLIGHT_L]: [0.12, 3.85], [TLIGHT_R]: [0.12, 3.85], [WOODLAMP]: [0.13, 8.9],
   [LETTERS]: [0.3, 1.2], [WHEELIE]: [0.5, 1.1], [FLAGPOLE]: [0.06, 9], [MAST]: [0.12, 9], [PLANTER]: [0.45, 0.8] };
 const shaftOf = (kind) => (isSign(kind) ? SHAFT.sign : SHAFT[kind]);
+// a pole of the trams' and trolleybuses' wires (src/world/hel/rails.js draws it standing), h m high, its arm reaching so far out over the tracks
+const bar3 = (y0, z0, y1, z1, t, hex) => part(new THREE.BoxGeometry(t * 2, t * 2, Math.hypot(y1 - y0, z1 - z0)).rotateX(-Math.atan2(y1 - y0, z1 - z0)).translate(0, (y0 + y1) / 2, (z0 + z1) / 2), hex);
+export const poleShaft = (h, reach) => ({
+  r: 0.1, h, hex: 0x8d9894, sides: 7, low: [part(new THREE.CylinderGeometry(0.125, 0.135, 1.5, 7).translate(0, 0.75, 0), 0x7a8380)],
+  top: [part(new THREE.CylinderGeometry(0.03, 0.09, 0.12, 7).translate(0, h + 0.06, 0), 0x7a8380), ...(reach ? [bar3(h - 0.9, 0.05, h - 0.78, reach + 0.4, 0.032, 0x8d9894), bar3(h - 0.1, 0.05, h - 0.78, reach * 0.72, 0.012, 0x6f7678)] : [])],
+});
 // the stretch of a shaft between heights y0 and y1 (it tapers to 0.8 of its radius at the top)
 function shaftPiece(sh, y0, y1) {
   const r = (y) => sh.r * (1 - 0.2 * y / sh.h);
@@ -548,6 +556,10 @@ export function createProps(world, opts = {}) {
   const knocked = loadKnocked(knockKey);              // id -> rest pose [x, y, z, qx, qy, qz, qw] (or 1 while flying)
   const cells = createHouseCells();           // (a square's posts, lamps and signs in pieces near the car: housecells.js)
   const live = new Map();                     // sector key -> { entries, meshes, group }
+  // what other files have set down that gives way like a prop does (the wires' poles, a track's lamps, a landmark's posts; Martin, 30 Dec 2026: "make more of
+  // the road furniture and posts break and or move"): `attach.guests(key, list)`. The same records as a map square's, but each thing says itself how it
+  // is taken out of its own piece (`hide`), what it weighs, and either what it is made of (`sh`, as SHAFT's: it may snap) or its shapes (`make`)
+  const guests = new Map();
   const moving = new Set();                   // loose bodies still in motion
   let saveTimer = 0;
   const waiting = [];
@@ -690,18 +702,7 @@ export function createProps(world, opts = {}) {
     live.set(key, rec);
     forms?.touched();
     // props knocked earlier this session lie where they came to rest
-    const lay = (b, pose) => {
-      if (Array.isArray(pose)) { b.obj.position.fromArray(pose, 0); b.obj.quaternion.fromArray(pose, 3); }
-      else b.obj.visible = false;
-      b.asleep = true;
-    };
-    for (const e of rest) {
-      const k = knocked[e.id];
-      if (k && k.cuts) {
-        const ys = [0, ...k.cuts, shaftOf(e.kind).h];
-        for (let i = 0; i + 1 < ys.length; i++) lay(makeBody(e, rec, { y0: ys[i], y1: ys[i + 1], idx: i }), k.p[i]);
-      } else lay(makeBody(e, rec), k);
-    }
+    for (const e of rest) layDown(e, rec);
     group.userData.dispose = () => {
       meshes[0]?.removeFromParent();                        // (its cells go with it)
       for (const m of meshes) m?.geometry.dispose();
@@ -712,12 +713,27 @@ export function createProps(world, opts = {}) {
   }
 
   // ---- knocked props
+  const lay = (b, pose) => {
+    if (Array.isArray(pose)) { b.obj.position.fromArray(pose, 0); b.obj.quaternion.fromArray(pose, 3); }
+    else b.obj.visible = false;
+    b.asleep = true;
+  };
+  function layDown(e, rec) {
+    const k = knocked[e.id];
+    if (k && k.cuts) {
+      const ys = [0, ...k.cuts, shaft(e).h];
+      for (let i = 0; i + 1 < ys.length; i++) lay(makeBody(e, rec, { y0: ys[i], y1: ys[i + 1], idx: i }), k.p[i]);
+    } else lay(makeBody(e, rec), k);
+  }
+  const shaft = (e) => e.sh || shaftOf(e.kind), reachOf = (e) => e.reach ?? (isSign(e.kind) ? REACH.sign : REACH[e.kind] || 0.3);
+  // (one on a bridge or a paved square falls on that, not through it)
+  const groundAt = (e, x, z) => (e.up ? world.floorAt(x, z, e.y + 0.4) : world.heightAt(x, z));
   // a loose copy of one prop (or, with piece = { y0, y1, idx }, of the stretch of a snapped pole between
   // those heights), centred on its centre of mass, in its own group inside the sector's group
   function makeBody(e, rec, piece) {
     const solid = new Batch(), glow = new Batch(), sign = new Batch();
     const { kind, cs, sn } = e;
-    const sh = shaftOf(kind);
+    const sh = shaft(e);
     const y0 = piece ? piece.y0 : 0, y1 = piece ? piece.y1 : sh?.h;
     if (sh) {
       solid.add(shaftPiece(sh, y0, y1), 0, 0, 0, cs, sn);
@@ -726,8 +742,10 @@ export function createProps(world, opts = {}) {
         for (const p of sh.top) solid.add(p, 0, 0, 0, cs, sn);
         for (const p of sh.glow || []) glow.add(p, 0, 0, 0, cs, sn);
         if (sh.plate) sign.add(PLATE, 0, e.lift || 0, 0, cs, sn, (kind - SIGN0) / FACES, 1 / FACES);
+        const hung = knocked[`${e.id}:l`];                 // (the street lamp that hung on a wires' pole comes down with it)
+        if (hung) { for (const p of SOLID[POLELAMP]) solid.add(p, 0, 0, 0, hung[0], hung[1]); for (const p of [GLOW[POLELAMP]].flat()) glow.add(p, 0, 0, 0, hung[0], hung[1]); }
       }
-    } else {
+    } else if (!e.make) {
       for (const p of SOLID[kind] || []) solid.add(p, 0, 0, 0, cs, sn);
       if (FACED[kind]) sign.add(PLATE, 0, -FACED[kind][1], 0, cs, sn, FACED[kind][0] / FACES, 1 / FACES);
     }
@@ -744,29 +762,36 @@ export function createProps(world, opts = {}) {
       m.castShadow = k0(mat);
       obj.add(m);
     }
+    if (e.make) for (const m of e.make()) { box.union(m.userData.box); geos.push({ dispose: () => letLent(m.geometry) }); m.castShadow = !!opts.shadows && m.castShadow; obj.add(m); }
     const c = box.getCenter(new THREE.Vector3());
     for (const m of obj.children) m.position.sub(c);
     // (the Blender shape in the plain one's place: what it weighs and where it touches is still the plain one's, above)
-    const fine = opts.plainOnly?.(e.x, e.z) ? null : forms?.loose(kind, cs, sn, e.lift, sh, piece ? y0 : null, y1);
+    const fine = kind === GUEST || opts.plainOnly?.(e.x, e.z) ? null : forms?.loose(kind, cs, sn, e.lift, sh, piece ? y0 : null, y1);
     if (fine) {
       obj.remove(...obj.children.filter((m) => m.material === solidMat));
       for (const m of fine) { m.position.sub(c); if (m.userData.own) geos.push(m.geometry); obj.add(m); }
     }
     const corners = [];
     for (const X of [box.min.x, box.max.x]) for (const Y of [box.min.y, box.max.y]) for (const Z of [box.min.z, box.max.z]) corners.push(new THREE.Vector3(X - c.x, Y - c.y, Z - c.z));
+    // (a pole of another file's has its foot, its head and its arm's tip, not the wide box round them: that stood on its head on its arm)
+    if (kind === GUEST && (sh || e.long)) {
+      for (const q of corners) { q.x = Math.max(-0.12, Math.min(0.12, q.x + c.x)) - c.x; q.z = Math.max(-0.12, Math.min(0.12, q.z + c.z)) - c.z; }
+      const ax = box.min.x + box.max.x, az = box.min.z + box.max.z;
+      if (Math.hypot(ax, az) > 0.4) corners.push(new THREE.Vector3(ax - c.x, box.max.y - 0.8 - c.y, az - c.z));
+    }
     obj.position.set(e.x + c.x, e.y + c.y, e.z + c.z);
     rec.group.add(obj);
     const size = box.getSize(new THREE.Vector3());
-    const whole = isSign(kind) ? MASS.sign : MASS[kind] || 30;
+    const whole = e.mass || (isSign(kind) ? MASS.sign : MASS[kind] || 30);
     const mass = sh && piece ? Math.max(2, whole * ((y1 - y0) / sh.h + (y1 >= sh.h && kind === LIGHT ? 0.15 : 0))) : whole;
     const L = Math.max(size.x, size.y, size.z);
     const body = {
       id: e.id, kind, e, rec, c, obj, geos, corners, mass, inertia: mass * (L * L) / 10 + 0.5,
-      v: new THREE.Vector3(), w: new THREE.Vector3(), asleep: false, still: 0, reach: (isSign(kind) ? REACH.sign : REACH[kind] || 0.3) + Math.min(size.x, size.z) * 0.5,
+      v: new THREE.Vector3(), w: new THREE.Vector3(), asleep: false, still: 0, reach: reachOf(e) + (e.make ? 0 : Math.min(size.x, size.z) * 0.5),
       // a long thing's span points about its centre, at bumper height (see SPAN)
       span: SPAN[kind] && !piece ? SPAN[kind].map((q) => [new THREE.Vector3(spanX(0, cs, sn, q) - c.x, 0.5 - c.y, spanZ(0, cs, sn, q) - c.z), q[2]]) : null,
       // the shaft's centre line, for driving over it when it lies on the ground
-      seg: sh ? [new THREE.Vector3(0, y0, 0).sub(c), new THREE.Vector3(0, y1, 0).sub(c)] : null, r: sh ? sh.r : 0,
+      seg: sh ? [new THREE.Vector3(0, y0, 0).sub(c), new THREE.Vector3(0, y1, 0).sub(c)] : e.long ? [new THREE.Vector3(0, 0, 0).sub(c), new THREE.Vector3(0, e.long, 0).sub(c)] : null, r: sh ? sh.r : e.long ? 0.08 : 0,
       idx: piece ? piece.idx : -1, under: 0, lastPass: -9,
     };
     rec.loose.push(body);
@@ -777,6 +802,7 @@ export function createProps(world, opts = {}) {
   // cut a prop out of its sector's merged meshes
   function hide(rec, e) {
     e.gone = true;
+    if (e.hide) { e.hide(); if (e.sh) takeLamp(e); return; }
     if (e.heads) for (let i = e.heads[0]; i < e.heads[1]; i += 3) rec.heads[i + 1] = -999;      // (a lamp knocked over throws no streak)
     forms?.drop(e);
     for (const k of [0, 1, 2, 3, 5]) {
@@ -787,6 +813,14 @@ export function createProps(world, opts = {}) {
       for (let v = a; v < b; v++) pos.setXYZ(v, e.x, e.y - 50, e.z);
       if (forms) pos.addUpdateRange(a * 3, (b - a) * 3);
       pos.needsUpdate = true;
+    }
+  }
+
+  // the lamp fixed to a wires' pole (Riga's: tools/riga/furniture.py sets it down at the pole's own place) goes with it
+  function takeLamp(p) {
+    for (const rec of live.values()) {
+      if (p.x < rec.box[0] - 1 || p.x > rec.box[2] + 1 || p.z < rec.box[1] - 1 || p.z > rec.box[3] + 1) continue;
+      for (const e of rec.entries) if (e.kind === POLELAMP && !e.gone && Math.abs(e.x - p.x) < 0.16 && Math.abs(e.z - p.z) < 0.16) { hide(rec, e); knocked[e.id] = 1; knocked[`${p.id}:l`] = [Math.round(e.cs * 1e3) / 1e3, Math.round(e.sn * 1e3) / 1e3]; return; }
     }
   }
 
@@ -812,7 +846,7 @@ export function createProps(world, opts = {}) {
     }
     // the bumper meets it about half a metre above the ground
     const p = b.obj.position;
-    const gy = world.heightAt(p.x, p.z);
+    const gy = groundAt(b.e, p.x, p.z);
     tmpR.set(0, Math.min(0.55 + gy - p.y, 0) * (TUMBLE[b.kind] ?? 1), 0);
     tmpT.crossVectors(tmpR, tmpN);
     const k = 1 / b.mass + tmpT.lengthSq() / b.inertia + 1 / M;
@@ -852,7 +886,7 @@ export function createProps(world, opts = {}) {
     let deepest = 0, ci = -1;
     for (let i = 0; i < b.corners.length; i++) {
       tmpC.copy(b.corners[i]).applyQuaternion(o.quaternion).add(o.position);
-      const pen = world.heightAt(tmpC.x, tmpC.z) - tmpC.y;
+      const pen = (b.e.up ? groundAt(b.e, tmpC.x, tmpC.z) : world.heightAt(tmpC.x, tmpC.z)) - tmpC.y;
       if (pen > deepest) { deepest = pen; ci = i; }
     }
     let touching = false;
@@ -886,6 +920,7 @@ export function createProps(world, opts = {}) {
     if (b.still > 0.5 || (touching && b.age > 8) || b.age > 30) {
       b.asleep = true; b.v.set(0, 0, 0); b.w.set(0, 0, 0);
       moving.delete(b);
+      if (b.e.kind === GUEST) { const q = b.rec.box, p = o.position; q[0] = Math.min(q[0], p.x); q[1] = Math.min(q[1], p.z); q[2] = Math.max(q[2], p.x); q[3] = Math.max(q[3], p.z); }
       const pose = [...o.position.toArray().map((v) => Math.round(v * 100) / 100), ...o.quaternion.toArray().map((v) => Math.round(v * 1e4) / 1e4)];
       if (b.idx >= 0) { if (knocked[b.id]?.p) knocked[b.id].p[b.idx] = pose; } else knocked[b.id] = pose;
       saveTimer = 0.5;
@@ -896,7 +931,7 @@ export function createProps(world, opts = {}) {
   // break a whole pole body into pieces at the heights in cuts; the pieces carry on with its motion
   function split(b, cuts) {
     const { e, rec, obj } = b;
-    const sh = shaftOf(e.kind);
+    const sh = shaft(e);
     const ys = [0, ...cuts, sh.h];
     rec.group.remove(obj);
     b.geos.forEach((g) => g.dispose());
@@ -920,16 +955,16 @@ export function createProps(world, opts = {}) {
     }
     return out;
   }
-  const canBreak = (b) => b.seg && b.idx < 0;
+  const canBreak = (b) => b.seg && b.idx < 0 && !b.e.make;
   // where a pole snaps on the first impact: low down near the bumper, sometimes again higher up
-  function impactCuts(kind) {
-    const h = shaftOf(kind).h;
+  function impactCuts(b) {
+    const h = shaft(b.e).h;
     const lo = Math.min(h * 0.4, 0.45 + Math.random() * 0.6);
     return Math.random() < 0.35 ? [lo, lo + (h - lo) * (0.35 + Math.random() * 0.3)] : [lo];
   }
   // where a lying pole snaps under a wheel: at the wheel (t along the shaft), sometimes also elsewhere
-  function wheelCuts(kind, t) {
-    const h = shaftOf(kind).h;
+  function wheelCuts(b, t) {
+    const h = shaft(b.e).h;
     const at = h * Math.min(0.85, Math.max(0.15, t));
     if (Math.random() < 0.3) {
       const other = h * (at > h / 2 ? 0.15 + Math.random() * 0.2 : 0.65 + Math.random() * 0.2);
@@ -956,7 +991,7 @@ export function createProps(world, opts = {}) {
       const dx = wx - tmpA.x - ux * t, dz = wz - tmpA.z - uz * t;
       if (dx * dx + dz * dz > (0.14 + b.r) ** 2) continue;
       // the shaft must be down at road level there, not up on a kerb or wall
-      if (tmpA.y + (tmpB.y - tmpA.y) * t - world.heightAt(wx, wz) > 0.5) continue;
+      if (tmpA.y + (tmpB.y - tmpA.y) * t - groundAt(b.e, wx, wz) > 0.5) continue;
       under |= 1 << i;
       if (!(b.under & (1 << i))) { fresh++; tHit = t; }
     }
@@ -981,7 +1016,7 @@ export function createProps(world, opts = {}) {
     const now = car.time ?? performance.now() / 1000;
     if (canBreak(b) && now - b.lastPass > 0.25 && Math.random() < 0.45 + 0.2 * k) {
       // pieces start clear of the wheel so they are not driven over twice in one go
-      for (const pc of split(b, wheelCuts(b.kind, tHit))) pc.under = 15;
+      for (const pc of split(b, wheelCuts(b, tHit))) pc.under = 15;
     }
     b.lastPass = now;
     saveTimer = 0.5;
@@ -1011,7 +1046,7 @@ export function createProps(world, opts = {}) {
       };
       // a standing prop: its middle, or any point of its span
       const touchesProp = (e, reach) => {
-        const sp = SPAN[e.kind];
+        const sp = e.span || SPAN[e.kind];
         if (!sp) return touches(e.x, e.z, reach);
         for (let k = 0; k < sp.length; k++) if (touches(spanX(e.x, e.cs, e.sn, sp[k]), spanZ(e.z, e.cs, e.sn, sp[k]), sp[k][2])) return true;
         return false;
@@ -1025,14 +1060,10 @@ export function createProps(world, opts = {}) {
         }
         return false;
       };
-      for (let ax = sx - 1; ax <= sx + 1; ax++) for (let az = sz - 1; az <= sz + 1; az++) {
-        const rec = live.get(`${ax}_${az}`);
-        if (!rec) continue;
-        const x0 = G0 + ax * S, z0 = G0 + az * S;
-        if (car.x < x0 - 8 || car.x > x0 + S + 8 || car.z < z0 - 8 || car.z > z0 + S + 8) continue;
+      const meet = (rec) => {
         for (const e of rec.entries) {
           if (e.gone || e.kind === HUNG || e.kind === WALLLAMP || e.kind === POLELAMP) continue;
-          const reach = isSign(e.kind) ? REACH.sign : REACH[e.kind] || 0.3;
+          const reach = reachOf(e);
           if (Math.abs(e.y - car.y) > 3 || !touchesProp(e, reach)) continue;
           hide(rec, e);
           const b = makeBody(e, rec);
@@ -1041,7 +1072,7 @@ export function createProps(world, opts = {}) {
           const j = hit(b, cvx, cvz, M, sideOf(e.x, e.z));
           took += j;
           // sometimes it snaps straight away, more often the faster the car; else maybe later, under a wheel
-          if (canBreak(b) && Math.random() < (THIN[b.kind] ? Math.min(0.95, Math.max(0.6, (speed - 4) / 20)) : Math.min(0.5, Math.max(0.08, (speed - 6) / 40)))) split(b, impactCuts(b.kind));
+          if (canBreak(b) && Math.random() < (THIN[b.kind] ? Math.min(0.95, Math.max(0.6, (speed - 4) / 20)) : Math.min(0.5, Math.max(0.08, (speed - 6) / 40)))) split(b, impactCuts(b));
           cvx -= tmpN.x * j / M; cvz -= tmpN.z * j / M;
           saveTimer = 0.5;
         }
@@ -1065,7 +1096,14 @@ export function createProps(world, opts = {}) {
           const j = hit(b, cvx, cvz, M, side);
           if (j) { took += j; cvx -= tmpN.x * j / M; cvz -= tmpN.z * j / M; }
         }
+      };
+      for (let ax = sx - 1; ax <= sx + 1; ax++) for (let az = sz - 1; az <= sz + 1; az++) {
+        const x0 = G0 + ax * S, z0 = G0 + az * S;
+        if (car.x < x0 - 8 || car.x > x0 + S + 8 || car.z < z0 - 8 || car.z > z0 + S + 8) continue;
+        const rec = live.get(`${ax}_${az}`);
+        if (rec) meet(rec);
       }
+      for (const rec of guests.values()) if (car.x > rec.box[0] - 8 && car.x < rec.box[2] + 8 && car.z > rec.box[1] - 8 && car.z < rec.box[3] + 8) meet(rec);
       if (took > 0) {
         car.vx = cvx * fx + cvz * fz; car.vy = cvx * rx + cvz * rz;
         car.hit = Math.max(car.hit, Math.min(3, took / M * 6));
@@ -1108,7 +1146,28 @@ export function createProps(world, opts = {}) {
     if (data) run(); else waiting.push(run);
   };
   attach.update = update;
+  // a file's things that give way (`guests` above): `list` of { id, x, y, z, mass, reach, hide(), stands: [half its width, height], up: on a bridge,
+  // span: feet of its own as SPAN's, and sh (with cs, sn: which way its arm points) or make() and, for what is tall and thin, long }. The knocked ones among them lie where they came to
+  // rest at once. Said again with the same key, or with no list, the ones before go
+  attach.guests = (key, list) => {
+    const old = guests.get(key);
+    if (old) { for (const b of old.loose) { b.geos.forEach((g) => g.dispose()); moving.delete(b); } opts.scene?.remove(old.group); guests.delete(key); }
+    if (!list?.length) return;
+    const box = [Infinity, Infinity, -Infinity, -Infinity], rec = { key, entries: list, loose: [], group: new THREE.Group(), box };
+    for (const e of list) {
+      e.kind = GUEST; e.gone = false; e.cs ??= 1; e.sn ??= 0;
+      box[0] = Math.min(box[0], e.x); box[1] = Math.min(box[1], e.z); box[2] = Math.max(box[2], e.x); box[3] = Math.max(box[3], e.z);
+    }
+    for (const e of list) if (knocked[e.id]) { e.gone = true; e.hide(); layDown(e, rec); }
+    // (what lies further off than its place reaches still wants its car: a pole thrown 20 m)
+    for (const b of rec.loose) { const p = b.obj.position; box[0] = Math.min(box[0], p.x); box[1] = Math.min(box[1], p.z); box[2] = Math.max(box[2], p.x); box[3] = Math.max(box[3], p.z); }
+    guests.set(key, rec);
+    opts.scene?.add(rec.group);
+  };
+  world.giveWay = attach.guests;               // (a place built before there are props, or on a page without, stays solid: it asks whether this is there)
+  attach.guest = (x, z) => { let best = null, bd = Infinity; for (const rec of guests.values()) for (const e of rec.entries) { const d = Math.hypot(e.x - x, e.z - z); if (!e.gone && d < bd) { bd = d; best = e; } } return best; };      // (for tests)
   attach.knockedCount = () => Object.keys(knocked).length;
+  attach.given = () => [...guests.values()].flatMap((r) => r.entries);
   attach.moving = () => moving.size;
   attach.forms = forms;
   // nearest standing prop (for tests)
@@ -1141,14 +1200,18 @@ export function createProps(world, opts = {}) {
         else if (isSign(e.kind)) fn(e.x, e.y, e.z, -0.33, 2.86 + (e.lift || 0));
       }
     }
+    for (const rec of guests.values()) {
+      if (cx < rec.box[0] - r || cx > rec.box[2] + r || cz < rec.box[1] - r || cz > rec.box[3] + r) continue;
+      for (let i = 0, l = rec.entries; i < l.length; i++) { const e = l[i]; if (!e.gone && e.stands && Math.abs(e.x - cx) < r && Math.abs(e.z - cz) < r) fn(e.x, e.y, e.z, e.stands[0], e.stands[1]); }
+    }
   };
   // where the lit heads of the street lamps hang, a list of x, y, z a map square (`heads`; one knocked over far under the ground: src/world/wetstreaks.js)
   const lit = [];
   attach.heads = () => { lit.length = 0; for (const rec of live.values()) if (rec.heads?.length) lit.push(rec.heads); return lit; };
   // every surveyed and hand-placed prop with its id (for tests)
   attach.all = () => (data ? Object.entries(data.sectors).flatMap(([key, a]) => { const r = []; for (let k = 0; k < a.length; k += data.stride) if (a[k] >= 0) r.push({ id: `${key}:${k / data.stride}`, kind: a[k], x: a[k + 1], z: a[k + 2], cleared: cleared.has(`${key}:${k / data.stride}`) }); return r; }) : []);
-  attach.loose = (id) => { for (const rec of live.values()) for (const b of rec.loose) if (b.id === id) return { p: b.obj.position.toArray(), q: b.obj.quaternion.toArray(), asleep: b.asleep, v: b.v.toArray(), w: b.w.toArray(), still: b.still }; return null; };
-  attach._raw = (id) => { const r = []; for (const rec of live.values()) for (const b of rec.loose) if (b.id === id) r.push(b); r.wake = (b) => { b.asleep = false; b.age = 0; b.still = 0; moving.add(b); }; return r; };
-  attach.bodies = (id) => { const r = []; for (const rec of live.values()) for (const b of rec.loose) if (b.id === id) r.push({ idx: b.idx, p: b.obj.position.toArray(), lying: !!lying(b), asleep: b.asleep, ax: b.seg && new THREE.Vector3(0, 1, 0).applyQuaternion(b.obj.quaternion).toArray() }); return r; };
+  attach.loose = (id) => { for (const rec of [...live.values(), ...guests.values()]) for (const b of rec.loose) if (b.id === id) return { p: b.obj.position.toArray(), q: b.obj.quaternion.toArray(), asleep: b.asleep, v: b.v.toArray(), w: b.w.toArray(), still: b.still }; return null; };
+  attach._raw = (id) => { const r = []; for (const rec of [...live.values(), ...guests.values()]) for (const b of rec.loose) if (b.id === id) r.push(b); r.wake = (b) => { b.asleep = false; b.age = 0; b.still = 0; moving.add(b); }; return r; };
+  attach.bodies = (id) => { const r = []; for (const rec of [...live.values(), ...guests.values()]) for (const b of rec.loose) if (b.id === id) r.push({ idx: b.idx, p: b.obj.position.toArray(), lying: !!lying(b), asleep: b.asleep, ax: b.seg && new THREE.Vector3(0, 1, 0).applyQuaternion(b.obj.quaternion).toArray() }); return r; };
   return attach;
 }

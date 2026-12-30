@@ -63,15 +63,17 @@ function sides(out, [x, z, deg, hx, hz, top, low]) {
 }
 
 // what a car meets, all at the start: a few hundred figures
-export function planWorld(AREAS, PLAN, world) {
+// (LOOSE: which of the posts and small boxes a car knocks over instead, tools/loose/plan.mjs; the place itself hands those over once it is built, layAreas)
+export function planWorld(AREAS, PLAN, world, LOOSE = {}) {
   takeWalls(AREAS, world.walls);
   const ledges = [], posts = [], free = [], drop = [];
-  for (const p of Object.values(PLAN)) {
+  for (const [name, p] of Object.entries(PLAN)) {
+    const give = LOOSE[name]?.e || [], P = new Set(give.flatMap((e) => e.p)), B = new Set(give.flatMap((e) => e.b));
     if (p.bare) addBare(p.bare);
     for (const s of p.slabs || []) world.addSlab(slab(s));
     for (const w of p.walls || []) ledges.push(ledge(w));
-    for (const b of p.boxes || []) sides(ledges, b);
-    for (const [x, z, r, top] of p.posts || []) posts.push([x, z, 1, 0, r, top, r]);
+    (p.boxes || []).forEach((b, i) => { if (!B.has(i)) sides(ledges, b); });
+    (p.posts || []).forEach(([x, z, r, top], i) => { if (!P.has(i)) posts.push([x, z, 1, 0, r, top, r]); });
     for (const [x, z, deg, hx, hz] of p.free || []) free.push({ x, z, yaw: (-deg * Math.PI) / 180, hx, hz });
     for (const [base, x0, z0, x1, z1] of p.drop || []) drop.push({ base, x0, z0, x1, z1 });
     for (const [kind, ...q] of p.ground || []) {
@@ -86,4 +88,12 @@ export function planWorld(AREAS, PLAN, world) {
   world.addLedges(ledges); world.addPiers(posts);
   if (free.length) world.addFree(free);
   if (drop.length) world.dropRoofs(drop);
+}
+
+// a place's things that were to give way, solid after all: its models are of another bake than loose.json
+export function standFirm(p, e, world) {
+  const ledges = [];
+  for (const i of e.b) sides(ledges, p.boxes[i]);
+  if (ledges.length) world.addLedges(ledges);
+  if (e.p.length) world.addPiers(e.p.map((i) => { const [x, z, r, top] = p.posts[i]; return [x, z, 1, 0, r, top, r]; }));
 }

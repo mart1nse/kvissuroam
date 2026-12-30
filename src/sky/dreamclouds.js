@@ -4,6 +4,8 @@
 // (dream.bin, vision.bin, galaxy.bin), and only a page under a sky that has some (styles.js `dream`, `vision`, `galaxy`, a figure each in the order of
 // KINDS) makes or fetches any of it. Of the first twelve skies four are left (he, the next day: "leave only after rain, teal orange, stardrift, storm heart
 // and nebula. delete other riga presets"), and with them the clouds they have.
+import { STAR_CLOUDS } from './starclouds.js';
+
 const KINDS = ['pillar', '', '', '', '', '', ''];
 // (as greatclouds.js has them: how frayed, how fine that is, mother of pearl, to and fro with the wind in m, light, taller by)
 const NONE = [0, 1, 0, 0, 1];
@@ -33,7 +35,7 @@ export const VISION = { name: 'vision clouds', KINDS: SEEN, HOW: HOW2, LIST: LIS
 // cloud formations ... try to recreate these. also combine elements of them to your own look"): walls and banks of cloud lit by Blender, rimmed with silver,
 // silk that streams, the Milky Way out of its ember (tools/sky/galaxies.py; how they move and shine: GALAXY in greatclouds.js). The wall stands left of the
 // sun, the river goes up to the right of it over the bank, as in the first of the two pictures.
-const HOW3 = [[0, 1, 0, 0, 1], [0, 1, 0, 0, 1], [0, 1, 0, 300, 1], [0, 1, 0, 300, 1], [0, 1, 0, 0, 1], NONE, NONE];
+const HOW3 = [[0, 1, 0, 900, 1], [0, 1, 0, 1100, 1], [0, 1, 0, 2600, 1], [0, 1, 0, 2600, 1], [0, 1, 0, 0, 1], NONE, NONE];
 const LIST3 = [
   ['river0', 37, 60, 15, 118, 0.1], ['river0', -143, 60, 15, 118, -0.1],
   ['wall0', -37, 40, -4.6, 33, 0.1], ['wall0', -66, 47, -5.0, 36, -0.3], ['wall0', 108, 44, -5.2, 31, -0.2], ['wall0', 140, 52, -5.0, 36, 0.4], ['wall0', -160, 46, -5.0, 32, 0.5],
@@ -41,4 +43,4 @@ const LIST3 = [
   ['plume0', -10, 37, 9.5, 27, 0.1], ['plume0', 68, 42, 13, 26, 0.2], ['plume0', -84, 38, 11, 28, -0.3], ['plume0', 128, 40, 11, 28, 0.45], ['plume0', -150, 38, 11, 28, -0.6],
   ['veil0', 30, 36, 2.0, 60, 0.4], ['veil0', -34, 40, 2.4, 56, -0.5], ['veil0', 100, 38, 2.0, 58, 0.55], ['veil0', -102, 38, 2.0, 58, -0.6], ['veil0', 168, 38, 2.0, 60, 0.7],
 ];
-export const GALAXY = { name: 'galaxy clouds', KINDS: ['wall', 'bank', 'veil', 'plume', 'river', '', ''], HOW: HOW3, LIST: LIST3, more: { GALAXY: 1 } };
+export const GALAXY = { name: 'galaxy clouds', KINDS: ['wall', 'bank', 'veil', 'plume', 'river', '', ''], HOW: HOW3, LIST: LIST3, more: { GALAXY: 1, ...(STAR_CLOUDS ? { STARLIT: 1 } : {}) } };

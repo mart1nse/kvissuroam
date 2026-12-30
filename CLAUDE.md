@@ -2911,7 +2911,8 @@ apply". `NORTH` in `src/city.js`, the code in `src/north/`, the table of parts, 
   corner signal lights"). A new car's line in `LAMPS` has its red (`tail`), its brakes (`stop`) and its reverse (`back`) apart, each where that car has it, never on its amber; a scan whose own lamp picture lights
   the amber gets its boxes in `tools/bake/car-signals.py` (the Audi 200's and the LFA's, in every city). A white that is to look electric there is written far bluer than it is to be and never up to
   the picture's top, where the film finish makes it cream; a red over some 0.8 comes out orange. So a brake is hardly redder than the red that is always on ("Perhaps more strength to the rear always on
-  lights too"): it is told from it by its glow, and the two are raised together (`S` there). The light lies on the road's own stones (`stoneAt`; `?carstone=0`). A city that hands over
+  lights too"): it is told from it by its glow, and the two are raised together (`S` there). The light lies on the road's own stones (`stoneAt`; `?carstone=0`; the look's `clstone` STONES IN CAR LIGHT), fewer of them the
+  further off: a stone is two pixels wide at any distance, and a stronger light makes grain of that (30 Dec). A city that hands over
   `createCarLights` without `CAR_BEAMS` and `CAR_AIR` has the lit lamps alone, and says how dark it is by `night`.
 - Its steam has a look of its own in three kinds (`src/world/steamrise.js`; `rise` of `src/world/steam.js`, Riga's is the file's own): the three about as often, one cover in
   ten strong and the rest anything less (`share`). What reads the small mist noise up a
@@ -3100,7 +3101,8 @@ added, try to make everything more optimized aswell". `EE_MORE` in `src/city.js`
   At Audru the ridge is painted on the road ahead too (29 Dec 2026, Martin: "teh marbkles appear when you are very close to them, so the road ahead seems without marbles"; `src/world/ee/farbits.js`): from where the
   models thin out to 230 m, strips with one tiling picture multiplied over the tarmac, bits twice as large and a lumpy shade coming in with distance, as a real bit is under a pixel from 25 m. Another lap has it by `far: true` in `MUCH`.
 - Working car lamps are lit in all four cities, but they light the road in Rapla alone (Martin: "head ligths that light the road only rapla, all other car lights in all EE"), and there alone the air shows
-  them, the two beams before each car as in Finland (27 Dec: "add the same lights also to rapla"), a little weaker (`DARK`, the last lines of `src/cities/estonia.js`).
+  them, the two beams before each car as in Finland (27 Dec: "add the same lights also to rapla"), a little weaker (`DARK`, the last lines of `src/cities/estonia.js`), and since
+  30 Dec that light goes on to walls, signs and trees as in Riga (`src/cars/worldlamps.js`), a third as strong.
 - Phones: the very old trees take the far views and the shadow of their own kind (`as` in `src/trees/kinds.js`); what needs the picture built up over several frames (lamp light, wide shade, lit landmarks' stone) is a
   computer's (`BUILT_UP` in `src/city.js`; Finland's and Riga's pages have it on phones too).
 - A light worked out from the frame's depths asks first whether its pixel can have any (the same day): the lit landmarks are held to their boxes on the screen (`uFloodOn` in `src/floodlight.js`), the lamps' light to one smooth
@@ -3194,13 +3196,16 @@ and all tools in order, `tools/riga/parts/` each part's. A key of its own: `?fin
   "lets build on it further"): TEAL AND ORANGE, STARDRIFT, STORM HEART, NEBULA, MILKY WAY, STAR SILK, on the SKY pill, on a slider of their own over the others of `?tune=1` (RIGA THEME) and by `&sky=after+rain`. A theme is a sky style whose
   `look` holds a few of the sliders' values (`src/sky/themes.js`): they come in with the sky and the page's own come back with the next one, so a theme makes no program, picture or
   drawing of its own and never touches how far the haze reaches (a phone would load more). `own: 'riga'` keeps it off other cities' pills; which ones a city goes through is
-  `SKY_THEMES` in its `src/cities/<city>.js`. The page opens with AFTER RAIN (Martin, 26 Dec 2026: "Riga sky to after rain default"). The wet streets are the look's `rain` (`RAIN_GLSL` in `src/world/terrain.js`, in the place of the
+  `SKY_THEMES` in its `src/cities/<city>.js`. The page opens with STAR SILK (Martin, 30 Dec 2026: "super beautiful, lets put that one as default"; AFTER RAIN before). The wet streets are the look's `rain` (`RAIN_GLSL` in `src/world/terrain.js`, in the place of the
   tracks' damp picture, so the ground's program is a picture short of the card's 16 there; `wettop.js` the stone streets, pavements and tram strips), for the eye alone:
   the grip is the dry road's. `lamps` is how strongly the street lamps shine, in every city.
   AFTER RAIN's own values are Martin's line of 28 Dec 2026 ("lets try new latvia defaults"): what differs from the page's own stands in that style's `look`, a phone's car mirror as it was.
   Their clouds no weather makes come as three files, each with its one piece, only to a page under a sky that has them (`dream`, `vision`, `galaxy` in a style; `src/sky/dreamclouds.js`; `tools/sky/README.md`, "The dream clouds"): a new
   formation goes into one of those, never into the live cities' great clouds. The galaxy's are lit in Blender with the sun behind them (`tools/sky/blendclouds.py`: a thin natural edge of silver, which our own light drew broad), move in
-  themselves (`GALAXY_GLSL` in `greatclouds.js`), and stand round the evening's slit sun in white. Which one opens the page is his to pick: it is AFTER RAIN until then.
+  themselves (`GALAXY_GLSL` in `greatclouds.js`), and stand round the evening's slit sun in white.
+  STAR SILK's stars gather in bright clouds (the same day; he: "some brighter aroudn them when they gather more to one place", "star formations brightening and dimming"; `src/sky/starclouds.js`, `tools/sky/stars.py`, two pictures
+  of Blender's, only under a galaxy sky): any style has them by `fxA`'s first figure over 2. What stands before them asks `starGlow` how much of their light comes through it. And a cloud before a dark sky gets no bright line all
+  round ("rough white edges"): silver only where the sun is behind it, elsewhere its edge is frayed by torn wisps (`STARLIT` in `greatclouds.js`).
   And AFTER RAIN made as wet as a street is (the same evening; Martin, of a narrow street of the old town: "just a very touch darker scene ... bring out some street lights to make use of the wet look ...
   10 different ways how to make it more immersive ... Which natural elements would pop more"). Riga's page alone, each with a slider in `?tune=1`:
   - What is wet writes how much into the frame's alpha (`src/wetalpha.js`), and two things lie on it by that: the street mirrored (`src/wetmirror.js`, a computer with the effects; `?wetmirror=0`; the
@@ -3251,9 +3256,11 @@ and all tools in order, `tools/riga/parts/` each part's. A key of its own: `?fin
   - The cars' head lamps (29 Dec 2026; Martin: "in riga lets try a new sort of front lights ... lghts that interact with the world, create mirrorings on other places"; `src/cars/worldlamps.js`; `?worldlamps=0`
     Finland's lamps there; the look's `clworld` LAMPS ON THE WORLD). The beams are `carlights.js`'s; where their light goes on to is one pass at half the frame out of its depths, before the wet street's mirror, which
     reads it: up off the wet road onto walls and crowns, back from a street's windows, two shadows a post or parked car, the lamps in dark glass, signs and reflectors that answer. Which walls, posts and signs is asked
-    of the world some seven times a second (`gather`, `meet`), so a new house, lamp or sign needs nothing for it. Riga's evening is bright, so `GAIN` there is twelve times the dark cities'.
+    of the world some seven times a second (`gather`, `meet`), so a new house, lamp or sign needs nothing for it. Riga's evening is bright, so its `gain` is 12.
+    In Helsinki, Hämeenlinna and Rapla too since 30 Dec 2026 (Martin: "they look a m a z i n g", then "add these to other ones as well with headlights. tone it a bit down perhaps for helsinki and rapla"): `DARK` there, gain 5 and
+    Rapla's 4, a city's own figures in its `CAR_WORLD`. Their frame's alpha is not wetness, so only a wet city's program reads it (`WET`). Some 1 % of a frame in each on the software card, Riga the same.
     And for whoever stands before the car they burn (30 Dec; he: "have them show that they are working when looking form the front too"; `CAR_BURN` in `src/cities/riga.js`, `burns` in `carlights.js`): a small white light in
-    each lamp and a glow that swells as the eye comes into its beam. The dark cities' lamps show without it.
+    each lamp and a glow that swells as the eye comes into its beam. 0.6 of that in the three others.
   - One wind (`src/world/wind.js`, Finland's own): the mist, the steam, and cloth in the places made in Blender (`src/world/blown.js`: a `sheet` part beside a pole is a flag, a hanging one a banner, a roof
     of cloth an awning, a small one a leaf; four bytes a corner, one program). The shops' awnings and hanging signs along all streets move by the same wind in the house parts' own program (`SWAY` in
     `src/world/partkit.js`: a line by the unit's name).
@@ -3313,7 +3320,8 @@ the sources, the tools in order and the checks.
 - Its free stacks of tyres, 401 of them, are heavy bodies that hop, rock and come apart (27 Dec 2026; Martin: "make tyre stacks bounce around, but make them fairly heavy"; `src/world/riga/biktyres.js`): `free` of
   `addTyreWall`, for any wall that asks; how heavy and how lively is `bikstack.js` beside it. `plan.py` gives them no boxes; the rows under a belt stand firm. `node tools/bik-tyres-test.mjs` (no page, a second).
 - It has a look of its own inside Riga's (29 Dec 2026; Martin, with a line of sliders: "new defaults to bikernieki race track and a few hundred meters to each side of it ... leav rest of riga as is"): his line stands in
-  `src/world/riga/biklook.js`, whole on all three tracks and 300 m round them, gone by 600 (`FULL`, `NONE`), under AFTER RAIN alone (`src/placelook.js`; `?placelook=0`). A new line from him goes there, never into the theme. A
+  `src/world/riga/biklook.js`, whole on all three tracks and 300 m round them, gone by 600 (`FULL`, `NONE`), under AFTER RAIN, and under STAR SILK but for what is that sky's own (`SILK_KEEPS`;
+  `src/placelook.js`; `?placelook=0`). A new line from him goes there, never into the theme. A
   value is put only where it differs from the city's, by the place of the view, so another place's own look is a file like it; nothing that makes a program may be in one. `node tools/bik-look-test.mjs`.
 
 ## Biķernieki's rallycross track, behind `?riga=1`, and Riga's races on it (27 Dec 2026)
@@ -3577,6 +3585,16 @@ against one idea of where the road is (a middle line at its width, or a carriage
 - A thing's number in `props.json` is its name in the game (`clear` lists, a place's own `cleared` ids): never take one out of the middle of a list. One left out has kind -1, a bus stop a length of 0; code that goes
   over those lists passes them by.
 - It leaves what stands within 20 m of a timed lap and tells how many (41 in Tartu): the records were driven with them.
+
+## Posts and street things that give way, Riga and Helsinki (30 Dec 2026)
+Martin, beside a wire pole in Riga: "a few fairly heavy posts that dont move in riga ... make more of the road furniture and posts break and or move ... in helsinki as well". The trams' and trolleybuses' wire poles
+along the streets, Biķernieki's lamps, flags, signs, cabinets and crowd bars, and some 880 free-standing posts and small boxes at the two cities' Blender places fall now, as heavy as they are.
+- Whatever is drawn by a file of its own (a merged bake, copies) falls by `world.giveWay(key, list)` (`attach.guests` in `src/world/props.js`): where it stands, its box, its weight, and `make` and `hide`, which hand over its own
+  shape and take it out of what is drawn (`cutOut` in `src/world/loosecut.js` for a piece of merged lists). It is an ordinary prop from then on. So a new pole, lamp or sign gets a line there, never `addSolids` or `addPosts`.
+  Overhead wires stay up, and what holds a roof, a gate or a car on a lift stays firm, as do the railway's own masts and all things by the Thunder lap.
+- At a Blender place what may fall is worked out from its shapes: after ANY bake in Riga or Helsinki `node tools/loose/plan.mjs riga|hel` (seconds; `show` tells what it took), or that place's things stand firm again. One that
+  is to stay is a line in `STAY` there. At Biķernieki it is a weight by name in `src/world/riga/bikloose.js`; what has none is a wall to `tools/bikernieki-test.mjs`.
+- `node --import ./tools/draw-nothing.mjs tools/loose/drive-test.mjs city=riga|helsinki [at=x,z] [touch]` (dev server, a minute for two spots) drives at each: it falls, comes to rest lying, and lies there still after the car was away.
 
 ## Tyre tracks on grass, every city (29 Dec 2026)
 Martin, with six photographs: "rethink tracks on grass. have a lot of variety which is natural if the car is a bit more light, if it bounces down, if it is sideways, if it is straight. make it different avery x meters, fade

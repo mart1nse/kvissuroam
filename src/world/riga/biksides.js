@@ -11,6 +11,8 @@ import { ktx2Ready } from '../../ktx2.js';
 import { askBake, bakedCopies, bakedLot, bakedModels, ownPicture } from '../tln/bake.js';
 import { at, find, N, PACKED, RXT } from './biktrack.js';
 import PLAN from './bikplan.js';
+import { LOOSE } from './bikloose.js';
+import { cutOut } from '../loosecut.js';
 import { FREE } from './biktyres.js';
 import { askTurf } from './bikturf.js';
 import { baysOf, gives, lineOf } from './bikbays.js';
@@ -78,9 +80,14 @@ export function behind(x, z, wide = 0) {
   const w = walls[f.q > 0 ? 1 : 0][f.i];
   return f.out > (w ? w + 0.5 : 2.6) + wide;
 }
+// (one of them as src/world/props.js wants it)
+function loose({ t, y, pieces, box }) {
+  const [name, x, z, yaw] = t, { kg, reach, feet } = LOOSE.get(t), h = box[4];
+  return { id: `b:${name}_${x}_${z}`, x, y, z, cs: Math.cos(yaw), sn: Math.sin(yaw), mass: kg, reach, span: feet, stands: [Math.max(0.1, reach), h], long: h > 3 && h > 3 * Math.max(box[3] - box[0], box[5] - box[2]) ? h : 0, ...cutOut(pieces, x, y, z, box) };
+}
 const cells = (l, cut) => { const m = new Map(); for (const e of l) { const k = `${Math.floor(e[0] / cut)} ${Math.floor(e[2] / cut)}`; let c = m.get(k); if (!c) m.set(k, (c = [])); c.push(e); } return m; };
 
-export function* sides(group, h, { shadows = true, phone = false, own: places = [] } = {}) {
+export function* sides(group, h, { shadows = true, phone = false, own: places = [], world = null } = {}) {
   for (const f of FILES) askBake(f);
   // (the painted walls' picture and the rallycross banners')
   const got = [['bik-graffiti', ['graff']], ['bik-rx', ['rxprint', 'rxprintlit']]].map(([name, parts]) => { const t = { map: null, parts, done: false }; picture(name).then((m) => { m.name = name; t.map = m; t.done = true; }, (e) => { t.done = true; console.warn(name, e?.message || e); }); return t; });
@@ -100,23 +107,27 @@ export function* sides(group, h, { shadows = true, phone = false, own: places = 
   yield 'frame';
   // ---- what stands once, first (a lot reads the models before any of them has gone to the card)
   const lots = new Map();
-  for (const [name, x, z, yaw, up] of PLAN.things) {
+  for (const t of PLAN.things) {
+    const [name, x, z, yaw, up] = t;
     if (FREE.test(name) || !model(name)) continue;            // (free stacks: biktyres.js)
     const big = BIG[name], key = big ? `${name} ${x}` : `${Math.floor(x / SQUARE)} ${Math.floor(z / SQUARE)}`;
     let l = lots.get(key);
-    if (!l) lots.set(key, (l = { near: big || NIGH, big: !!big, fine: [], far: [] }));
+    if (!l) lots.set(key, (l = { near: big || NIGH, big: !!big, fine: [], far: [], loose: new Map(), key }));
     const y = h(x, z) + up - (up ? 0 : 0.02);
-    l.fine.push([model(name), x, y, z, yaw]);
+    const own = LOOSE.has(t) ? { t, y, pieces: [], box: [9e9, 9e9, 9e9, -9e9, -9e9, -9e9] } : null;
+    const put = (list, m) => { const e = [m, x, y, z, yaw]; list.push(e); if (own) l.loose.set(e, own); };
+    put(l.fine, model(name));
     const plain = farOf(name);
-    if (plain) l.far.push([plain, x, y, z, yaw]);
+    if (plain) put(l.far, plain);
     if (jobs.late()) yield;
   }
   for (const l of lots.values()) {
-    const near = l.near * f, made = yield* bakedLot(l.fine, { shadows: shadows && !l.far.length, within: near, name: 'bikernieki things' });
-    if (l.far.length) made.push(...(yield* bakedLot(l.far, { shadows, beyond: near, within: l.big ? 1200 : 420, name: 'bikernieki far things' })));
+    const near = l.near * f, made = yield* bakedLot(l.fine, { loose: l.loose, shadows: shadows && !l.far.length, within: near, name: 'bikernieki things' });
+    if (l.far.length) made.push(...(yield* bakedLot(l.far, { loose: l.loose, shadows, beyond: near, within: l.big ? 1200 : 420, name: 'bikernieki far things' })));
     const ball = new THREE.Sphere();
     made.forEach((m, i) => { if (i) ball.union(m.geometry.boundingSphere); else ball.copy(m.geometry.boundingSphere); });
     for (const m of made) { m.geometry.boundingSphere = ball.clone(); if (m.userData.beyond) m.userData.casts = true; group.add(m); }
+    if (l.loose.size) world?.giveWay?.(`bikernieki ${l.key}`, [...new Set(l.loose.values())].map(loose));
     yield;
   }
   for (const p of places) yield* p.build(group, M, h);       // (what a car moves: biktyres.js, bikgive.js)

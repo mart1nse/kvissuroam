@@ -134,7 +134,7 @@ Each has a star on the map (`PLACES` in `src/world/riga/world.js`).
 
 ## The look
 
-The sky, clouds and trees built for Helsinki (`FIN_LOOK`), opening with the theme AFTER RAIN since 26 Dec 2026 (Martin: "Riga sky to after rain default"; `SKY_FIRST` in `src/cities/riga.js`). The towns' look with a lighter fog and
+The sky, clouds and trees built for Helsinki (`FIN_LOOK`), opening with the theme STAR SILK since 30 Dec 2026 (Martin: "super beautiful, lets put that one as default"; AFTER RAIN before; `SKY_FIRST` in `src/cities/riga.js`). The towns' look with a lighter fog and
 fresher colours (`RIGA` under `LOOK_OPTS` in `src/main.js`). Plaster is clean: `RIGA_CLEAN` in
 `src/world/tartu/houses.js` for the recipe houses, the grain `render` for `plaster` in `src/world/tln/bake.js` for the landmarks.
 Its other skies (Martin, 30 Dec 2026: "leave only after rain, teal orange, stardrift, storm heart and nebula", and the galaxy built further), with `?tune=1` by the SKY pill, the

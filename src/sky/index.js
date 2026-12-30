@@ -4,6 +4,7 @@ import { createRealSky, LAYERS } from './realsky.js';
 import { createRealClouds } from './realclouds.js';
 import { createGreatClouds, KINDS } from './greatclouds.js';
 import { DREAM, VISION, GALAXY } from './dreamclouds.js';
+import { STAR_CLOUDS, STAR_PICS } from './starclouds.js';
 import { scud } from './scud.js';
 import { skyPics, skyPicsKind } from './skypics.js';
 import { createStyles, STYLES } from './styles.js';
@@ -56,6 +57,13 @@ export function createNewSky(renderer, scene, { phone = false, send, look = {} }
       styles.tell();
     }
   };
+  // (Riga's clouds of stars, two pictures of a megapixel: with the first style that has them; before the sky's drawing knows of them they are on the card)
+  let stars = 0;
+  const starsSoon = () => {
+    if (stars || !STAR_CLOUDS || !(STYLES[styles.style].galaxy)) return;
+    stars = 1;
+    skyPics(`${DIR}stars${end}.bin`, (name, t) => { if (name === 'T') { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = phone ? 1 : 2; } else t.anisotropy = 1; t.needsUpdate = true; send(t); STAR_PICS[`t${name}`].value = t; }, () => { stars = 2; });
+  };
   // (the moon's face, 60 KB, a third of a megabyte on the card: only once a style with a moon in the sun's place is on. It comes in with the disc
   // as it is; behind the loading bar on a page that opens with one)
   let moon = false;
@@ -73,14 +81,14 @@ export function createNewSky(renderer, scene, { phone = false, send, look = {} }
   // (where the sky keeps its colour the clouds take theirs from the old sky's, and there is no other style to pick)
   if (SKY_KEPT) { want.sky = 0; want.skyold = 1; }
   const styles = createStyles({ style: want.sky, old: want.skyold, change: (t) => { KINDS.forEach((_, i) => great.put(i, t.great[i])); for (const [key, what, made] of sets) if (made) what.KINDS.forEach((_, i) => made.put(i, t[key][i])); clouds.amount = want.ccum * (heaps = t.great[KINDS.length]); told?.(t); }, settled: () => again?.() });
-  moonSoon(); dreamSoon();
+  moonSoon(); dreamSoon(); starsSoon();
   return {
     clouds, great, scud: scud(pics),
     // the look's values: how much cumulus, altocumulus and cirrus
     has: (k) => (k in want && !(SKY_KEPT && k.startsWith('sky'))) || kindOf(k) >= 0, get: (k) => (kindOf(k) >= 0 ? great.get(kindOf(k)) : want[k]),
     put(k, v) {
       if (kindOf(k) >= 0) { great.put(kindOf(k), v); return; }
-      if (k === 'sky' || k === 'skyold') { const s = styles.style; if (k === 'sky' && Math.round(v) !== s) styleNow.leaving?.(); styles.set(k === 'sky' ? v : s, k === 'skyold' ? v : styles.old, was > 0); want.sky = styles.style; want.skyold = styles.old; moonSoon(); dreamSoon(); if (s !== styles.style) theme?.wear(styles.style, was > 0); return; }
+      if (k === 'sky' || k === 'skyold') { const s = styles.style; if (k === 'sky' && Math.round(v) !== s) styleNow.leaving?.(); styles.set(k === 'sky' ? v : s, k === 'skyold' ? v : styles.old, was > 0); want.sky = styles.style; want.skyold = styles.old; moonSoon(); dreamSoon(); starsSoon(); if (s !== styles.style) theme?.wear(styles.style, was > 0); return; }
       want[k] = Math.min(1, Math.max(0, v)); if (k === 'ccum') clouds.amount = want.ccum * heaps; else if (k === 'calto') L.x = want.calto; else L.y = want.ccir;
     },
     // the styles' names, and who is told of their colours: change(tone) as they move, settled() when they stand
@@ -92,6 +100,7 @@ export function createNewSky(renderer, scene, { phone = false, send, look = {} }
     update(camera, elapsed, world, sky) {
       const dt = Math.min(0.1, Math.max(0, elapsed - was)); was = elapsed;
       if (layers && L.z < 1) L.z = Math.min(1, L.z + dt / 1.2);      // (the high clouds come in over a second)
+      if (stars > 1 && STAR_PICS.uStars.value < 1) STAR_PICS.uStars.value = Math.min(1, STAR_PICS.uStars.value + dt / 3);
       U.uAmber.value = G.uAmber.value = sky.material.uniforms.uAmber.value;
       theme?.step(dt); styles.step(dt);
       clouds.update(camera, elapsed, world); great.update(camera, elapsed, world);

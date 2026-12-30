@@ -19,6 +19,7 @@
 // - Nothing of it writes the frame's alpha, which is how wet the street is (src/wetalpha.js).
 // Three small pictures' worth of a quarter of the frame's pixels, two programs, made with the finish's (look.warm). Computers' rungs with the
 // effects, Riga alone; phones and lower rungs have the mist's sheets (src/world/groundmist.js, src/world/hangmist.js). `?air=0` without.
+import { sizeTo } from './sized.js';
 import * as THREE from 'three';
 import { MIST_NOISE } from './mistnoise.js';
 import { WIND, gustAt } from './world/wind.js';
@@ -436,8 +437,8 @@ export function createStreetAir(renderer) {
     // the frame with the air in it: a picture to read in the frame's place, with its size and its depths
     draw(frame, camera, pass, w, h) {
       const D = api.div, a = Math.max(2, Math.ceil(w / D)), b = Math.max(2, Math.ceil(h / D)), v = api.values;
-      if (out.width !== w || out.height !== h) out.setSize(w, h);
-      if (kept[0].width !== a || kept[0].height !== b) { for (const k of kept) k.setSize(a, b); have = false; }
+      if (out.width !== w || out.height !== h) sizeTo(out, w, h);
+      if (kept[0].width !== a || kept[0].height !== b) { for (const k of kept) sizeTo(k, a, b); have = false; }
       no = (no + 1) % 64;
       eye.setFromMatrixPosition(camera.matrixWorld);
       if (eye.distanceToSquared(eyeWas) > 900) have = false;

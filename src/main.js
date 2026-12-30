@@ -46,6 +46,7 @@ import { createCardFrames, SENT as CARD_SENT, FIRST as CARD_FIRST, SHADOW as CAR
 import { createHold } from './hold.js';
 import { drawn, learnFrom, sentAhead } from './cardfree.js';
 import { createDynres, cardLate } from './dynres.js';
+import { sizedBy } from './sized.js';
 import { createStrain } from './strain.js';
 import { createCardTrust } from './cardtrust.js';
 import { createEvenClock } from './evenclock.js';
@@ -920,9 +921,9 @@ if (NEW_TREES && quality.realTrees) parts[CITY].loadTrees(renderer, { small: isT
 // half second; each frame it is copied back and only what moves is drawn over it (src/shadowcache.js; Martin, 17 Dec
 // 2026, the night's ideas: "keep the tree and house shadows still and only redraw what moves"; ?shadowcache=0 the old way).
 // Computers only: a phone casts no trees' shadows, its pass is the car's and a few things'.
-// (?fin=1, CALM_SHADOW in src/city.js: the still part drawn in three frames, two on a phone, seldom while nothing changes, and
+// (?fin=1, CALM_SHADOW in src/city.js: the still part drawn in three frames, seldom while nothing changes, and
 // phones have it, an iPhone with little memory in one frame and one buffer; `&shadowparts=1`)
-const SHADOW_PARTS = CALM_SHADOW ? Math.min(3, Math.max(1, +(params.get('shadowparts') || (tightPhone ? 1 : isTouch ? 2 : 3)))) : 1;
+const SHADOW_PARTS = CALM_SHADOW ? Math.min(3, Math.max(1, +(params.get('shadowparts') || (tightPhone ? 1 : 3)))) : 1;
 const SHADOW_KEPT = (!isTouch || CALM_SHADOW) && params.get('shadowcache') !== '0';
 // Where the box of that shadow stands, and what of it shows (src/sunbox.js): the box steps some 16 m at a time, two or three times a second at speed, and
 // what shows goes along with the car evenly inside it. (`&sunbox=0` in its steps of 6 m, all of it showing, as it was till 26 Dec 2026)
@@ -2031,6 +2032,9 @@ if (reflect?.fade && params.get('mirrorsmall') !== '0' && params.get('mirrorfull
 // hold's two steps of 92 and 85 % as before; Martin, 15 Dec 2026, the fifth general win): wherever the finish runs, a
 // phone and a computer whose card cannot be timed too, 5 % of the width at a time down to 70 %, judged by what each
 // step bought, given back when the card has room. The governor climbs no rung while it holds the frame less sharp.
+// (how many sizes of the frame's pictures are set aside for when the sharpness comes back to them, src/sized.js: a phone goes up and down three or four on a lap; none on an iPhone or a phone short of memory)
+const SIZES_KEPT = params.get('sizekeep') ? +params.get('sizekeep') : tightPhone || IOS ? 0 : isTouch ? 4 : 1;
+sizedBy(renderer, SIZES_KEPT);
 const DYNRES = !!look && params.get('dynres') !== '0' && !(+params.get('sharp') > 0.5 && +params.get('sharp') < 1);
 const dynres = DYNRES ? createDynres({ computer: SIXTY }) : null;
 // (and what a place makes late is drawn less sharp from just before it the next time round, src/spotsharp.js; `?spotsharp=0`)
@@ -2043,6 +2047,14 @@ function dynresFrame(ms, js, card, budget, judge, lateAt) {
   if (spotSharp) spotPut(mode !== 'drive' ? 1 : spotSharp.frame(car.x, car.z, Math.abs(car.vx), judge && budget > 0 && ms < 1000 ? +cardLate(ms, js, card, budget, lateAt, wait && dynres.scale === dynres.top) : -1, look.scale));
 }
 let spotCap = 1;
+// (a phone's first steps down are drawn once under the cover before a drive, a size a frame, so that not even the first time out on the road makes the frame's pictures anew)
+let sizesDue = isTouch && DYNRES && SIZES_KEPT > 2 ? [0.85, 0.9, 0.95] : null;
+function sizesAhead(covered) {
+  if (!sizesDue) return;
+  if (covered && sizesDue.length) { look.scale = sizesDue.shift(); return; }
+  if (sizesDue.length === 3) return;            // (not begun)
+  sizesDue = null; look.scale = Math.min(dynres.scale, spotCap);
+}
 function spotPut(c) {
   if (c === spotCap) return;
   spotCap = c;
@@ -7360,7 +7372,7 @@ function buildStep() {
     if (jobs.live && !wHurry && performance.now() - q1 > Math.max(8, frameMs * 0.15)) jobs.rest();
   } else warmerOut++;
   // (what was built while nobody drove gets its programs now, while the road is not watched: see readyUnseen in src/warm.js)
-  if (mode === 'drive' && covered) warmer.readyUnseen();
+  if (mode === 'drive') { if (covered) warmer.readyUnseen(); sizesAhead(covered); }
   // Phones: pictures of things that are in the scene but have not been drawn yet go to the graphics card ahead
   // (world/phonetex.js `ahead`), about a 512 px picture's worth a frame, in a frame that sent no other picture and
   // had little else to do; faster while nobody watches the road (GETTING READY). Behind the menu only the resting.

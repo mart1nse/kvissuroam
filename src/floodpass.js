@@ -1,6 +1,7 @@
 // The landmarks' own lamps on the finished frame, for a city that has no wet air to lay it on with (Estonia's four, EE_MORE; Riga's src/streetair.js does it in its last pass). The light
 // itself is src/floodlight.js's: what of the picture lies inside a landmark's bounds is lit by what it is, from below. One program and one picture of the frame's size, and nothing at all
 // while no landmark of the list stands in view. src/look.js asks it what it asks the street's air: `active`, `draw`, `warming`.
+import { sizeTo } from './sized.js';
 import * as THREE from 'three';
 import { FLOOD_GLSL, FLOOD_LAY_GLSL, floodUniforms } from './floodlight.js';
 
@@ -38,7 +39,7 @@ export function createFloodPass() {
     get active() { return this.warming || (this.on && !!this.floods?.lit); },
     haze(from, to) { U.uHaze.value.set(from, to); },
     draw(frame, camera, pass, w, h) {
-      if (out.width !== w || out.height !== h) out.setSize(w, h);
+      if (out.width !== w || out.height !== h) sizeTo(out, w, h);
       U.tNow.value = frame.texture; U.tDepth.value = frame.depthTexture;
       U.uInv.value.copy(camera.projectionMatrixInverse); U.uEye.value.copy(camera.matrixWorld); U.uPix.value.set(1 / w, 1 / h);
       pass(mat, out);

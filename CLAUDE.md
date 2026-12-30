@@ -743,6 +743,9 @@ enough to make that happen at DRIVE.
   less sharp. The finish stretches a smaller frame through a Catmull-Rom curve kept inside the four nearest pixels'
   range, with a touch of sharpening (nine reads, only while stretched). `node tools/dynres-test.mjs` holds the rules,
   `tools/look-test.mjs` draws the 75 % frame.
+  And a size that comes back is taken up again, not made anew (`src/sized.js`; `?sizekeep=0`; 30 Dec 2026, Martin's Xiaomi round Biķernieki, a 200 ms stop as "the sharpness changed"): each step had thrown away and made
+  14 pictures and 13 framebuffers in one frame, and a lap goes up and down the same few sizes. Whatever is as big as the frame, or a share of it, calls `sizeTo(target, w, h)`, never `target.setSize`. A phone's first
+  three lower sizes are drawn once under the cover (`sizesAhead` in `src/main.js`); an iPhone keeps none, for its memory. `node tools/sized-test.mjs` (dev server, seconds).
 - Plants are never green boxes, balls or cones (Martin, 1 Dec 2026: "make always added shrubbery look like real plants").
   Hedges, shrub beds and clumps on the ground go into `PLANTED` with `hedge`/`bed`/`round`/`shrub` from
   `src/world/plantings.js` when the module loads (the map's own leafy lumps, 12 triangles each, built with the map
@@ -3484,7 +3487,7 @@ switch of its own beside it, and a page without `NEW_LOOK` draws as it did.
   No picture, sampler, program or drawing more. A list of things that comes by a file of its own says where they stand with
   `feetBy((sector, line) => ...)`, and `feetCame` with the same function when the file is in; the car meets nothing of it. A wood's own floor keeps its litter (`gLitter`).
 - The sun's kept shadow (`src/shadowcache.js`, `CALM_SHADOW`; `&calmshadow=0`) drawn a share a frame: when its box moves, a second
-  kept buffer takes the still casters in three frames (`&shadowparts=`; a phone two, an older iPhone one) while the old one stays on
+  kept buffer takes the still casters in three frames (`&shadowparts=`; an older iPhone one) while the old one stays on
   the screen, then the two change places; every two seconds, not twice a second, while nothing is built or moves. Phones keep theirs
   too. By Tartu's concert house: 377 thousand triangles in the frame that drew it whole, 191 at most now (20 on the frames
   between, as before), the same picture. Shares are told apart by layers 28 to 30 on the sun's shadow camera: nothing else may use those.

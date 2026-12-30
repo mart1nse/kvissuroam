@@ -17,6 +17,7 @@
 //   and three boxes, the nearest stretches of a track's barrier (a solid of the world's that says `high`) and parked cars. Sharp at the foot, soft further
 //   off. Looked for once as a lamp comes near and again every few seconds, one lamp in some frames: a post that is knocked over throws none.
 // A city says yes by exporting `createLampLight` in its src/cities/<city>.js; the look's `leafy` LAMP LIGHT THROUGH TREES is how much of it. `?lamplight=0` without.
+import { sizeTo } from './sized.js';
 import * as THREE from 'three';
 import { jobs } from './jobs.js';
 import { LAMPS } from './world/lightrays.js';
@@ -298,7 +299,7 @@ export function createLampLight(renderer, { dir = '/data/', stand = false } = {}
     },
     draw(frame, camera, pass, w, h, temporal) {
       const a = Math.max(2, w >> 1), b = Math.max(2, h >> 1);
-      if (pic.width !== a || pic.height !== b) pic.setSize(a, b);
+      if (pic.width !== a || pic.height !== b) sizeTo(pic, a, b);
       no = (no + 1) % 64;
       shared.tDepth.value = frame.depthTexture; shared.uInv.value.copy(camera.projectionMatrixInverse);
       shared.uDot.value.set(no & 1, (no >> 1) & 1);

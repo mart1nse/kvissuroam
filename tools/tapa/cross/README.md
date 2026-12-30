@@ -78,3 +78,8 @@ After a new bake of the two squares: `paint.py`, `ground.py`, `green.py`, `track
 ## Not done
 - The worn line and the damp: baked from real laps once some are logged.
 - /stats counts the lap under Tallinn's rows; a row of its own when the track goes live.
+
+## Loose clods
+
+`src/world/tln/tapaclods.js` lays clods and crumbs of dry clay in a ridge outside the worn groove, most in the bends (`HEAP`, `LOOSE`; a phone two fifths). A wheel throws them; no lap knows of them. It reads the
+groove from the baked clay itself, so nothing runs after a new bake. `?tapaclods=0` without.

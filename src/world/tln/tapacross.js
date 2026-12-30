@@ -10,8 +10,9 @@ import { flatPaint } from './culture.js';
 import { tallGrass } from '../rpl/tallgrass.js';
 import { CLAY, DATA, RICH_TALLINN } from '../../city.js';
 import { tapaTyres } from './tapatyres.js';
-import { tapaClay } from './tapaclay.js';
+import { drawnBy, tapaClay } from './tapaclay.js';
 import GROOVE from './tapagroove.json';
+import { createTapaClods } from './tapaclods.js';
 import { createTape } from '../../race/tape.js';
 import { createRxHalo } from '../prn/rxhalo.js';
 import { paintScale } from '../paintscale.js';
@@ -138,7 +139,7 @@ function sails(list, h) {
   return m;
 }
 
-export function createTapaCross(scene, world, { shadows = true, phone = false, water = null, renderer = null, fine = false } = {}) {
+export function createTapaCross(scene, world, { shadows = true, phone = false, water = null, renderer = null, fine = false, sun = null } = {}) {
   const group = nearby(new THREE.Group());
   group.name = 'tapa autocross';
   scene.add(group);
@@ -146,7 +147,8 @@ export function createTapaCross(scene, world, { shadows = true, phone = false, w
   // No other lap crosses this one, so there is no circuit to keep them off
   const halo = createRxHalo(scene, world, { course: TX, circuit: { pts: [], hw: [] }, name: 'tapa halo', band: 0.45, fence: 0, lift: 0.03, spread: 0.1, bandA: 0.6, smooth: 1, edge: 1.5 });
   const h = (x, z) => world.heightAt(x, z), tapes = [];
-  let built = false, done = false, tyres = null, last = 0;
+  const there = () => world.ready(P[0][0], P[0][1]) && world.ready(P[840][0], P[840][1]);
+  let built = false, done = false, tyres = null, last = 0, clods = null;
   function* build() {
     askBake('tapacross'); askBake('tapapaddock');
     tyres = tapaTyres(world, at, half);
@@ -155,6 +157,8 @@ export function createTapaCross(scene, world, { shadows = true, phone = false, w
       const clay = yield* tapaClay(group, world, { at, half, phone, fine, renderer });
       if (clay) jobs.add(clay.sharpen, 'tapa clay, fine');
     }
+    // (its loose clods, once the rest stands)
+    clods = createTapaClods({ world, phone, sun, P, at, half, h: CLAY && phone ? drawnBy(world) : h, may: (x, z) => find(x, z).i >= 0 && near.out < 0.6 });
     const M = yield* bakedModels('tapacross');
     if (!M) { done = true; return; }
     yield* tyres.build(group, M, { shadows, phone });
@@ -215,6 +219,7 @@ export function createTapaCross(scene, world, { shadows = true, phone = false, w
     // ---- the paddock on the grass by the concrete slab
     const Y = yield* bakedModels('tapapaddock');
     if (Y) for (const [name, within] of [['paddock', phone ? 150 : 420], ['small', phone ? 60 : 130]]) for (const { part, geo } of Y[name]) { group.add(bakedMesh(part, geo, { x: YARD.at[0], y: YARD.at[1], z: YARD.at[2], shadows, within, name: `tapa ${name}` })); yield; }
+    jobs.add(function* () { yield* clods.build(group); }, 'tapa clods', there);
     done = true;
   }
   return {
@@ -222,6 +227,9 @@ export function createTapaCross(scene, world, { shadows = true, phone = false, w
     halo,
     info: () => ({ built, done, tyres: tyres?.list.length, runs: tyres?.runs.length }),
     tyres: () => tyres,
+    clods: () => clods?.info(),
+    // once a frame: round whom, our own car or null, the time, the other cars (tapaclods.js)
+    drive(round, own, dt, others) { if (done && round && Math.abs(round.x - CENTRE[0]) < NEAR && Math.abs(round.z - CENTRE[1]) < NEAR) clods?.drive(round, own, dt, others); },
     update(car) {
       if (!car) return;
       if (Math.abs(car.x - CENTRE[0]) < NEAR && Math.abs(car.z - CENTRE[1]) < NEAR) halo.update(car.x, car.z);
@@ -240,7 +248,6 @@ export function createTapaCross(scene, world, { shadows = true, phone = false, w
         return;
       }
       if (Math.abs(car.x - CENTRE[0]) > NEAR || Math.abs(car.z - CENTRE[1]) > NEAR) return;
-      const there = () => world.ready(P[0][0], P[0][1]) && world.ready(P[840][0], P[840][1]);
       if (!there()) return;
       built = true;
       jobs.add(build, 'tapa autocross', there);

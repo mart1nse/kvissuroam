@@ -112,7 +112,7 @@ export function* tapaClay(group, world, { at, half, phone = false, fine = false,
 }
 
 // the ground as a phone draws it, in triangles of 4 m, where that stands higher than the ground a wheel feels
-function drawnBy(world) {
+export function drawnBy(world) {
   const S = 4;
   return (x, z) => {
     const c = Math.floor(x / S), r = Math.floor(z / S), u = x / S - c, v = z / S - r, h = (i, j) => world.heightAt((c + i) * S, (r + j) * S);

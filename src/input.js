@@ -12,6 +12,8 @@ export function createInput(root) {
   const WASD = [['KeyW', 'up'], ['KeyA', 'left'], ['KeyS', 'down'], ['KeyD', 'right']];
   let wasd = false;
   const actions = new Map();   // code -> callback
+  const lets = new Map(), down = new Set();   // code -> what to do when that key is let go of (the horn), and which of those are held
+  const letGo = (code) => { if (down.delete(code)) lets.get(code)(); };
   let enabled = false;
 
   // (what the keys hold and what the pointers hold are kept apart: a mouse press on BOOST in the rev counter must
@@ -27,15 +29,16 @@ export function createInput(root) {
     // (Tab changes tyres like Y, Martin 12 Dec 2026: the browser's own focus jump never happens while driving, held
     // down or not; in a field typed in it still moves on)
     if (e.code === 'Tab' && e.target?.closest?.('input, textarea, select, [contenteditable]')) return;
-    if (!e.repeat) a();
+    if (!e.repeat) { if (lets.has(e.code)) down.add(e.code); a(); }
     if (!e.repeat || e.code === 'Tab') e.preventDefault();
   });
   window.addEventListener('keyup', (e) => {
     const k = keys.get(e.code);
     typed.delete(e.code);
+    letGo(e.code);
     if (k) state[k] = byKey(k) || new Set(held.values()).has(k) ? 1 : 0;
   });
-  window.addEventListener('blur', () => { typed.clear(); for (const k in state) state[k] = 0; });
+  window.addEventListener('blur', () => { for (const c of [...down]) letGo(c); typed.clear(); for (const k in state) state[k] = 0; });
   const byKey = (k) => { for (const c of typed) if (keys.get(c) === k) return true; return false; };
 
   // touch pedals: any element with data-ctl="up|down|left|right" (and a Rocket's BOOST and FLIP, which are also in
@@ -78,9 +81,10 @@ export function createInput(root) {
 
   return {
     state,
-    on(code, fn) { actions.set(code, fn); },
+    // (up: when it is let go of, for a key that does something as long as it is held)
+    on(code, fn, up = null) { actions.set(code, fn); if (up) lets.set(code, up); },
     // a controller button standing in for a key (src/controls/pads.js)
-    press(code) { if (enabled) actions.get(code)?.(); },
+    press(code) { if (enabled) { actions.get(code)?.(); lets.get(code)?.(); } },
     get wasd() { return wasd; },
     setWasd(v) {
       wasd = !!v;
@@ -89,6 +93,6 @@ export function createInput(root) {
       for (const k in state) state[k] = 0;
     },
     get enabled() { return enabled; },
-    enable(v) { enabled = v; if (!v) { typed.clear(); for (const k in state) state[k] = 0; held.clear(); refresh(); } },
+    enable(v) { enabled = v; if (!v) { for (const c of [...down]) letGo(c); typed.clear(); for (const k in state) state[k] = 0; held.clear(); refresh(); } },
   };
 }

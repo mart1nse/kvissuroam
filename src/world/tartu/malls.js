@@ -35,13 +35,13 @@ const MALLS = [
   { plan: APARAAT, houses: [['2_7', 2321]], also: [[[1033.4, 3906.0], [1078.4, 3867.6], [1149.6, 3950.8], [1097.9, 3995.0], [1088.5, 3984.0], [1095.1, 3978.2]]] },   // Aparaaditehas on Riia: the gateway from Kastani, its yard, the bookshop and the café, Kolm Tilli, Armastuse saal
   { plan: ALECOQ, houses: [['2_4', 2117], ['2_4', 2237]] },  // the A. Le Coq brewery's beer museum in Tähtvere: the shop, the time tunnel, the malt tower, the drums and the pub
   { plan: LENNUHALL, houses: [['1_17', 2985], ['1_17', 3305]] },      // Tartu Airport: the check-in hall, security and the gate, the apron, the baggage belt (the wing and the tower stay lennujaam.js's)
-  { plan: TAHETORN, houses: [['3_5', 2975]] },              // the Old Observatory on Toomemägi: the foyer, the telescope's hall, the hall of the stars
+  { plan: TAHETORN, houses: [['3_5', 2975]], front: [1, 2] },              // the Old Observatory on Toomemägi: the foyer, the telescope's hall, the hall of the stars
   // (the sights: their outsides are places.js's, their doorways stand open there)
   { plan: JAANI },                                          // St John's church: in by the west doorway, out by the north door
-  { plan: VAKSAL },                                         // the railway station: its middle hall and the waiting room on each side, from the square to the platform
+  { plan: VAKSAL, front: [0, 1, 2, 3] },                                         // the railway station: its middle hall and the waiting room on each side, from the square to the platform
   { plan: RAEKODA, front: { file: 'tartu/bake/raekodafront', at: [1412, 5, 2856] } },      // the town hall: its vestibule, the visitors' room and the pharmacy, from the square to the yard behind
   { plan: SIRELI },                                         // Sireli 7a in Kõrveküla: up a ramp onto the terrace and through the glazed gable (the house is src/world/sireli.js)
-  { plan: ULIKOOL },                                        // the University's main building: the lobby round the great stair and the Art Museum's halls, from the columns to the yard
+  { plan: ULIKOOL, front: [0, 1, 2] },                                        // the University's main building: the lobby round the great stair and the Art Museum's halls, from the columns to the yard
   { plan: VANEMUINE },                                      // the Vanemuine concert house: the foyer behind the terrace, the great hall and its stage (its outside is kontserdimaja.js's)
   // the Gunpowder Cellar on Toomemägi: under the vault in the hill, which stays as it is over it (hillhall.js); the survey's plates over its canopy and pergola go, and the map's wall across its yard
   { plan: PYSSI, houses: [['3_5', 1665], ['3_5', 1102]], also: [[[1214, 2949], [1234, 2947.5], [1235, 2960], [1214, 2961.5]], [[1199, 2924], [1233, 2924], [1233, 2956], [1199, 2956]]], walls: [[1233.7, 2941.9]] },

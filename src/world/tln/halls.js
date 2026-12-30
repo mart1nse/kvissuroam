@@ -16,7 +16,7 @@ export const { hallsWorld, hallsClear, createHalls } = hallsOf([
   { plan: LENNUSADAM, houses: [['-9_3', 282]] },
   { plan: AIRPORT, houses: [['-3_9', 3996]] },
   { plan: NEVSKI, houses: [['-9_6', 4340]] },
-  { plan: KADRIORG, houses: [['-4_5', 993], ['-4_5', 1359]] },
+  { plan: KADRIORG, houses: [['-4_5', 993], ['-4_5', 1359]], front: [0, 1] },
   { plan: OLEVISTE, houses: [['-8_5', 1509]] },
   { plan: BALTIJAAM, houses: [['-9_5', 1378], ['-9_5', 1903], ['-9_5', 1881], ['-9_5', 1993]] },
   { plan: PAVILJON, houses: [['-9_5', 1522]] },

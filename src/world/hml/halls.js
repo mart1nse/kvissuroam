@@ -17,12 +17,12 @@ export const { hallsWorld, hallsClear, createHalls } = hallsOf([
   // Hämeenlinna Church by the market square: the west door, the round hall under the dome, the south door
   { plan: KIRKKO, houses: [['5_2', -519]], also: [box(2600, 820, 2665, 885)] },
   // the railway station: the forecourt's door, the hall under the white vault, the platform's door, the restaurant beside it
-  { plan: ASEMA, houses: [['6_1', -1628]], also: [box(3235, 250, 3320, 325)] },
+  { plan: ASEMA, houses: [['6_1', -1628]], also: [box(3235, 250, 3320, 325)], front: [0, 1] },
   // the Art Museum's two granaries: the yellow one's portal and the red one's door, both to their yard
   { plan: ENGEL, houses: [['6_2', -1240]], also: [box(3062, 752, 3096, 786)] },
-  { plan: LOHRMANN, houses: [['6_2', -1218]], also: [box(3130, 718, 3172, 764)] },
+  { plan: LOHRMANN, houses: [['6_2', -1218]], also: [box(3130, 718, 3172, 764)], front: [0] },
   // Vanaja's church of about 1500: the west door, the nave under its star vaults, out through the old armoury
   { plan: VANAJA, houses: [['8_5', -1171]], also: [box(4505, 2908, 4562, 2968)] },
   // the old prison beside the castle: in by the yard's gable, through the hall of cells, out by the castle's door or the far gable
-  { plan: VANKILA, houses: [['4_1', -1502]], also: [box(2225, 150, 2285, 215)] },
+  { plan: VANKILA, houses: [['4_1', -1502]], also: [box(2225, 150, 2285, 215)], front: [0, 1, 2] },
 ]);

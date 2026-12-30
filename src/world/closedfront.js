@@ -9,9 +9,12 @@
 // - While all of a house's doors are shut its hall is not drawn at all: a town hall one passes costs less than it did.
 // - On a shut door stands a neon sign as wide as the door, a doorway with an arrow into it (one picture, one program for all), from FAR m on; gone as the
 //   door opens (over the door and small until 30 Dec 2026, Martin: "change the icon to be bigger and on the door").
-// A house gets it by `front` in its line of the city's list (src/world/tartu/malls.js). `?fronts=0` without: the openings as they were.
+// - What was laid before such a door for a car, a ramp up to its floor, comes and goes with the opening too (`rampsOf`: out of the house's own shape); the shut
+//   door has steps there. The wheels have the ramp at all times.
+// A house gets it by `front: [n ...]`, its doors that are shut from afar, in its line of the city's list (src/world/tartu/malls.js); the doors themselves are
+// tools/tartu/blender/closedfronts.py. A house whose opening is its own arch or portal has none (30 Dec 2026, Martin: "if at all the car fits through the house then have it stay open"). `?fronts=0` without: the openings as they were.
 import * as THREE from 'three';
-import { bakedModels } from './tln/bake.js';
+import { bakedModels, bakeMat } from './tln/bake.js';
 import { cardOnlyAttrs, cardOnlyIndex } from './cardonly.js';
 import { grainy } from './grain.js';
 import { haze } from '../still.js';
@@ -32,21 +35,41 @@ export function wantsOpen({ out, along, v, was, guest = Infinity, inside = false
 }
 
 const PATTERN = 'fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))))';
-// how: 1 stands while the door is shut, 0 once it is open. uDoor: its middle (in the model's own metres) and how far it is open
-function dissolving(uDoor, shut) {
-  const m = grainy(new THREE.MeshLambertMaterial({ vertexColors: true }), 'plaster');
-  m.userData.shared = true; m.userData.pastel = true;
+// base: the paint it is; shut: it stands while the door is shut (else once it is open). uDoor: its middle (in the model's own metres) and how far it is open
+function dissolving(uDoor, shut, base) {
+  const m = base.clone(), under = base.onBeforeCompile, key = base.customProgramCacheKey();
+  m.userData = { ...base.userData, shared: true, pastel: true };
   const uShut = { value: shut ? 1 : 0 };
   m.onBeforeCompile = function (sh, r) {
-    THREE.MeshLambertMaterial.prototype.onBeforeCompile?.call(this, sh, r);         // (the panes' mirror, the walls' pools of light: what every plain wall has)
+    under.call(this, sh, r);                               // (the panes' mirror, the walls' pools of light: what every plain wall has)
     sh.uniforms.uDoor = uDoor; sh.uniforms.uShut = uShut;
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform vec4 uDoor;\nvarying float vOut;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvOut = length(position - uDoor.xyz);');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec4 uDoor;\nuniform float uShut;\nvarying float vOut;')
       .replace('#include <map_fragment>', `{ float gone = uDoor.w * 1.6 - min(vOut, 2.4) * 0.25; if ((${PATTERN} < gone) == (uShut > 0.5)) discard; }\n#include <map_fragment>`);
   };
-  m.customProgramCacheKey = () => 'closed front';
+  m.customProgramCacheKey = () => `closed front ${key}`;
   return m;
+}
+const paint = (part) => (part === 'plaster' ? grainy(new THREE.MeshLambertMaterial({ vertexColors: true }), 'plaster') : bakeMat(part));
+
+// a house's ramps out of its own shape: the triangles outside its wall, no higher than its floor, in front of a door that is shut from afar (its case, its walls
+// and all else stay). doors: the plan's; which: [n ...]. Gives { n: the ramp's list of triangles } and leaves the shape without them
+export function rampsOf(geo, doors, which, u0 = 0, v0 = 0) {
+  const P = geo.attributes.position, I = geo.index?.array, out = {};
+  if (!I) return out;
+  const keep = [], of = (i, d) => { const a = P.getX(i) + u0 - d.a[0], b = P.getZ(i) + v0 - d.a[1]; return [a * d.d[0] + b * d.d[1], a * d.n[0] + b * d.n[1], P.getY(i)]; };
+  for (let t = 0; t < I.length; t += 3) {
+    let to = null;
+    for (const n of which) {
+      const d = doors[n], q = [of(I[t], d), of(I[t + 1], d), of(I[t + 2], d)];
+      if (q.every(([s, o, y]) => s > -0.6 && s < d.w + 0.6 && o > -0.05 && o < d.far + 0.6 && y < d.y + 0.06) && (q[0][1] + q[1][1] + q[2][1]) / 3 > 0.12) { to = n; break; }
+    }
+    if (to === null) keep.push(I[t], I[t + 1], I[t + 2]); else (out[to] ||= []).push(I[t], I[t + 1], I[t + 2]);
+  }
+  if (keep.length < I.length) geo.setIndex(new THREE.BufferAttribute(new I.constructor(keep), 1));
+  for (const n of Object.keys(out)) out[n] = new I.constructor(out[n]);
+  return out;
 }
 
 // the sign: a rounded plate with a doorway drawn in light and an arrow going in
@@ -95,11 +118,12 @@ function sign(uShow) {
   return o;
 }
 
-// front: { file, at: [x, y, z] where its models are measured from, sign: how high over the floor its middle stands (m) }
+// front: { file, at: [x, y, z] where its models are measured from (none: the plan's own frame), doors: [n ...] those that have one (none: all), sign: how high over
+// the floor its middle stands (m) }
 export function createClosedFront(PLAN, front, { X, Z, group, busy, entered, ready, others = () => [], touch = false }) {
   const doors = PLAN.doors.map((d) => {
     const u = d.a[0] + d.d[0] * d.w / 2, v = d.a[1] + d.d[1] * d.w / 2, nx = X(d.n[0], d.n[1]) - X(0, 0), nz = Z(d.n[0], d.n[1]) - Z(0, 0);
-    return { x: X(u, v), z: Z(u, v), y: d.y, nx, nz, uDoor: { value: new THREE.Vector4() }, show: { value: 1 }, k: 0, want: false, shut: null, open: null, sign: null };
+    return { x: X(u, v), z: Z(u, v), y: d.y, nx, nz, uDoor: { value: new THREE.Vector4() }, show: { value: 1 }, k: 0, want: false, shut: [], open: [], sign: null };
   });
   let there = false, t0 = 0, px = 0, pz = 0, shown = null;
 
@@ -107,25 +131,24 @@ export function createClosedFront(PLAN, front, { X, Z, group, busy, entered, rea
   function* build() {
     const M = yield* bakedModels(front.file);
     if (!M) return;
-    const [x, y, z] = front.at;
+    // (the town hall's stand by the map; the others in their plan's own frame, turned with the house)
+    const [x, y, z] = front.at || [PLAN.o[0], 0, PLAN.o[1]], yaw = front.at ? 0 : PLAN.yaw, S = Math.sin(yaw), C = Math.cos(yaw);
     for (let i = 0; i < doors.length; i++) {
-      const D = doors[i], put = (model, shut) => {
-        const geo = M[model]?.[0].geo;
-        if (!geo) return null;
-        const m = new THREE.Mesh(geo, dissolving(D.uDoor, shut));
-        m.position.set(x, y, z); m.receiveShadow = true; m.name = `${PLAN.name} ${model}`; m.userData.ahead = true;
-        if (shut) { geo.computeBoundingBox(); const b = geo.boundingBox; D.uDoor.value.set(D.x - x, (b.min.y + b.max.y) / 2, D.z - z, D.k); }
+      const D = doors[i], dx = D.x - x, dz = D.z - z, put = (model, shut) => (M[model] || []).map(({ part, geo }) => {
+        const m = new THREE.Mesh(geo, dissolving(D.uDoor, shut, paint(part)));
+        m.position.set(x, y, z); m.rotation.y = yaw; m.receiveShadow = true; m.name = `${PLAN.name} ${model}`; m.userData.ahead = true;
         cardOnlyAttrs(geo, ['position', 'normal', 'color', 'uv']); cardOnlyIndex(geo);
         haze.inAside(m, false);
         return m;
-      };
-      D.shut = put(`shut${i}`, true); D.open = put(`open${i}`, false);
-      if (D.shut) {
+      });
+      D.uDoor.value.set(dx * C - dz * S, D.y + 1.5 - y, dx * S + dz * C, D.k);
+      D.shut = put(`shut${i}`, true); D.open.push(...put(`open${i}`, false));
+      if (D.shut.length) {
         D.sign = sign(D.show);
         D.sign.position.set(D.x + D.nx * 0.3, D.y + (front.sign ?? 1.6), D.z + D.nz * 0.3);
         haze.inAside(D.sign, false);
       }
-      for (const o of [D.shut, D.open, D.sign]) if (o) group.add(o);
+      for (const o of [...D.shut, ...D.open, D.sign]) if (o) group.add(o);
       yield;
     }
     there = true;
@@ -134,6 +157,14 @@ export function createClosedFront(PLAN, front, { X, Z, group, busy, entered, rea
   const V = { out: 0, along: 0, v: 0, was: false, guest: Infinity, inside: false, busy: false };
   return {
     build,
+    // what stands before a door only while it is open: the ramp that was laid there for a car (geo: a shape in the plan's frame, its place on the map the mesh's own)
+    shuts: () => front.doors || doors.map((_, i) => i),
+    ramp(i, geo, part, like) {
+      const D = doors[i], m = new THREE.Mesh(geo, dissolving(D.uDoor, false, paint(part)));
+      m.position.copy(like.position); m.rotation.copy(like.rotation); m.receiveShadow = true; m.name = `${PLAN.name} ramp ${i}`; m.userData.ahead = true; m.visible = D.k > 0;
+      cardOnlyAttrs(geo, ['position', 'normal', 'color', 'uv']); cardOnlyIndex(geo);
+      D.open.push(m); group.add(m);
+    },
     info: () => doors.map((d) => ({ open: d.k, want: d.want, sign: d.show.value })),
     // room: the hall's own pieces, drawn only while a door stands open
     update(car, room) {
@@ -152,10 +183,10 @@ export function createClosedFront(PLAN, front, { X, Z, group, busy, entered, rea
         const to = D.want ? 1 : 0, lit = D.want || V.busy ? 0 : 1, step = jumped ? 1 : dt / FADE;
         D.k += Math.max(-step, Math.min(step, to - D.k)); D.show.value += Math.max(-step, Math.min(step, lit - D.show.value));
         D.uDoor.value.w = D.k;
-        if (D.shut) D.shut.visible = D.k < 1;
-        if (D.open) D.open.visible = D.k > 0;
+        for (let j = 0; j < D.shut.length; j++) D.shut[j].visible = D.k < 1;
+        for (let j = 0; j < D.open.length; j++) D.open[j].visible = D.k > 0;
         if (D.sign) D.sign.visible = D.show.value > 0;
-        if (D.k > 0) any = true;
+        if (D.k > 0 || !D.shut.length) any = true;          // (a doorway of the house's own that has no front stands open always)
       }
       if (shown !== any || room.length !== this.n) { shown = any; this.n = room.length; for (let i = 0; i < room.length; i++) room[i].userData.within = any ? (touch ? 60 : SEEN) : 0.01; }
     },

@@ -11,10 +11,10 @@ import KONTSERT from './halls/kontsert.json';
 import VESI from './halls/vesi.json';
 
 export const { hallsWorld, hallsClear, createHalls } = hallsOf([
-  { plan: ELIS, houses: [['5_4', 407]] },          // St Elizabeth's church on Nikolai
-  { plan: KUUR },                                  // the Kuursaal on Mere puiestee: its outside stays kuursaal.js's, with real doorways cut into it
-  { plan: MUUS },                                  // Pärnu Museum on Aida, its outside the map's
-  { plan: MUDIN },                                 // the Mud Baths, their outside mudfine.js's
+  { plan: ELIS, houses: [['5_4', 407]], front: [1] },          // St Elizabeth's church on Nikolai
+  { plan: KUUR, front: [0, 1, 2] },                                  // the Kuursaal on Mere puiestee: its outside stays kuursaal.js's, with real doorways cut into it
+  { plan: MUUS, front: [0, 1] },                                  // Pärnu Museum on Aida, its outside the map's
+  { plan: MUDIN, front: [0] },                                 // the Mud Baths, their outside mudfine.js's
   { plan: TEATER },                                // Endla Theatre, its outside endlafine.js's
   { plan: KONTSERT },                              // the Concert Hall, its outside marksfine.js's
   { plan: VESI },                                  // the water park of Tervise Paradiis, its outside places.js's

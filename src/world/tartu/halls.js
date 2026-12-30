@@ -24,7 +24,7 @@ import { doorway, hollow, within } from './hollow.js';
 import { driftPools } from './poolwater.js';
 import { breakGlass } from '../sireliglass.js';
 import { hillHall } from './hillhall.js';
-import { FRONTS, createClosedFront } from '../closedfront.js';
+import { FRONTS, createClosedFront, rampsOf } from '../closedfront.js';
 
 const frame = (PLAN) => {
   const O = PLAN.o, C = Math.cos(PLAN.yaw), S = Math.sin(PLAN.yaw);
@@ -70,7 +70,7 @@ export const hallsOf = (LIST, { front = 0 } = {}) => ({
   },
   createHalls(scene, world, options) {
     if (LIST.some((m) => m.plan.light)) hallLightProbe();
-    const halls = LIST.map((m) => createHall(scene, world, m.plan, { ...options, front: m.front }));
+    const halls = LIST.map((m) => createHall(scene, world, m.plan, { ...options, front: Array.isArray(m.front) ? { file: `${m.plan.dir || 'tartu/bake'}/${m.plan.name}front`, doors: m.front } : m.front }));
     return {
       info: () => halls.map((h) => h.info()),
       update(car) { for (let i = 0; i < halls.length; i++) halls[i].update(car); },
@@ -181,12 +181,18 @@ export function createHall(scene, world, PLAN, { shadows = true, touch = !shadow
     if (!M) return;
     if (PLAN.light && file !== FILE) light = yield* hallLight(file, PLAN.light, touch);
     for (const [id, parts] of Object.entries(M)) for (const { part, geo } of parts) {
-      const [kind, z = ''] = id.split('_'), { ball, ...o } = looks[kind];
+      const [kind, z = ''] = id.split('_'), { ball, ...o } = looks[kind], ramps = closed && kind === 'shell' ? rampsOf(geo, PLAN.doors, closed.shuts(), mu, mv) : null;
       if (ball) { const [u, y, v, r] = PLAN.balls[z]; geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(u - mu, y, v - mv), r); }
       const m = bakedMesh(part, geo, { x: X(mu, mv), z: Z(mu, mv), yaw: PLAN.yaw, name: `${name} ${id}`, mat: light && geo.attributes.uv1 ? light.mat(part) : null, ...o });
       if (kind !== 'shell' && kind !== 'far') haze.inAside(m, false);
       if (kind === 'far') dark.push(m); else if (kind === 'near' || kind === 'in') room.push(m);
       group.add(m);
+      if (ramps) for (const [i, list] of Object.entries(ramps)) {
+        const g = new THREE.BufferGeometry();
+        for (const a of ['position', 'normal', 'color', 'uv']) g.setAttribute(a, geo.attributes[a].clone());
+        g.setIndex(new THREE.BufferAttribute(list, 1)); g.boundingSphere = geo.boundingSphere?.clone() || null;
+        closed.ramp(+i, g, part, m);
+      }
       yield;
     }
     if (room.length) for (const m of dark) m.userData.beyond = looks.near.within;      // (the lit sheets give way to the halls once they are there)

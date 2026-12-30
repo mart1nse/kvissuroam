@@ -11,7 +11,7 @@ import OKTA from './halls/okta.json';
 
 export const { hallsWorld, hallsClear, createHalls } = hallsOf([
   { plan: KULTUUR },                               // the culture centre on the central square
-  { plan: JAAM },                                  // the railway station
+  { plan: JAAM, front: [0, 1, 2] },                                  // the railway station
   { plan: KIRIK },                                 // the church of Mary Magdalene
   { plan: SPORDI },                                // the Sadolin sports hall
   { plan: OKTA, houses: [['-3_5', 5993]] },        // Okta Centrum, the octagon: all of it, in the map's house's place

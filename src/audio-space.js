@@ -20,6 +20,10 @@
 // grandstand hears it. setFar(1) then takes the car itself down and thins its low end, brings the echoes
 // and the reverb up and opens a second, longer tail (the whole street ringing), for us and other cars.
 
+// A camera that flies or stands by itself (the drone one flies, src/drone.js) is a listener by the road: src/audio-ear.js,
+// through listen(); in the car's own views nothing of it is there.
+import { createEar } from './audio-ear.js';
+
 const C = 343;
 // ray directions, degrees from straight ahead, positive to the right
 const RAYS = [-90, 90, -40, 40, -140, 140, 0];
@@ -39,6 +43,8 @@ const SLEW = 0.03;         // s/s: how fast an echo delay may glide (a 3% pitch 
 // compressor's make-up up by 1 + gain (it presses the denser sound down harder), so the drone view is
 // about as loud as the chase camera
 const FAR = { dir: 0.4, thin: 5, er: 0.8, rev: 1.5, remote: 1, tail: 0.6, gain: 0.25 };
+// the listener by the road: how hard the compressor still presses (3 elsewhere), and the make-up for what it no longer adds
+const ROADSIDE = { ratio: 1.6, gain: 0.5 };
 // the chase camera dropped right back at top speed (setBack(1)): the echoes up by 1 + er and our reverb by
 // 1 + rev, the car itself as it was (more room round it, Martin 2026-11-20; the growl that goes with it is
 // in the synthesiser, its growl input). Fades out towards the drone view, which has its own.
@@ -115,7 +121,7 @@ export function createSpace(ctx, out, mix = {}, queue = atOnce) {
   // the car itself, which the drone view takes down and thins (a car far off has less body)
   const dirShelf = ctx.createBiquadFilter(); dirShelf.type = 'lowshelf'; dirShelf.frequency.value = 260; dirShelf.gain.value = 0;
   const dir = ctx.createGain();
-  input.connect(dirShelf).connect(dir).connect(comp); input.connect(bypass);
+  dirShelf.connect(dir).connect(comp);
 
   // echoes: one shared band filter (walls send back little deep bass towards a listener this close, and
   // the brick and glass soften the very top), then a delay, level and pan per ray
@@ -124,7 +130,7 @@ export function createSpace(ctx, out, mix = {}, queue = atOnce) {
   const roomEr = ctx.createGain(), roomRev = ctx.createGain();
   const erHp = ctx.createBiquadFilter(); erHp.type = 'highpass'; erHp.frequency.value = 120; erHp.Q.value = 0.6;
   const erLp = ctx.createBiquadFilter(); erLp.type = 'lowpass'; erLp.frequency.value = 6500; erLp.Q.value = 0.5;
-  input.connect(erSend).connect(roomEr).connect(erHp).connect(erLp);
+  erSend.connect(roomEr).connect(erHp).connect(erLp);
   const taps = RAYS.map((deg) => {
     const delay = ctx.createDelay(0.4), gain = ctx.createGain();
     gain.gain.value = 0; delay.delayTime.value = 0.02;
@@ -147,11 +153,14 @@ export function createSpace(ctx, out, mix = {}, queue = atOnce) {
   const pre = ctx.createDelay(0.2); pre.delayTime.value = 0.03;
   const conv = ctx.createConvolver(); conv.normalize = false; conv.buffer = makeIR(ctx);
   const revOut = ctx.createGain(); revOut.gain.value = 0.6;
-  input.connect(revSend).connect(roomRev).connect(revHp);
+  revSend.connect(roomRev).connect(revHp);
   // short loud bursts (the turbo blow-off) go round the compressor, so they punch through the engine
   // instead of pressing it down, but into the echoes and the reverb all the same
   const burst = ctx.createGain(), burstDir = ctx.createGain();
-  burst.connect(burstDir).connect(out); burst.connect(erSend); burst.connect(revSend);
+  burstDir.connect(out);
+  // (from the car to the ears: straight, or the way there from a camera of its own)
+  const ear = createEar(ctx, [{ from: input, dry: [dirShelf, bypass], wet: [erSend, revSend] }, { from: burst, dry: [burstDir], wet: [erSend, revSend] }]);
+  let heard = 0;                           // how much of the listener by the road there is just now (0 in the car's own views)
   remoteIn.connect(remoteSend).connect(revHp);
   revHp.connect(pre).connect(conv).connect(revOut);
   revOut.connect(comp); revOut.connect(bypass);
@@ -182,7 +191,7 @@ export function createSpace(ctx, out, mix = {}, queue = atOnce) {
   // this; the electric cars, and the lite sound); remote: other players' cars into the reverb
   let on = true, remoteOn = true, far = 0, back = 0;
   const bk = mix.back || BACK;
-  const erGain = () => erMix * (1 + FAR.er * far + bk.er * back * (1 - far));
+  const erGain = () => erMix * ear.echo * (1 + FAR.er * far + bk.er * back * (1 - far));
   function setOn(v, remote = v) {
     on = v; remoteOn = remote;
     const t = ctx.currentTime;
@@ -201,16 +210,29 @@ export function createSpace(ctx, out, mix = {}, queue = atOnce) {
     if (!force && k === far) return;
     far = k;
     const t = ctx.currentTime;
-    dir.gain.setTargetAtTime(1 - FAR.dir * far, t, 0.1);
-    makeup.gain.setTargetAtTime(0.6 * (1 + FAR.gain * far), t, 0.1);
-    burstDir.gain.setTargetAtTime(1 - FAR.dir * far, t, 0.1);
-    dirShelf.gain.setTargetAtTime(-FAR.thin * far, t, 0.1);
+    // (a listener by the road has the car's own level and tone from how far off it is: src/audio-ear.js)
+    const over = far * (1 - heard);
+    dir.gain.setTargetAtTime(1 - FAR.dir * over, t, 0.1);
+    makeup.gain.setTargetAtTime(0.6 * (1 + FAR.gain * over) * (1 + ROADSIDE.gain * heard), t, 0.1);
+    burstDir.gain.setTargetAtTime(1 - FAR.dir * over, t, 0.1);
+    dirShelf.gain.setTargetAtTime(-FAR.thin * over, t, 0.1);
     if (on) erSend.gain.setTargetAtTime(erGain(), t, 0.1);
     if (remoteOn) remoteSend.gain.setTargetAtTime(tailMix * (1 + FAR.remote * far), t, 0.1);
     if (farSend) farLevel(t);
     else if (far > 0 && remoteOn && !farAsked) { farAsked = true; queue(farTail()); }
   }
   setOn(true);
+
+  // k: how much the ears are a camera's of its own (0 the car's own views, 1 the drone's); every frame, before update.
+  // The compressor lets go then, or it would even out the very thing one is to hear: a car that comes and goes.
+  function listen(k, world, car, cam) {
+    if (!ear.step(k, world, car, cam)) return;
+    if (k !== heard) {
+      heard = k;
+      comp.ratio.setTargetAtTime(3 + (ROADSIDE.ratio - 3) * k, ctx.currentTime, 0.1);
+      setFar(far, true);
+    } else if (on) erSend.gain.setTargetAtTime(erGain(), ctx.currentTime, 0.1);
+  }
 
   // k: revRoom (0..1) of our engine's revs; gear: a gear change is being heard (src/audio-shift.js), which
   // keeps the size it always had: the room lets go of it in 30 ms and comes back over a quarter second;
@@ -358,18 +380,19 @@ export function createSpace(ctx, out, mix = {}, queue = atOnce) {
     // the tail: a little everywhere (the ground, far houses), much more between buildings and in a wood
     // (0.126 + 0.294 x built before the woods came in, Martin 2026-12-15: about +1.5 dB in the open, +1.3 between houses)
     const built = walls / taps.length;
-    if (on) revSend.gain.setTargetAtTime((0.15 + 0.34 * built + WOOD.tail * wood) * tailMix * (1 + FAR.rev * far + bk.rev * back * (1 - far)), t, 0.3);   // (3 dB under the first cut, Martin 2026-11-19)
+    if (on) revSend.gain.setTargetAtTime((0.15 + 0.34 * built + WOOD.tail * wood) * tailMix * ear.tail * (1 + FAR.rev * far + bk.rev * back * (1 - far)), t, 0.3);   // (3 dB under the first cut, Martin 2026-11-19)
     if (near) pre.delayTime.setTargetAtTime(Math.min(0.08, 0.012 + 2 * (wsum / near) / C), t, 0.3);
     return built;
   }
 
   return {
-    input, remoteIn, burst, update, setOn, setFar, setBack, setRev,
+    input, remoteIn, burst, update, listen, setOn, setFar, setBack, setRev,
     get on() { return on; },
     get far() { return far; },
     get back() { return back; },
     get rev() { return rev; },
     // (for tests)
+    get ear() { return ear.state; },
     get taps() { return taps.map((x) => ({ deg: x.deg, d: x.d, g: x.g, delay: x.cur })); },
     get tail() { return revSend.gain.value; },
     get wood() { return wood; },

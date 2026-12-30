@@ -166,9 +166,11 @@ await shot('spot');
 await p.evaluate(async () => { const g = __game, c = g.car; for (let i = 0; i < 24 && Math.hypot(c.x - g.drone().pose.x, c.z - g.drone().pose.z) < 900; i++) { c.x += 40 * Math.sin(c.yaw); c.z -= 40 * Math.cos(c.yaw); c.y = g.world.heightAt(c.x, c.z); await new Promise((r) => setTimeout(r, 700)); } });
 S = await p.evaluate(() => ({ ...window.__spot, st: __game.drone().pose.state })); console.log('     ', JSON.stringify(S));
 check('the car 700 m off, the camera as it was', S.st === 'spot' && S.moved > 700 && S.off < 0.01, S.moved.toFixed(0) + ' m'); check('the map stayed round the camera', S.unready === 0, S.unready);
+const ear = () => p.evaluate(() => ({ k: __game.drone().ears, ...__game.audio.space?.ear }));      // (what is heard goes by the camera: src/audio-ear.js; how it sounds: tools/drone-sound-test.mjs)
+a = await ear(); check('the car is heard from the camera, as far off as it is', a.on && a.k === 1 && a.d > 450 && a.level < 0.06, JSON.stringify(a));
 check('and is there round the car', await until(() => __game.world.ready(__game.car.x, __game.car.z), null, 15000), `${S.carUnready} of ${S.n} frames without`);
 await key('Digit7'); check('7 from far off: the car\'s view', await down(), await p.evaluate(() => __game.drone().pose.state)); await p.waitForTimeout(500); a = await pose(); check('behind the car', Math.hypot(a.cam[0] - a.cx, a.cam[2] - a.cz) < 14);
-await key('Digit9'); await p.waitForTimeout(1500); check('9 from too far off: not', !(await pose()).on);
+await key('Digit9'); await p.waitForTimeout(1500); check('9 from too far off: not', !(await pose()).on); a = await ear(); check('and the car as ever', !a.on && a.k === 0, JSON.stringify(a));
 await p.evaluate(([x, z]) => { const c = __game.car, w = __game.world; const d = 150; c.x = x + d * Math.sin(c.yaw); c.z = z - d * Math.cos(c.yaw); c.vx = c.vy = 0; c.y = w.heightAt(c.x, c.z); }, [b.x, b.z]); await until(() => __game.world.ready(__game.car.x, __game.car.z)); await p.waitForTimeout(1500);
 await key('Digit9'); check('9 from the car: the same place again', await until(() => __game.drone().pose.state === 'spot' && __game.drone().mix === 1, null, 20000)); await p.waitForTimeout(800); c = await pose();
 check('to the centimetre', Math.hypot(c.cam[0] - b.cam[0], c.cam[1] - b.cam[1], c.cam[2] - b.cam[2]) < 0.02 && Math.abs(c.yaw - b.yaw) < 0.001);

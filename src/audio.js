@@ -55,7 +55,7 @@ export function createAudio() {
   let skid = 0, spinS = 0, lastLanded = 0, lastKerb = 0, noiseBuf = null, lastBoost = 0, lastPsh = 0, boostSince = -1, airArmed = false, wasShift = false;
   let muted = false, fifthOn = false, ev = false, turbo = false, background = false;
   let notify = true;   // the chimes (someone joins or leaves, a lap record, a race call): OPTIONS > SOUND > NOTIFICATIONS
-  let bus = null, space = null;
+  let bus = null, space = null, ears = 0, rush = null;
   let synth = null, synthGain = null, synthCfg = null, carId = null, punch = null, growl = 0, room = 0, roomGear = 0, roomDown = 0;
   let noiseSrc = null, workletReady = false, squeal = null, gravel = null, looseS = 0;
   const voices = [];
@@ -585,7 +585,10 @@ export function createAudio() {
     const rumble = car.surface !== 1 && !flying;
     windFilt.frequency.setTargetAtTime(rumble ? 320 : 650 + Math.min(v, 50) * 9, t, 0.1);
     const windLevel = rumble ? Math.min(0.22, vw * 0.0081) : Math.min(0.115, v * 0.0025) * (flying ? 0.7 : 1);
-    windGain.gain.setTargetAtTime(dead ? 0 : windLevel, t, flying ? 0.03 : 0.1);
+    windGain.gain.setTargetAtTime(dead ? 0 : windLevel * (1 - ears), t, flying ? 0.03 : 0.1);
+    // (from the drone it is the rush of a car that goes by, not air at one's own ears: it comes from the car, as the engine does)
+    if (ears > 0 && !rush) { rush = ctx.createGain(); rush.gain.value = 0; windLp.connect(rush).connect(bus); }
+    rush?.gain.setTargetAtTime(dead ? 0 : windLevel * ears, t, 0.1);
     fanSound(car, dead, v, flying, fanKnock);
     // a Rocket's nozzles (told only while they change), the burst of a lift-off and the tyres meeting the road again
     // (and under water too, where BOOST still blows: src/cars/swim.js)
@@ -972,7 +975,9 @@ export function createAudio() {
   // echoes, reverb and compression on our own car unless it is electric; none at all in the lite sound
   function applySpace() { space?.setOn(!lite && !ev, !lite); }
   // the space round our own car: called every frame after the camera has moved (world: its obstacle field)
-  function updateSpace(world, car, cam, dt, active) {
+  // own: how much the camera is one by itself, the drone's (0 to 1): its ears are where it is, src/audio-ear.js
+  function updateSpace(world, car, cam, dt, active, own = 0) {
+    ears = own;
     if (!space || ctx.state !== 'running') return;
     // how far off the camera is: the chase camera (6-14 m) hears the car close up, the drone view (C, 35 m
     // and more) from a distance, with much more of the street ringing round it (Martin 2026-11-19); an
@@ -981,7 +986,8 @@ export function createAudio() {
     const far = Math.min(1, Math.max(0, (dist - 16) / 16)), back = ev || !active ? 0 : chaseBack(dist - rearShift(car.spec), car.spec?.cam);
     // and as the chase camera drops back with speed, a grittier engine (the synthesiser's growl, sent with
     // the next update) and a little more room round it (Martin 2026-11-20; the drone view has its own)
-    growl = back * (1 - far);
+    growl = back * (1 - far) * (1 - own);
+    if (active || !own) space.listen(own, world, car, cam);
     if (!active || lite) return;
     space.setFar(far);
     space.setBack(back);

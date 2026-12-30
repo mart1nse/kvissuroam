@@ -55,7 +55,7 @@ They are asked for last, once the rest of the sky is up, and come in over five s
 place in `LIST` is kilometres: a storm stands 36 km off and does not move as one drives.
 
 Colours: `src/sky/styles.js` has all of them, one set a style (`&sky=pearl`, `copper`, `ember`, `neon`, `red+sun`, `aurora`; the SKY pill while driving; the pill and `&sky=` only with `&tune=1` beside them, or on the dev server; `&skyold=`
-how much of the old sky's colours the evening has). A city's pages open with its `SKY_FIRST` (`src/cities/<city>.js`: Hämeenlinna and Helsinki AURORA, Riga AFTER RAIN), else EVENING. `skylab.html?sky=2` shows one, `__sky('sky', 3)` in its console the next.
+how much of the old sky's colours the evening has). A city's pages open with its `SKY_FIRST` (`src/cities/<city>.js`: Hämeenlinna and Helsinki AURORA, Riga STAR SILK), else EVENING. `skylab.html?sky=2` shows one, `__sky('sky', 3)` in its console the next.
 A style may bring values of the look with it (`look: { sunh: 20, ... }`, the names of the sliders of `?tune=1`; `src/sky/themes.js` puts them on and gives the page's own back) and
 belong to one city (`own: 'riga'`; Riga's, picked by its `SKY_THEMES`): then it is a theme, and other cities' SKY pills go past it.
 
@@ -88,6 +88,9 @@ clouds. have some movement within the cloud formations, let them do cloudy stuff
 - Nothing is thinned at a picture's edges before the light is worked out, or the thinned edge glows: its cover fades after it.
 - They move in themselves: each pixel's picture is carried along a flow for half a minute and goes over into the same begun anew, each spot in its own time (`GALAXY_GLSL`).
   Silk's flow is in its picture (the way its threads run, where the others keep the light from behind). Six reads for three, no piece or program more.
+- STAR SILK's star clouds (Martin, the same day: "enhance the stars", "star formations brightening and dimming"): `stars.py` -> `stars.bin`, `stars-s.bin` (a phone's), a minute and a quarter in Blender (`--draft` some seconds,
+  never merged). One picture of the whole sky says where the gas glows and in which turn each place breathes, one tile has some 9,000 stars with their halos and the torn wisps that fray the clouds' edges; `src/sky/starclouds.js` reads
+  them in the sky's own program, twice the tile where a page's sky is drawn, the gas alone for what the cars mirror. A new star cloud is a line in `clouds` in that tool.
 - The white sun is the evening's own with slits (`fxA`'s second figure: over 1 it is that much larger).
 
 - A cloud lit through its whole body looks flat: `carved` draws its heads out from how far off each stands. A summit keeps clear of its cell's top edge, or it is cut straight.

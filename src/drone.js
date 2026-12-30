@@ -38,6 +38,7 @@ const FIX_FAR = 150, SWING = 1.7, WAY = 0.6, CLOSER = 4, WIDER = 0.9, RISES = [0
 // The camera left standing: from nearer than this the way back to the car is a cut with the car driven on; from further off it waits, dark, until what stands near the car is there (m).
 // What is fine near the view is laid round a point before it, as far off as the lens and what it looks at ask, this much at most (m)
 const CUT = 200, AHEAD = 200, NOBODY = { x: 1e9, y: 0, z: 1e9 };
+const EARS = !/[?&]dronesound=0/.test(globalThis.location?.search || '');
 const LOW_TILT = -1.45, HIGH_TILT = 0.35;
 
 const KEYS = { ArrowUp: 'ahead', ArrowDown: 'back', ArrowLeft: 'left', ArrowRight: 'right', Digit1: 'up', Numpad1: 'up', Digit2: 'down', Numpad2: 'down',
@@ -59,7 +60,7 @@ export function createDrone(o) {
                                             // 'back' at the car again, dark until what stands near it is there,
                                             // 'fix' the car is driven and the drone goes along, 'spot' it is driven and the drone stays, 'off' gliding back from either,
                                             // 'cut' dark on the way to another place of its own (`next`: what it is there)
-  let mix = 0, t = 0, light = 0;
+  let mix = 0, t = 0, light = 0, seen = 0;                          // (seen: how much the picture is the drone's just now)
   let x = 0, y = 0, z = 0, yaw = 0, tilt = TILT, vx = 0, vz = 0, vy = 0, vYaw = 0, ground = 0;
   let world = null, body = null, shown = 0, pad = null;
   let lens = 1, lensTo = 1;                  // as it stands, and as the wheel asks
@@ -292,7 +293,7 @@ export function createDrone(o) {
 
   function done(lit = 0) {
     const was = fixed();
-    state = ''; body = null; mix = glide = 0; light = lit; stood = freeCar = false;
+    state = ''; body = null; mix = glide = seen = 0; light = lit; stood = freeCar = false;
     panel(false);
     if (!was) o.landed();
   }
@@ -401,6 +402,7 @@ export function createDrone(o) {
   o.canvas.addEventListener('click', (e) => { if (gone > 6) { gone = 0; e.stopImmediatePropagation(); e.preventDefault(); } }, true);
 
   function put(camera, look, k, zoom) {
+    seen = k;
     const P = camera.position, g = glide > 0 ? smooth(glide) : 0;
     return aimAt(camera, P, look, k, zoom, x + gx * g, y + gy * g, z + gz * g, yaw + gyaw * g, tilt + gtilt * g);
   }
@@ -426,6 +428,8 @@ export function createDrone(o) {
     get body() { return body; },
     get aim() { return aim; },
     get mix() { return mix; },
+    // how much what is heard is heard from up here (src/audio-ear.js); ?dronesound=0 as in the car, wherever it flies
+    get ears() { return !EARS || state === '' || state === 'back' ? 0 : seen; },
     // the long lens's blur just now, and how far off it is sharp
     get tele() { return state === '' || state === 'back' || (state === 'cut' && !there) ? 0 : BLUR * smooth(mix) * smooth(Math.min(1, Math.max(0, (lens - BLUR_FROM) / (BLUR_ALL - BLUR_FROM)))); },
     get sight() { return sight; },
@@ -493,7 +497,7 @@ export function createDrone(o) {
         sight *= Math.pow(sightTo / sight, 1 - Math.exp(-5 * rawDt));
         mix = state === 'fix' ? Math.min(1, mix + rawDt / GLIDE) : mix - rawDt / GLIDE;
         if (mix <= 0 && state === 'off') { done(); return false; }
-        if (o.input.state.look) return false;        // (B held: the car's own look back)
+        if (o.input.state.look) { seen = 0; return false; }        // (B held: the car's own look back)
         return put(camera, look, smooth(mix) * (1 - smooth(Math.min(1, Math.max(0, roof)))), Math.max(FIX_WIDE, lens * far / shot.dist));
       }
       if (glide > 0) glide = Math.max(0, glide - rawDt / GLIDE);

@@ -641,6 +641,9 @@ Land Survey's 2026 photo and scans. No frame of them is kept here and nothing of
   stretches (`OUTER` there, by metres), half of all the walls, and three on the rallycross (`OUTER_RX`). They are the bends whose quickest ride along the wall, searched in all 17 with an M3 and a GT3 RS,
   came within some 0.7 s of the road's while the walls took a seventh of it (`SCRUB_LIGHT`), which is what all others take now. And a hard hit throws the car off, round and onto its springs, and takes the rest of the
   speed in the next second (`world.wallSwing`, Helsinki Thunder's), on both.
+  Since 30 Dec 2026 they hold a car far less there too (`SCRUB` 0.2 for 0.7) and throw it round instead: a splice plate or a slab's end stands 10 cm out every 12 m (`railSnags`, 134 of them;
+  `src/cars/snag.js`; Thunder's README has his words). The M3 and the LFA searched again in nine stretches of the circuit and five of the rallycross: every way along a rail is slower than the road; the same search
+  with rails that take nothing and have no blocks finds the old ride, 2 s quicker.
   The corner as it is: outside, the rail to 1291 m, then covers in charcoal and blue, three stacks of blue tyres across their end,
   a gap of 5 m with a path up into the wood, and a low row of white and blue covers on the bank; before that row a fan of pale sand
   (`SAND` there: painted into the squares' road picture and gravel to a wheel, half a metre clear of the tarmac; the ground photo is as it was). Inside, no rail from

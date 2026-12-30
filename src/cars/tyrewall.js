@@ -26,6 +26,9 @@ const MU = 6.5;                         // m/s²: a stack sliding on the ground 
 const FLY_V = 5;                        // m/s: a stack shoved faster than this loses its top tyre, more the faster
 const POP_V = 7;                        // m/s: a car still going this fast into a squeezed stack pops a tyre off its top
 const RUBBER = 0.3;                      // the share of a stack's push that rubs along the car
+// (and driven into nose first at more than CRASH_V m/s, such a row costs a share of the rest over the next second or two, as physics.js wallSwing's walls do, or it
+// was a hairpin's quickest brake: 1.1 s on the road in an LFA, 30 Dec 2026)
+const CRASH_V = 6, CRASH_OWE = 0.5, CRASH_MOST = 10;
 const SPRING_YAW = 3.2;                  // rad/s: no quicker round than this off a row that springs
 const JAM = 0.03;                       // m: a stack pressed this far past its room is squeezed
 const JAM_A = 26, JAM_K = 150;          // m/s² (+ per metre squeezed): what a squeezed stack takes off the car's speed into it
@@ -223,7 +226,8 @@ export function tyreWallContacts(world, car, fx, fz, rx, rz, hl, hwid, m, dt, wv
   if (tmpHit.v > 0) {
     // (the end or side that met them thrown up, as off the FK kart track's rows: softer, tyres give)
     // (off a row that springs once and not at every step it goes on for, or a brush along it lays the car on its side)
-    if (tmpHit.s === 0 || !(car.time - car.swungAt < 0.35)) { tyreThrow(car, tmpHit.r * 0.75, tmpHit.px, tmpHit.py, hl, hwid); if (tmpHit.s > 0) car.swungAt = car.time; }
+    if (tmpHit.s === 0 || !(car.time - car.swungAt < 0.35)) { tyreThrow(car, tmpHit.r * 0.75, tmpHit.px, tmpHit.py, hl, hwid); if (tmpHit.s > 0) { car.swungAt = car.time; car.tyreV = CRASH_V; } }
+    if (tmpHit.s > 0 && tmpHit.v > car.tyreV) { car.wallOwe = Math.min(CRASH_MOST, (car.wallOwe || 0) + CRASH_OWE * (tmpHit.v - car.tyreV)); car.tyreV = tmpHit.v; }
     car.hit = Math.max(car.hit || 0, tmpHit.v * 0.45);
     car.tyreWallHit = Math.max(car.tyreWallHit || 0, tmpHit.v);
   }

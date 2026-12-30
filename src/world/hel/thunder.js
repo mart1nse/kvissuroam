@@ -12,6 +12,8 @@ import { nearby } from '../../still.js';
 import { createShelf } from '../shelf.js';
 import { DATA } from '../../city.js';
 import { SURFACE } from '../data.js';
+import { addSnags } from '../../cars/snag.js';
+import { snagBlocks } from '../snagblocks.js';
 import { ktx2Ready } from '../../ktx2.js';
 import { gridOf, GRID_LINE, RAPLA_BOX } from '../../race/grid.js';
 import THUNDER from '../../race/thunder.json';
@@ -25,7 +27,7 @@ import { thunderWear } from './thundermarks.js';
 import { createThunderLitter } from './thunderlitter.js';
 import { createThunderTyres, thunderRows } from './thundertyres.js';
 import { thunderGantry } from './thundergantry.js';
-import { ACROSS, ARROWS, BOARDS, BRIDGES, CLOTHS, EDGE, ESCAPE, GANTRY, HATCHED, HEIGHTS, LANES, MARQUEES, N, P, PARKING, ROUND, SCRUB, STANDS, TARMAC, THICK, THINGS, ZEBRAS, behind, edgeAt, facing, find, wall, wallBoxes, wallOut } from './thunderplan.js';
+import { ACROSS, ARROWS, BOARDS, BRIDGES, CLOTHS, EDGE, ESCAPE, GANTRY, HATCHED, HEIGHTS, LANES, MARQUEES, N, P, PARKING, ROUND, SCRUB, STANDS, TARMAC, THICK, THINGS, ZEBRAS, behind, edgeAt, facing, find, wall, wallBoxes, wallOut, wallSnags } from './thunderplan.js';
 
 const X0 = 800, X1 = 1840, Z0 = 7790, Z1 = 8730, NEAR = 420;          // (the course's box; built as the car comes this near to it)
 const WIDE = 4.8;                                                        // m: a bay of a stand
@@ -69,6 +71,8 @@ export function thunderWorld(world) {
   world.addSolids(solids); world.addPiers(piers);
   // (a hard hit on any of it bounces and swings the car round: physics.js; the tyres before it are bodies of their own)
   world.wallSwing = true;
+  // (and the blocks that catch whoever rides a wall round a turn: src/cars/snag.js)
+  addSnags(world, wallSnags());
   thunderRows(world);
   thunderGround(world.vectors);
   // (under Itäväylä the bridge stands on the round pillars of tools/hel/blender/thunder_underpass.py, not on a wall of ours)
@@ -359,6 +363,7 @@ export function createThunder(scene, world, { shadows = true, phone = false, sun
       }
     }
     yield* on.flush();
+    on.add(snagBlocks('concrete', wallSnags(), h, { within: 260 * f, name: 'thunder blocks' }));
     // ---- the tyres and the cones, which move (thundertyres.js)
     yield* tyres.build(group, M, h);
     yield;

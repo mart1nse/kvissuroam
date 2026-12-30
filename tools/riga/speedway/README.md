@@ -49,7 +49,8 @@ oval itself with the game's own sun.
 
 ## The lap
 From before the tapes: a robot that never slides takes 24.8 to 29.4 s by car. One that leans on the fence flat out takes 27.7 s where the same car has 24.8 on the
-shale, so riding it does not pay. Under 11.5 s no lap is believed.
+shale, so riding it does not pay. The fence hardly holds a car since 30 Dec 2026 (`FENCE_SCRUB` 0.2 for 0.7); a post 10 cm out of it every 12 m throws whoever rides it round instead (`fenceSnags`,
+`src/cars/snag.js`; Martin). Searched for the M3, the LFA and the E61 in both bends on a flat copy of the oval: no way along the fence beats the shale (0.08 s at most, a single brush). Under 11.5 s no lap is believed.
 
 ## Checks
 - `node --import ./tools/draw-nothing.mjs tools/speedway-test.mjs` (dev server; `only=ground|fence|laps|ways`, two side by side, a minute each)

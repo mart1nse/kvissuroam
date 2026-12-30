@@ -2150,7 +2150,10 @@ Martin: "drone flight ... pressing D makes the cam go up ... the controls contro
   car is laid again (`settle`, some 0.6 to 3 s: parked cars, fences and litter came in before one's eyes for a second), and a lap's map is kept meanwhile (`groundHold`). The wheel is its lens, 0.6 to 50 times (`lens`), and a long one
   has a blur of its own, sharp at what stands in the picture's middle (`tele`, `sight`; `look.focus(d, t)`), whatever the look's LENS BLUR. It lands by `drone.land(true)` for whatever takes the car or the view
   (a jump, the garage, a race's grid), and does not go up where the car is somebody's (`droneMay` in `src/main.js`): a new race, lift or ride gets its line there.
-- `node --import ./tools/draw-nothing.mjs tools/drone-test.mjs only=fly|walls|ways|phone [q=city=...]` (dev server, a minute a part).
+- O sends it up and P fixes its shot (30 Dec 2026; Martin: "fix the cam in its place with a button and take over the controls of the car", "have an option for drone shot and dron fix toggle to be near each other"; `hang` in `src/drone.js`):
+  the drone goes along with the car from where it hung, over or nearer past a house between them, and the car is driven, so `body` is null and `drone.flying` false while `drone.on` is true: what asks whether the car's keys are its own
+  asks `flying`. OPTIONS are on I since then. P is the drag strip's practice on the strip, and anywhere in a visit in which the drone has not been up.
+- `node --import ./tools/draw-nothing.mjs tools/drone-test.mjs only=fly|walls|ways|fix|phone [q=city=...]` (dev server, a minute a part).
 
 ## Moving between cities, rooms and tracks (29 Nov 2026)
 A player can leave any place by any way out: the track buttons, H, R, a map jump, the garage's DRIVE with any
@@ -3684,3 +3687,5 @@ Focus, Impreza), the GT3 RS the sixth; only the Murciélago's stood still.
   relaistic. cabrio"; `tools/cars/p356/README.md`): its shapes and one small picture are files the car worker fetches (`readyP356`), half the car and one
   wheel, on four materials other parked cars wear already, so no program more. Its place is a line in a `..._CARS` list as any parked car's, never a
   shape in a place's own `Parts`; a tyre much narrower or wider than today's says so in `TYRES` (`src/world/parked.js`), or the shade at its foot has a hole.
+- Every car stands equally far before CHASE and CLOSE, measured from its own back end (30 Dec 2026, Martin, the Subaru the benchmark; `src/cars/viewdist.js`, where both views' distances by speed are too). A new or
+  longer car gets its line in `REAR` there; `node tools/view-dist-test.mjs page` (dev server, half a minute) says the figure.

@@ -124,6 +124,7 @@ import { createStartGates, beforeLine } from './race/gatezone.js';
 import { createRace, createTrack, snapRoadsToTrack, levelTrackShoulders, escapeHtml, fmtTime } from './race/race.js';
 import { createMultiplayer } from './net/multiplayer.js';
 import { setCarPlate } from './cars/plate.js';
+import { viewDist, rearShift } from './cars/viewdist.js';
 import { createPeople, ME_COLOUR } from './net/people.js';
 import { createKudos } from './kudos.js';
 import { createCarLike } from './carlike.js';
@@ -4048,7 +4049,7 @@ async function boot() {
     mapHits.length = 0;
     const own = ownCar();
     const players = mp.players().filter((p) => p.id !== watch?.id), rim = new Map();
-    if (watch?.view || drone?.on) players.push({ id: null, x: own.x, z: own.z, yaw: own.yaw, colour: '#ffd45e' });
+    if (watch?.view || drone?.flying) players.push({ id: null, x: own.x, z: own.z, yaw: own.yaw, colour: '#ffd45e' });
     if (!players.length) return;
     const m = ctx.getTransform(), R = ctx.canvas.width / 2;
     const me = m.transformPoint(new DOMPoint(car.x, car.z));
@@ -4858,7 +4859,7 @@ function startDriving(forced) {
     terrain.update(new THREE.Vector3(car.x, 0, car.z));   // start the sharp ground tiles around the car loading now
   } else camSwoop = 0.9;
   if (!held) { menuGone(); $('#hud').classList.remove('hidden'); }
-  if (gpu.software && !softwareTold) { softwareTold = true; setTimeout(() => hud.toast(isTouch ? 'GRAPHICS CARD NOT IN USE · GAME WILL BE SLOW' : 'GRAPHICS CARD NOT IN USE · SEE OPTIONS (O)', 6000), 2500); }
+  if (gpu.software && !softwareTold) { softwareTold = true; setTimeout(() => hud.toast(isTouch ? 'GRAPHICS CARD NOT IN USE · GAME WILL BE SLOW' : 'GRAPHICS CARD NOT IN USE · SEE OPTIONS (I)', 6000), 2500); }
   if (isTouch) {
     if (!held) $('#touch').classList.remove('hidden');
     wantFull = true;
@@ -6161,7 +6162,7 @@ const shiftBy = (dir) => unlessMap(() => {
   if (mode !== 'drive' || board.open || input.wasd) return;
   gearBy(dir);
 });
-// Options (O): WASD driving, which turns the A / Z gear keys off. Off by default; remembered per browser.
+// Options (I): WASD driving, which turns the A / Z gear keys off. Off by default; remembered per browser.
 const optEl = $('#options'), optKeys = $('#opt-keys');
 let wasdSaved = false;
 try { wasdSaved = localStorage.getItem('kvissuroam.wasd') === '1'; } catch {}
@@ -6399,18 +6400,24 @@ for (const ev of ['click', 'touchstart']) {
     e.stopPropagation();
   }, { capture: true, passive: false });
 }
-input.on('KeyO', toggleOptions);
+input.on('KeyI', toggleOptions);      // (O until 30 Dec 2026: the drone's now, beside P)
 input.on('Digit1', () => raceMode?.act());
 input.on('Numpad1', () => raceMode?.act());
 input.on('KeyA', shiftBy(1));
 input.on('KeyZ', shiftBy(-1));
+// P: the drone's fixed shot, once it has been up in this visit (src/drone.js), else the drag strip's practice (off the line: onto it, and the practice starts there by itself,
+// Martin 2 Dec 2026), which on the strip itself comes first
+input.on('KeyP', () => {
+  if (mode !== 'drive') return;
+  if (DRAG && drag) {
+    if (drag.practice() !== 'off') return;
+    if (drag.again() || drag.lineAgain()) { drag.soon(); return; }
+  }
+  if (drone?.flown) { if (drone.shot) unlessMap(() => drone.again(world, car))(); else hud.note('O FLIES THE DRONE, THEN P FIXES ITS SHOT', 2400); return; }
+  if (DRAG && drag && goDrag()) drag.soon();
+});
 // the drag strip (src/race/drag.js): P practice, Backspace off the line (its gears with WASD: below)
 if (DRAG) {
-  // (off the line: onto it, and the practice starts there by itself, Martin 2 Dec 2026)
-  input.on('KeyP', () => {
-    if (mode !== 'drive' || !drag || drag.practice() !== 'off') return;
-    if (drag.again() || drag.lineAgain() || goDrag()) drag.soon();
-  });
   input.on('Backspace', () => { if (mode === 'drive') drag?.leave(); });
   // (Enter on the race's outcome card: REMATCH; on the other driver's rematch question: ACCEPT, Martin 8 Dec 2026. Its
   // own listener, not the driving keys', so it works while the race's replay plays too; not while a screen is open over
@@ -6424,7 +6431,7 @@ if (DRAG) {
 // with WASD driving the gears of a lever (the drag strip's, the MANUAL gearbox's) are E and Q (A steers there; Q, BOOST's
 // key, is read before the key list so it shifts down; a car with thrusters keeps the automatic then, see fitBox)
 addEventListener('keydown', (e) => {
-  if (e.repeat || drone?.on || (e.code !== 'KeyE' && e.code !== 'KeyQ') || !input.wasd || mode !== 'drive' || !(drag?.stick || car?.hand) || board.open || overlayOpen()) return;
+  if (e.repeat || drone?.flying || (e.code !== 'KeyE' && e.code !== 'KeyQ') || !input.wasd || mode !== 'drive' || !(drag?.stick || car?.hand) || board.open || overlayOpen()) return;
   if (e.target?.closest?.('input, textarea, select, [contenteditable]')) return;      // (typed, in the sliders' search box: src/tune.js)
   gearBy(e.code === 'KeyE' ? 1 : -1);
   e.preventDefault();
@@ -6440,7 +6447,7 @@ pads.on('reset', padDrive(() => input.press('KeyR')));
 pads.on('home', padDrive(() => input.press('KeyH')));
 pads.on('map', padDrive(() => input.press('KeyM')));
 pads.on('laps', padDrive(() => input.press('KeyL')));
-pads.on('options', padDrive(() => input.press('KeyO')));
+pads.on('options', padDrive(() => input.press('KeyI')));
 pads.on('garage', padDrive(() => input.press('KeyG')));
 // in the garage: d-pad left / right picks the car, up / down the group, A (or Menu) drives; B or View
 // opens the lap times. With the lap times open, B closes them.
@@ -6547,15 +6554,17 @@ function nextView() {
   showCamBtn();
 }
 input.on('KeyC', unlessMap(nextView));
-// D (V where WASD drives): the drone, a computer's (src/drone.js). It goes up from a car that is nobody's just then: not in a race, on a stage or a drag run, on a
+// O: the drone, a computer's (src/drone.js). It goes up from a car that is nobody's just then: not in a race, on a stage or a drag run, on a
 // lift, under a roof; a lap that is driven is not lost to a key pressed by mistake, one that stands ends.
-drone = isTouch ? null : createDrone({ root: $('#hud'), canvas: renderer.domElement, input, busy: () => !!overlayOpen(), may: droneMay, fade: setFlyFade,
+drone = isTouch ? null : createDrone({ root: $('#hud'), canvas: renderer.domElement, input, busy: () => !!overlayOpen(), may: droneMay, fade: setFlyFade, note: (t) => hud.note(t, 4500),
+  open: () => around(car) === world, shot: () => mode === 'drive' && !readyOn && !driveBarUp && !dropping && !respawning && !flyIn && !watch?.active && !carTaken(),
   started: () => { sideCam.off(); if (!onLap()) return; race?.cancel('LAP CANCELLED'); rx?.teleported(); velo?.teleported(); speedLap?.teleported(); driftRuns?.off(); },
   landed: () => { camSnap = true; },
   // (from far off the parked cars, litter, fences and fine forms near the car had gone and came back before one's eyes for a second; Martin, 29 Dec 2026:
   // "check that no regression with this with loading objects etc when coming back to the car")
   settle: () => getReady(true, 3000), settling: () => readyOn > 0 });
 const onLap = () => !!(race?.running || rx?.running || velo?.running || speedLap?.running || driftRuns?.armed);
+const carTaken = () => !!(raceMode?.holding || raceMode?.pin || stage?.pin || (drag && drag.phase !== 'off' && drag.phase !== 'done'));
 function droneMay() {
   if (mode !== 'drive' || readyOn || driveBarUp || dropping || respawning || flyIn || watch?.active || !world.ready(car.x, car.z)) return false;
   let why = '';
@@ -6568,16 +6577,12 @@ function droneMay() {
   if (why) hud.note(why, 1800);
   return !why;
 }
-if (drone) { const up = unlessMap(() => drone.start(world, car, camYaw)); input.on('KeyD', up); input.on('KeyV', up); }
+if (drone) input.on('KeyO', unlessMap(() => drone.start(world, car, camYaw)));
 // (what a race, a stage or a drag run takes the car for brings the view back to it)
 function droneFrame(dt, rawDt) {
-  if (drone.on && (raceMode?.holding || raceMode?.pin || stage?.pin || (drag && drag.phase !== 'off' && drag.phase !== 'done'))) drone.land(true);
-  if (drone.frame(dt, rawDt, car, camera, camLook)) { eyeOn = false; tunnel = 0; }
+  if (drone.on && carTaken()) drone.land(true);
+  if (drone.frame(dt, rawDt, car, camera, camLook, camY)) { eyeOn = false; tunnel = 0; }
 }
-// how much of the chase camera's way back with speed a phone takes, in both chase views (Martin, 26 Dec 2026: "Only on mobile,
-// don't let the chase cam go out that far with speed. Reduce the max amount by 40%"); standing still it is where it was.
-// And CLOSE half of that again (the same evening: "On mobile, reduce the close camera going out with speed once more, now by 50 percent less")
-const PULL_BACK = isTouch ? 0.6 : 1, PULL_CLOSE = isTouch ? 0.5 : 1;
 let closeMix = camView === 'close' ? 1 : 0;   // 0 = the chase camera's distance, 1 = CLOSE's; eased
 let eyeOn = false;                            // a view from the car itself (BONNET, BUMPER) placed the camera this frame
 // 0 = chase, 1 = drone; slides between them in VIEW_BLEND seconds when C is pressed. Both rigs are worked
@@ -6984,8 +6989,8 @@ function driveCam(tg, speed, dt, rawDt, WV) {
   // (CLOSE a touch further back and higher, and more pull-back with speed, Martin 16 Dec: "the nearer chase cam, lets bring
   // it just a touch higher and more far away. also increase the distance a bit when speed is growing": 0.715 to 0.75 of
   // the distance, the speed's share 0.5 to 0.7 of the chase's, the eye a tenth lower where it was a seventh)
-  // (PULL_BACK: a phone's share of what the speed adds)
-  const wantDist = (6.4 + 0.1 * (1 - near) + (cs.dist ?? 0) + (Math.min(speed, 55) * 0.035 + Math.min(speed, 70) * 0.075) * (1.2 - 0.5 * near) * PULL_BACK * (1 + (PULL_CLOSE - 1) * near)) * (1 + 0.45 * pm) * (1 - 0.3 * world.ceilClose() * camRoof) * (1 - 0.25 * near);
+  // (the distance itself, a phone's too: src/cars/viewdist.js. rearShift: what gives every car the same gap behind its own back end)
+  const wantDist = viewDist(speed, near, isTouch, cs.dist ?? 0) * (1 + 0.45 * pm) * (1 - 0.3 * world.ceilClose() * camRoof) + rearShift(tg.spec);
   const top = tg.y + (tg.inWater ? Math.min(3, tg.waterTime) : 0);
   // how steeply the ground falls away ahead (positive downhill), read off the ground itself
   if (!tg.airborne && !tg.inWater) {
@@ -7311,7 +7316,7 @@ function frame(ts) {
   elapsed += dt;
   // controllers: read every frame; one that was touched last (or chosen in the options) drives
   ctl = pads.poll(mode === 'drive' && !setup.isOpen) ? pads.state : input.state;
-  if (drone?.on) ctl = drone.drives(ctl, ctl === pads.state, car);
+  if (drone?.flying) ctl = drone.drives(ctl, ctl === pads.state, car);
   setup.update();
   padMenu();
   if (!car) return;
@@ -7475,7 +7480,7 @@ function frame(ts) {
   mp.setDriving(((mode === 'drive' && !document.hidden && !watch?.active) || !!raceMode?.holding) && !stageBusy(), stageBusy());
   mp.setWhere(document.hidden ? 'away' : watch?.active ? 'watch' : mode === 'drive' ? 'map' : 'garage', watch?.id || '');   // (the menu is the garage)
   // a car left standing with nobody at the controls: a countdown, then the garage (src/idlepark.js)
-  idlePark.update(mode === 'drive' && !watch?.active && !readyOn && !dropping && !respawning, drone?.on ? idle : ctl, pads.acted(), !!(raceMode?.holding || raceMode?.pin || stage?.pin || stage?.phase === 'count'),
+  idlePark.update(mode === 'drive' && !watch?.active && !readyOn && !dropping && !respawning, drone?.flying ? idle : ctl, pads.acted(), !!(raceMode?.holding || raceMode?.pin || stage?.pin || stage?.phase === 'count'),
     idleAlways || !!mp?.tight || alwaysJudged(car.spec.id));
   restCheck();
   raceMode?.update(car, dt);

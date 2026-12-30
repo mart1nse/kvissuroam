@@ -3,7 +3,9 @@
 // backward movement ... only for desktop. button to get back to my car, for instance C takes you back and D takes you back", then "are we using 1 and 2
 // anywhere? perhaps use those for up and down movmement").
 //
-// D (V where WASD drives, since D steers there) sends it up behind the car, and D, C, V or Esc bring the view back. The car brakes by itself and stands,
+// O sends it up behind the car (D, and V with WASD, until 30 Dec 2026: he, "have an option for drone shot and dron fix toggle to be near each other ... like O(verhead) and
+// P?"), and O, C or Esc bring the view back. P fixes its shot ("once i have found a very nice angle of the car, then perhaps i could fix the cam in its place with a button and
+// take over the controls of the car"): the drone then goes along with the car from where it hangs, the car is driven, and P has the drone back. The car brakes by itself and stands,
 // seen by the others as ever; no lap or race knows of the drone. A computer's alone. What of the game follows it, not the car, asks `body` (a stand-in with
 // a car's fields, at the ground under the drone; null while it is not flying): the map round it, the places, the minimap, the shadows.
 // tools/drone-test.mjs holds the rules.
@@ -28,17 +30,20 @@ const DRAG = 0.0032;                        // rad a pixel of a mouse drag
 const FOV = 55, T0 = Math.tan(FOV * Math.PI / 360), WIDE = 0.58, TELE = 50, CALM = 5, NOTCH = 0.002, LENS_EASE = 9;
 // And a long one has a little lens blur (he, a minute on: "telephoto can have a bit of lens blur too"): sharp where it looks, soft before and behind that
 const BLUR = 0.95, BLUR_FROM = 1.4, BLUR_ALL = 4, SEES = 400;
+// The fixed shot: no further off than this (m; the map is loaded round the car, and the lens makes the car as large as it was), and how briskly it swings round as the car's
+// way turns, rises over what comes between it and the car or comes in, and goes back out (1/s)
+const FIX_FAR = 150, SWING = 1.7, WAY = 0.6, CLOSER = 4, WIDER = 0.9, RISES = [0, 0.12, 0.25, 0.4, 0.6], FIX_WIDE = 0.5;
 const LOW_TILT = -1.45, HIGH_TILT = 0.35;
 
 const KEYS = { ArrowUp: 'ahead', ArrowDown: 'back', ArrowLeft: 'left', ArrowRight: 'right', Digit1: 'up', Numpad1: 'up', Digit2: 'down', Numpad2: 'down',
   Digit3: 'west', Numpad3: 'west', Digit4: 'east', Numpad4: 'east' };      // (to its own left and right without turning: he, 30 Dec 2026, "could 3 and 4 move left and right (not turn but move)")
 const WASD = { KeyW: 'ahead', KeyS: 'back', KeyA: 'left', KeyD: 'right' };
 // (keys that would do something to the car or to the view meanwhile)
-const REST = new Set(['Space', 'KeyB', 'KeyA', 'KeyZ', 'KeyX', 'KeyY', 'Tab', 'KeyU', 'KeyK', 'KeyQ', 'KeyE', 'KeyW', 'KeyS', 'ShiftLeft', 'ShiftRight', 'Digit5', 'Digit6', 'Numpad5', 'Numpad6', 'KeyP', 'Backspace']);
+const REST = new Set(['Space', 'KeyB', 'KeyA', 'KeyZ', 'KeyX', 'KeyY', 'Tab', 'KeyU', 'KeyK', 'KeyQ', 'KeyE', 'KeyW', 'KeyS', 'ShiftLeft', 'ShiftRight', 'Digit5', 'Digit6', 'Numpad5', 'Numpad6', 'Backspace', 'KeyD', 'KeyV']);
 const smooth = (t) => t * t * (3 - 2 * t);
 
 // o: { root: the HUD, canvas, input, busy(): a screen lies over the road, may(): whether it can go up now (says why itself), started(), landed(),
-//      fade(0..1): the view's darkness, settle(): what stands near the car is made again, which is waited for while settling() }
+//      shot(): whether a fixed shot may be taken up from the car now, note(text): a line on the screen, fade(0..1): the view's darkness, settle(): what stands near the car is made again, which is waited for while settling() }
 export function createDrone(o) {
   const held = { ahead: 0, back: 0, left: 0, right: 0, up: 0, down: 0, west: 0, east: 0 };
   // (what holds the car meanwhile: its brake, then its handbrake)
@@ -46,13 +51,16 @@ export function createDrone(o) {
   const aim = { x: 0, y: 0, z: 0 };         // the ground some way before it, for the sun's shadow
   const grad = [0, 0];
   let state = '';                           // '' not flying, 'up' coming from the car's view, 'fly', 'home' gliding back, 'dark' going dark on the way back,
-                                            // 'back' at the car again, dark until what stands near it is there
+                                            // 'back' at the car again, dark until what stands near it is there,
+                                            // 'fix' the car is driven and the drone goes along, 'off' gliding back from that
   let mix = 0, t = 0, light = 0;
   let x = 0, y = 0, z = 0, yaw = 0, tilt = TILT, vx = 0, vz = 0, vy = 0, vYaw = 0, ground = 0;
   let world = null, body = null, shown = 0, pad = null;
   let lens = 1, lensTo = 1;                  // as it stands, and as the wheel asks
   let sight = 40, sightTo = 40, sightIn = 0;      // how far off it is sharp, where that goes to, and the frames until it is looked for again
-  let el = null, elZ = null, elH = null, elD = null, elKey = null, wasdShown = null;
+  // the fixed shot, as it was taken: from the car, along its way and across it, over it, which way it looks against that way, its tilt, lens and distance; and as it stands now
+  let shot = null, flown = false, head = 0, wayX = 0, wayZ = 0, far = 0, rise = 0, lift = 0, wantFar = 0, wantRise = 0, seenIn = 0, roof = 0;
+  let el = null, elZ = null, elH = null, elD = null, wasdShown = null;
 
   const free = () => { for (const k in held) held[k] = 0; };
 
@@ -61,13 +69,12 @@ export function createDrone(o) {
       el = document.createElement('div');
       el.id = 'drone';
       el.innerHTML = '<div class="who"><b>DRONE</b><span><i class="h">0</i> M UP</span><span><i class="d">0</i> M TO YOUR CAR</span><span><i class="z">1.0</i>×</span></div>'
-        + '<div class="hint"><span><kbd class="mv">↑ ↓</kbd>FLY</span><span><kbd class="tn">← →</kbd>TURN</span><span><kbd>1</kbd>UP</span><span><kbd>2</kbd>DOWN</span><span><kbd>3 4</kbd>LEFT, RIGHT</span><span><kbd>MOUSE</kbd>DRAG TO LOOK</span><span><kbd>SCROLL</kbd>ZOOM</span><span><kbd class="bk">D</kbd>BACK TO YOUR CAR</span></div>';
+        + '<div class="hint"><span><kbd class="mv">↑ ↓</kbd>FLY</span><span><kbd class="tn">← →</kbd>TURN</span><span><kbd>1</kbd>UP</span><span><kbd>2</kbd>DOWN</span><span><kbd>3 4</kbd>LEFT, RIGHT</span><span><kbd>MOUSE</kbd>DRAG TO LOOK</span><span><kbd>SCROLL</kbd>ZOOM</span><span><kbd>P</kbd>FIX THE SHOT AND DRIVE</span><span><kbd>O</kbd>BACK TO YOUR CAR</span></div>';
       o.root.appendChild(el);
-      elH = el.querySelector('.h'); elZ = el.querySelector('.z'); elD = el.querySelector('.d'); elKey = el.querySelector('.bk');
+      elH = el.querySelector('.h'); elZ = el.querySelector('.z'); elD = el.querySelector('.d');
     }
     if (on && wasdShown !== o.input.wasd) {
       wasdShown = o.input.wasd;
-      elKey.textContent = wasdShown ? 'V' : 'D';
       el.querySelector('.mv').textContent = wasdShown ? 'W S' : '↑ ↓';
       el.querySelector('.tn').textContent = wasdShown ? 'A D' : '← →';
     }
@@ -101,6 +108,8 @@ export function createDrone(o) {
     return SEES;
   }
 
+  const standIn = (car) => Object.assign({}, car, { vx: 0, vy: 0, yawRate: 0, hit: 0, car0x: car.x, car0z: car.z, airborne: false, inWater: false, tipped: false, crash: null, mark: '#2ff3ff' });
+
   function start(w, car, camYaw) {
     if (state || !o.may()) return;
     world = w;
@@ -115,8 +124,10 @@ export function createDrone(o) {
     ground = under(x, z, y);
     y = Math.max(y, ground + 6);
     vx = vy = vz = vYaw = 0;
-    body = Object.assign({}, car, { vx: 0, vy: 0, yawRate: 0, hit: 0, car0x: car.x, car0z: car.z, airborne: false, inWater: false, tipped: false, crash: null, mark: '#2ff3ff' });
+    body = standIn(car);
     lens = lensTo = 1; sight = sightTo = 40; sightIn = 0;
+    flown = true;
+    if (light > 0) o.fade(0);
     state = 'up'; mix = t = light = shown = 0; pad = null;
     follow();
     free();
@@ -128,15 +139,97 @@ export function createDrone(o) {
     if (!state) return;
     free();
     if (now) { done(); return; }
+    if (state === 'off') return;
+    if (state === 'fix') { state = 'off'; return; }
     if (state === 'home' || state === 'dark' || state === 'back') return;
     const d = Math.sqrt((x - body.car0x) ** 2 + (z - body.car0z) ** 2);
     if (d < NEAR) state = 'home'; else { state = 'dark'; t = 0; }
     panel(false);
   }
+  const fixed = () => state === 'fix' || state === 'off';
+
+  // ---- the fixed shot
+  function fix(car, topY) {
+    if (state !== 'fly') return;
+    const s = Math.sin(car.yaw), c = Math.cos(car.yaw), dx = x - car.x, dz = z - car.z;
+    shot = { on: dx * s - dz * c, side: dx * c + dz * s, up: y - topY, yaw: yaw - car.yaw, tilt, lens: lensTo, dist: Math.max(3, Math.sqrt(dx * dx + dz * dz + (y - topY) * (y - topY))) };
+    free(); panel(false);
+    body = null; pad = null; dragId = -1; shown = 0; vx = vy = vz = vYaw = 0;
+    state = 'fix'; along(car);
+    o.note('SHOT FIXED, DRIVE · P MOVES THE DRONE AGAIN · O BACK TO YOUR CAR');
+  }
+  function along(car) {
+    head = car.yaw; wayX = Math.sin(head); wayZ = -Math.cos(head);
+    far = shot.dist; wantFar = Math.min(far, FIX_FAR); rise = lift = wantRise = roof = 0; seenIn = 0;
+  }
+  // from the car, as it was fixed last
+  function again(w, car) {
+    if (state || !shot || !o.shot()) return;
+    if (light > 0) o.fade(0);
+    world = w; state = 'fix'; mix = light = 0; lens = lensTo = shot.lens; sight = sightTo = shot.dist; sightIn = 0;
+    along(car); far = wantFar;
+  }
+  // the drone flies again from where the shot hangs, the car brakes
+  function release(car) {
+    if (!o.may()) return;
+    body = standIn(car);
+    lens = Math.max(WIDE, lens * far / shot.dist); lensTo = lens;
+    ground = under(x, z, y); mix = 1; state = 'fly';
+    follow(); free(); panel(true);
+    o.started();
+  }
+  // How far from the car, on the way out to the shot's place at this much more height, nothing stands between them (m)
+  function clearTo(car, ax, az, el, full) {
+    const c = Math.cos(el), sy = Math.sin(el);
+    for (let d = 3.5; d < full + 1; d *= 1.07) {
+      const px = car.x + ax * c * d, pz = car.z + az * c * d, py = car.y + 1 + sy * d;
+      if (!world.ready(px, pz) || py < world.heightAt(px, pz) + 0.3) return d / 1.12;
+      if (world.sdfAt(px, pz) < 0.6 && world.roofSoon(px, pz) !== undefined && py < world.wallTop(px, pz, py) + 0.7) return d / 1.12;
+    }
+    return full;
+  }
+  function hang(dt, car, topY) {
+    // the car's way, evened: a slide or a donut does not whirl the view round, and backing up does not turn it
+    const v = Math.sqrt(car.vx * car.vx + car.vy * car.vy), s = Math.sin(car.yaw), c = Math.cos(car.yaw);
+    if (v > 1) {
+      const g = (car.vx < -0.5 ? -1 : 1) / v, k = (1 - Math.exp(-dt / WAY)) * Math.min(1, v / 5);
+      wayX += ((s * car.vx + c * car.vy) * g - wayX) * k; wayZ += ((-c * car.vx + s * car.vy) * g - wayZ) * k;
+    }
+    let d = Math.atan2(wayX, -wayZ) - head;
+    d = Math.atan2(Math.sin(d), Math.cos(d));
+    head += d * (1 - Math.exp(-SWING * Math.min(1, wayX * wayX + wayZ * wayZ) * dt));
+    const hs = Math.sin(head), hc = Math.cos(head);
+    let ax = hs * shot.on + hc * shot.side, az = -hc * shot.on + hs * shot.side;
+    const flat = Math.sqrt(ax * ax + az * az), full = Math.min(shot.dist, FIX_FAR), el0 = Math.atan2(shot.up, flat);
+    if (flat > 0.5) { ax /= flat; az /= flat; } else { ax = -hs; az = hc; }
+    if (--seenIn <= 0) {
+      seenIn = 4;
+      let best = -1;
+      for (const r of RISES) {
+        if (r && el0 + r > 1.45) break;
+        const f = clearTo(car, ax, az, el0 + r, full), worth = f / (1 + r);
+        if (worth > best) { best = worth; wantFar = Math.max(4, f); wantRise = r; }
+        if (f >= full) break;
+      }
+    }
+    const kf = 1 - Math.exp(-(wantFar < far ? CLOSER : WIDER) * dt);
+    far += (wantFar - far) * kf; rise += (wantRise - rise) * (1 - Math.exp(-(wantRise > rise ? CLOSER : WIDER) * dt));
+    const el = el0 + rise, ce = Math.cos(el) * far;
+    x = car.x + ax * ce; z = car.z + az * ce; y = topY + Math.sin(el) * far;
+    // (over the ground there: eased, as that is rougher than the road)
+    const g = world.heightAt(x, z), need = Math.max(0, g + 0.9 - y);
+    lift += (need - lift) * (1 - Math.exp(-8 * dt));
+    y = Math.max(y + lift, g + 0.4);
+    yaw = head + shot.yaw; tilt = shot.tilt - rise;
+    // (under a roof, in a hall or a tunnel, it is the car's own view)
+    roof += ((world.ceilAt(car.x, car.z, car.y + 0.3) < Infinity || !o.open() ? 1 : 0) - roof) * (1 - Math.exp(-5 * dt));
+  }
+
   function done(lit = 0) {
+    const was = fixed();
     state = ''; body = null; mix = 0; light = lit;
     panel(false);
-    o.landed();
+    if (!was) o.landed();
   }
 
   // (gliding home the stand-in is at the car already: the small things near it, parked cars, litter, fences, are laid again on the way, not after it)
@@ -195,12 +288,23 @@ export function createDrone(o) {
   }
 
   // ---- the keys, before the car's own (a listener on the way down to the page; whatever counts keys as somebody being there still hears them)
+  let asked = 0;        // (P: done in the next frame, with the car and its height at hand)
   addEventListener('keydown', (e) => {
     if (!state || e.metaKey || e.altKey || e.ctrlKey || o.busy()) return;
     if (e.target?.closest?.('input, textarea, select, [contenteditable]')) return;
-    const c = e.code, k = KEYS[c] || (o.input.wasd ? WASD[c] : undefined);
+    const c = e.code;
+    // (a fixed shot: the car has every key but the drone's own)
+    if (fixed()) {
+      if (c === 'Digit5' || c === 'Digit6' || c === 'Numpad5' || c === 'Numpad6') { land(true); return; }
+      if (c !== 'KeyO' && c !== 'KeyP' && c !== 'KeyC' && c !== 'Escape') return;
+      if (!e.repeat) { if (c !== 'KeyP') land(); else if (state === 'fix') asked = 1; }
+      e.preventDefault(); e.stopPropagation();
+      return;
+    }
+    const k = KEYS[c] || (o.input.wasd ? WASD[c] : undefined);
     if (k) held[k] = 1;
-    else if (c === 'KeyD' || c === 'KeyV' || c === 'KeyC' || c === 'Escape') { if (!e.repeat) land(); }
+    else if (c === 'KeyP') { if (!e.repeat && state === 'fly') asked = 1; }
+    else if (c === 'KeyO' || c === 'KeyC' || c === 'Escape') { if (!e.repeat) land(); }
     else if (!REST.has(c)) return;
     e.preventDefault(); e.stopPropagation();
   }, true);
@@ -220,7 +324,7 @@ export function createDrone(o) {
   });
   // (a wheel counts in pixels, lines or pages; a touchpad's pinch comes as small steps with ctrl)
   o.canvas.addEventListener('wheel', (e) => {
-    if (state !== 'fly' && state !== 'up' || o.busy()) return;
+    if (state !== 'fly' && state !== 'up' && state !== 'fix' || o.busy()) return;
     e.preventDefault();
     const d = Math.max(-240, Math.min(240, e.deltaY * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 300 : 1) * (e.ctrlKey ? 6 : 1)));
     lensTo = Math.max(WIDE, Math.min(TELE, lensTo * Math.exp(-d * NOTCH)));
@@ -230,9 +334,22 @@ export function createDrone(o) {
   addEventListener('pointercancel', letGo);
   o.canvas.addEventListener('click', (e) => { if (gone > 6) { gone = 0; e.stopImmediatePropagation(); e.preventDefault(); } }, true);
 
+  function put(camera, look, k, zoom) {
+    const c = Math.cos(tilt) * 20, P = camera.position;
+    P.x += (x - P.x) * k; P.y += (y - P.y) * k; P.z += (z - P.z) * k;
+    look.x += (x + Math.sin(yaw) * c - look.x) * k; look.y += (y + Math.sin(tilt) * 20 - look.y) * k; look.z += (z - Math.cos(yaw) * c - look.z) * k;
+    camera.fov += (Math.atan(T0 / zoom) * 360 / Math.PI - camera.fov) * k;
+    return k > 0.001;
+  }
+
   return {
-    start, land,
+    start, land, again,
     get on() { return state !== ''; },
+    // flying, its keys its own; false while the shot is fixed and the car is driven
+    get flying() { return state !== '' && !fixed(); },
+    // whether it has been up in this visit, and whether a shot was fixed
+    get flown() { return flown; },
+    get shot() { return shot; },
     get back() { return state === 'back'; },
     get body() { return body; },
     get aim() { return aim; },
@@ -252,7 +369,8 @@ export function createDrone(o) {
     },
     // Each frame, after the car's own view is worked out: the drone moves, and the camera goes to it, or on its way there or back.
     // Returns whether it placed the camera.
-    frame(dt, rawDt, car, camera, look) {
+    // topY: the car's height as the car's own view has it, evened.
+    frame(dt, rawDt, car, camera, look, topY) {
       if (!state) {
         if (light > 0) { light = Math.max(0, light - rawDt / LIGHT); o.fade(smooth(light)); }
         return false;
@@ -261,6 +379,18 @@ export function createDrone(o) {
         o.fade(1);
         if (!o.settling()) { state = ''; light = 1; }
         return false;
+      }
+      if (asked) { asked = 0; if (state === 'fly') fix(car, topY); else if (state === 'fix') release(car); }
+      if (fixed()) {
+        hang(dt, car, topY);
+        lens *= Math.pow(lensTo / lens, 1 - Math.exp(-LENS_EASE * rawDt));
+        shot.lens = lensTo;
+        if (lens > BLUR_FROM && --sightIn <= 0) { sightIn = 8; sightTo = looksAt(car); }
+        sight *= Math.pow(sightTo / sight, 1 - Math.exp(-5 * rawDt));
+        mix = state === 'fix' ? Math.min(1, mix + rawDt / GLIDE) : mix - rawDt / GLIDE;
+        if (mix <= 0 && state === 'off') { done(); return false; }
+        if (o.input.state.look) return false;        // (B held: the car's own look back)
+        return put(camera, look, smooth(mix) * (1 - smooth(Math.min(1, Math.max(0, roof)))), Math.max(FIX_WIDE, lens * far / shot.dist));
       }
       body.car0x = car.x; body.car0z = car.z;
       move(dt, car);
@@ -276,11 +406,7 @@ export function createDrone(o) {
       if (state === 'up') { mix = Math.min(1, mix + rawDt / GLIDE); if (mix >= 1) state = 'fly'; }
       else if (state === 'home') { mix -= rawDt / GLIDE; if (mix <= 0) { done(); return false; } }
       else if (state === 'dark') { t += rawDt; o.fade(Math.min(1, t / DARK)); if (t >= DARK + 0.05) { done(1); camera.fov = FOV; state = 'back'; shown = 0; o.settle(); return false; } }
-      const k = smooth(mix), c = Math.cos(tilt) * 20, P = camera.position;
-      P.x += (x - P.x) * k; P.y += (y - P.y) * k; P.z += (z - P.z) * k;
-      look.x += (x + Math.sin(yaw) * c - look.x) * k; look.y += (y + Math.sin(tilt) * 20 - look.y) * k; look.z += (z - Math.cos(yaw) * c - look.z) * k;
-      camera.fov += (Math.atan(T0 / lens) * 360 / Math.PI - camera.fov) * k;
-      return true;
+      return put(camera, look, smooth(mix), lens);
     },
   };
 }

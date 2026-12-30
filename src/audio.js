@@ -8,6 +8,7 @@
 import { sureModule } from './surefetch.js';
 import { ENGINE_SOUNDS } from './engine-sounds.js';
 import { createSpace, chaseBack, revRoom } from './audio-space.js';
+import { rearShift } from './cars/viewdist.js';
 import { blowOff, shiftBlowOff } from './audio-turbo.js';
 import { createShiftSound, remoteShift, clunk, chirp } from './audio-shift.js';
 import { createFan, FAN_UP } from './audio-fan.js';
@@ -976,7 +977,7 @@ export function createAudio() {
     // and more) from a distance, with much more of the street ringing round it (Martin 2026-11-19); an
     // electric car of ours stays dry either way, other cars' reverb follows the view
     const p = cam.position, dist = Math.hypot(p.x - car.x, p.y - (car.y ?? p.y), p.z - car.z);
-    const far = Math.min(1, Math.max(0, (dist - 16) / 16)), back = ev || !active ? 0 : chaseBack(dist, car.spec?.cam);
+    const far = Math.min(1, Math.max(0, (dist - 16) / 16)), back = ev || !active ? 0 : chaseBack(dist - rearShift(car.spec), car.spec?.cam);
     // and as the chase camera drops back with speed, a grittier engine (the synthesiser's growl, sent with
     // the next update) and a little more room round it (Martin 2026-11-20; the drone view has its own)
     growl = back * (1 - far);

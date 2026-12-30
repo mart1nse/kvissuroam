@@ -4,7 +4,7 @@
 // A diesel with a failing particulate filter (spec.dpfSmoke) also blows black soot out of its tailpipe
 // whenever the throttle goes down: only a wisp at first, building over a couple of seconds into a thick
 // cloud that keeps rolling out while the pedal is held. A gear change cuts it and it builds up again,
-// and at speed the wind thins it out.
+// and at speed the wind thins it out. The figure is how much of it: 1 the Passat's, 0.4 the 530d's.
 // A car with spec.exhaust.flame also spits a small flame from its tailpipe when a downshift crackles (the
 // unburnt fuel of the blip going off in the hot exhaust): a quick lick or two, drawn with the same points.
 // And the white cloud a Rocket's thrusters blow up off the ground as it lifts off and sets down (mist), and the
@@ -138,7 +138,9 @@ export function createSmoke(world) {
     // at speed the airstream tears the cloud apart: the same soot, spread thinner
     const thin = 1 / (1 + Math.max(0, Math.abs(car.vx) - THIN0) / THIN);
     if (strength < 0.04 || car.reversing) { sootOwed = 0; return; }
-    sootOwed += (16 + 44 * strength) * thinK * dt;
+    // a share of the smoke is shared out: fewer puffs, and each as much paler, so it stays one cloud
+    const some = Math.sqrt(+s.dpfSmoke);
+    sootOwed += (16 + 44 * strength) * some * thinK * dt;
     const fx = Math.sin(car.yaw), fz = -Math.cos(car.yaw), sx = Math.cos(car.yaw), sz = Math.sin(car.yaw);
     const along = -(car.b + ex.back);
     const x = car.x + fx * along + sx * ex.x, z = car.z + fz * along + sz * ex.x;
@@ -149,7 +151,7 @@ export function createSmoke(world) {
       const r = () => Math.random() - 0.5, k = 1.2 + 1.6 * strength;
       // blown back and down out of the pipe, carried a little with the car
       puff(x + r() * 0.08, y, z + r() * 0.08, wvx * 0.55 - fx * k + r() * 0.6, 0.05 + Math.random() * 0.3, wvz * 0.55 - fz * k + r() * 0.6, strength, 1);
-      gy[(next + MAX - 1) % MAX] = gyy; a0[(next + MAX - 1) % MAX] *= thin;
+      gy[(next + MAX - 1) % MAX] = gyy; a0[(next + MAX - 1) % MAX] *= thin * some;
     }
     }
   }

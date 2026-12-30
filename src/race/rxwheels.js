@@ -15,6 +15,8 @@
 //
 // Where a course has an `edge` ([side, metres], side 1 its left; the Biķernieki speedway's white line, Martin, 30 Dec 2026: "if the two wheels go over
 // more than 20cm from the whiteline, add the 2s penalty"), two wheels that far past that border are enough for LIGHT; all four go on as above.
+// Where a course says `two` (Biķernieki's rallycross; Martin, 30 Dec 2026: "change the rule fomr all 4 wheels over the line to 2 wheels over the line get the
+// penaly") LIGHT and PEN both go by the second deepest wheel, on either side; only the time off the course still asks for all four.
 //
 // Where a line is drawn further out (relax: lines as src/race/ahvrxrelax.js and bikrxrelax.js have them; none elsewhere) the ground up to it is the course's: no
 // seconds, no gate missed, no time off the course, however far from the border; past it all three go by the metres from the line.
@@ -30,7 +32,7 @@ const BOW_W = 10, BOW = 0.6;              // points either side, and the metres 
 const BESIDE = 40;                        // m along the course before and after a drawn line in which the metres are still counted from it
 
 // R: the course as rxRules has it ({ RX, P, N, NX, NZ, inCorridor }); O: { free, step, relax }
-export function rxWheels({ RX, P, N, NX, NZ, inCorridor }, { free, step = 1, relax = null, edge = null }) {
+export function rxWheels({ RX, P, N, NX, NZ, inCorridor }, { free, step = 1, relax = null, edge = null, two = false }) {
   const wrap = (i) => ((i % N) + N) % N;
   // the borders, left then right, as plain numbers
   const EX = [new Float64Array(N), new Float64Array(N)], EZ = [new Float64Array(N), new Float64Array(N)];
@@ -72,12 +74,12 @@ export function rxWheels({ RX, P, N, NX, NZ, inCorridor }, { free, step = 1, rel
     }
     return m;
   }
-  // metres the second deepest of its wheels is past the `edge` border (two wheels are at least that far over it)
-  function pair(x, z, yaw, dims, i) {
-    const k = edge[0] > 0 ? 0 : 1, fx = Math.sin(yaw), fz = -Math.cos(yaw), h = dims[2];
+  // metres the second deepest of its wheels is past the border on that side (off as above; two wheels are at least that far over it)
+  function pair(x, z, yaw, dims, i, off) {
+    const k = off >= 0 ? 0 : 1, fx = Math.sin(yaw), fz = -Math.cos(yaw), h = dims[2];
     let a = -Infinity, b = -Infinity;
     for (let w = 0; w < 4; w++) {
-      const u = w < 2 ? dims[0] : -dims[1], v = w & 1 ? h : -h, d = past(k, i, x + fx * u - fz * v, z + fz * u + fx * v);
+      const u = w < 2 ? dims[0] : -dims[1], v = w & 1 ? h : -h, wx = x + fx * u - fz * v, wz = z + fz * u + fx * v, d = inCorridor(wx, wz) ? -1 : past(k, i, wx, wz);
       if (d > a) { b = a; a = d; } else if (d > b) b = d;
     }
     return b;
@@ -111,5 +113,5 @@ export function rxWheels({ RX, P, N, NX, NZ, inCorridor }, { free, step = 1, rel
     st.lim[p] = want;
     return want - had;
   }
-  return { free, step, edge, DIMS, wide, least, pair, wayAt, along, owes, PART, parts: starts.length, IN };
+  return { free, step, edge, two, DIMS, wide, least, pair, wayAt, along, owes, PART, parts: starts.length, IN };
 }

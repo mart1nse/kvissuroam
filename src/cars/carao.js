@@ -144,7 +144,7 @@ function gather(group, wheels, receive) {
 }
 
 // the grid: every triangle's surface marked in cells of `cell` metres
-function grid(occ, cell) {
+function* grid(occ, cell, late) {
   const box = new THREE.Box3(), v = new THREE.Vector3(), tb = new THREE.Box3();
   for (const { o, m } of occ) { if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); tb.copy(o.geometry.boundingBox).applyMatrix4(m); box.union(tb); }
   box.expandByScalar(REACH + 0.1);
@@ -158,7 +158,12 @@ function grid(occ, cell) {
   for (const { o, m } of occ) {
     const P = o.geometry.attributes.position.array, I = o.geometry.index?.array, me = m.elements;
     const n = I ? I.length : P.length / 3;
-    for (let t = 0; t < n; t += 3) {
+    for (let t = 0; t < n; t += 600) { markSome(G, B, e, P, I, me, t, Math.min(n, t + 600)); if (late()) yield; }
+  }
+  return G;
+}
+function markSome(G, B, e, P, I, me, t0, t1) {
+    for (let t = t0; t < t1; t += 3) {
       for (let k = 0; k < 3; k++) {
         const a = (I ? I[t + k] : t + k) * 3, x = P[a], y = P[a + 1], z = P[a + 2];
         e[k * 3] = me[0] * x + me[4] * y + me[8] * z + me[12];
@@ -167,8 +172,6 @@ function grid(occ, cell) {
       }
       markTri(G, B, e);
     }
-  }
-  return G;
 }
 function markTri(G, B, e) {
   const l = Math.max(Math.hypot(e[3] - e[0], e[4] - e[1], e[5] - e[2]), Math.hypot(e[6] - e[0], e[7] - e[1], e[8] - e[2]), Math.hypot(e[6] - e[3], e[7] - e[4], e[8] - e[5]));
@@ -210,17 +213,34 @@ function shut(G, px, py, pz, nx, ny, nz) {
   return k < 0.05 ? 0 : Math.min(1, (k - 0.05) * 1.9);
 }
 
-// The bake as steps: yields every few thousand corners (the page's caller stops when its frame's share is used: jobs.late;
-// the worker runs it through). gain: a scanned body's picture has the scan's own shading in it, so it takes less.
-export function* bakeCarAOSteps(group, { wheels = null, receive = null, gain = 1, cell = 0.035 } = {}) {
+// The corners of one shape from i on, until `RAYS_GO` points were looked round from or 4,000 corners gone over; gives the corner it came to.
+// (a plain function, called by the steps below: 1,250 points a step and the whole grid in one were 20 to 90 ms each on an old laptop, and
+// 133 ms on Martin's T440s out on the road, 30 Dec 2026: "Toomemägi first corner a few very long hitches")
+const RAYS_GO = 60;
+function bakeSome(G, cache, P, N, out, i, m, nm, gain, v, nv) {
+  const n = Math.min(out.length, i + 4000);
+  for (let since = 0; i < n && since < RAYS_GO; i++) {
+    v.set(P[i * 3], P[i * 3 + 1], P[i * 3 + 2]).applyMatrix4(m);
+    nv.set(N[i * 3], N[i * 3 + 1], N[i * 3 + 2]).applyMatrix3(nm);
+    // (a soup's corners where triangles meet: worked out once for each cell and way it faces)
+    const key = ((Math.floor((v.z - G.z0) * G.inv) * G.ny + Math.floor((v.y - G.y0) * G.inv)) * G.nx + Math.floor((v.x - G.x0) * G.inv)) * 512
+      + (Math.round(nv.x * 3.5 + 3.5) * 64 + Math.round(nv.y * 3.5 + 3.5) * 8 + Math.round(nv.z * 3.5 + 3.5));
+    let a = cache.get(key);
+    if (a === undefined) { a = Math.min(255, Math.round(255 * gain * shut(G, v.x, v.y, v.z, nv.x, nv.y, nv.z))); cache.set(key, a); since++; }
+    out[i] = a;
+  }
+  return i;
+}
+// The bake as steps, stopping where `late()` says the frame's share is used (jobs.late; never: run through). What it reads of the car's
+// pieces and where they stand is taken in the first step, so the caller may put on a scan for that step alone (glbbody.js). gain: a scanned body's picture has the scan's own shading in it, so it takes less.
+export function* bakeCarAOSteps(group, { wheels = null, receive = null, gain = 1, cell = 0.035, late = () => false } = {}) {
   const { occ, rec } = gather(group, wheels, receive);
   if (!rec.length) return;
   yield;
-  const G = grid(occ, cell);
+  const G = yield* grid(occ, cell, late);
   yield;
   const done = new Map();                      // a geometry baked once, whoever else wears it
   const cache = new Map(), v = new THREE.Vector3(), nv = new THREE.Vector3(), nm = new THREE.Matrix3();
-  let since = 0;
   for (const { o, m } of rec) {
     const g = o.geometry;
     if (done.has(g)) continue;
@@ -230,17 +250,7 @@ export function* bakeCarAOSteps(group, { wheels = null, receive = null, gain = 1
     if (N) {
       nm.getNormalMatrix(m);
       cache.clear();
-      for (let i = 0; i < n; i++) {
-        v.set(P[i * 3], P[i * 3 + 1], P[i * 3 + 2]).applyMatrix4(m);
-        nv.set(N[i * 3], N[i * 3 + 1], N[i * 3 + 2]).applyMatrix3(nm);
-        // (a soup's corners where triangles meet: worked out once for each cell and way it faces)
-        const key = ((Math.floor((v.z - G.z0) * G.inv) * G.ny + Math.floor((v.y - G.y0) * G.inv)) * G.nx + Math.floor((v.x - G.x0) * G.inv)) * 512
-          + (Math.round(nv.x * 3.5 + 3.5) * 64 + Math.round(nv.y * 3.5 + 3.5) * 8 + Math.round(nv.z * 3.5 + 3.5));
-        let a = cache.get(key);
-        if (a === undefined) { a = Math.min(255, Math.round(255 * gain * shut(G, v.x, v.y, v.z, nv.x, nv.y, nv.z))); cache.set(key, a); since += RAYS; }
-        out[i] = a;
-        if (since > 30000) { since = 0; yield; }
-      }
+      for (let i = 0; i < n;) { i = bakeSome(G, cache, P, N, out, i, m, nm, gain, v, nv); if (late()) yield; }
     }
     const had = g.attributes.carAO;             // (the same list written again, where there is one: a new one would leave the old on the card)
     if (had?.array?.length === n) { had.array.set(out); had.needsUpdate = true; } else g.setAttribute('carAO', new THREE.BufferAttribute(out, 1, true));

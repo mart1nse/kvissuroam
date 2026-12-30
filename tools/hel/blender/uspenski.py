@@ -204,9 +204,10 @@ onion(u0, v0, 41.2, 0.62, 1.9, 1.9, 14)
 
 # ---- the rock's edge: the old wall of rough granite with its pale railing, the steps up from the square
 edge = [(828.6, 10101.5), (827.6, 10093.0), (826.9, 10086.0), (826.6, 10062.0), (825.0, 10056.5), (820.0, 10052.3), (812.0, 10050.4), (800.0, 10050.0), (789.0, 10050.8), (781.0, 10053.8), (775.6, 10059.5), (773.4, 10067.0), (773.2, 10080.0), (773.6, 10092.5)]
-granite_wall(S, k, edge, [14.9, 17.2, *[18.45] * 11], col=0x9f8f86, part='rubble', coping=0.22, inner=17.6)
+granite_wall(S, k, edge, [14.9, 17.2, *[18.45] * 12], col=0x9f8f86, part='rubble', coping=0.22, inner=17.6)
 paved(S, k, [(822.6, 10060.0), (826.3, 10060.0), (826.6, 10086.0), (822.6, 10086.0)], 18.2, 0x8d8a88, cell=4.0)
 for a, b in zip(edge[2:], edge[3:]): rail_posts(S, f, a, b, 18.45, 1.05, 3.2, 0xc9a892, 0.3, 0xc9a892)
-steps(S, k, (779.6, 10091.0), (785.4, 10091.0), 9.6, 14.15, 17.95, 0xb5aaa2)
+steps(S, k, (779.6, 10091.4), (785.4, 10091.4), 7.4, 15.2, 18.12, 0xb5aaa2, crest=0.8); k.box('stone', 779.6 - S.o[0], 785.4 - S.o[0], 10090.6 - S.o[1], 10091.4 - S.o[1], 17.5, 18.12, 0xb5aaa2)           # (as steep as the hill is there, and a little over it from top to foot; a stone edge down each side)
+for x in (779.6, 785.8): granite_wall(S, k, [(x, 10098.9), (x, 10091.1)][::-1], [18.2, 15.24], 0xb5aaa2, part='stone', t=0.4, coping=0.14, over=0.02, solid=False)
 k.shade(1.8, 24, 0.7, others=[f]); f.shade(0.7, 12, 0.6, others=[k])
 S.save({'main': k, 'fine': f})

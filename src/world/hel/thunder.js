@@ -15,6 +15,7 @@ import { SURFACE } from '../data.js';
 import { ktx2Ready } from '../../ktx2.js';
 import { gridOf, GRID_LINE, RAPLA_BOX } from '../../race/grid.js';
 import THUNDER from '../../race/thunder.json';
+import { AD_TAP, tapMarks, tapPaint, tapTick } from './thundertap.js';
 import { askBake, bakedBytes, bakedCopies, bakedLot, bakedModels, ownPicture } from '../tln/bake.js';
 import { createThunderLine } from './thunderline.js';
 import { flatPaint } from '../tln/culture.js';
@@ -29,6 +30,8 @@ import { ACROSS, ARROWS, BOARDS, BRIDGES, CLOTHS, EDGE, ESCAPE, GANTRY, HATCHED,
 const X0 = 800, X1 = 1840, Z0 = 7790, Z1 = 8730, NEAR = 420;          // (the course's box; built as the car comes this near to it)
 const WIDE = 4.8;                                                        // m: a bay of a stand
 const TOP = 1.12;                                                       // m: the wall
+// (where a car is put for a lap: the boards one sees from there keep their corners open)
+const OPEN = 60, byStart = (x, z) => { const [a, b] = THUNDER.pts[THUNDER.spawn]; return (x - a) * (x - a) + (z - b) * (z - b) < OPEN * OPEN; };
 const gap = (x, z) => Math.max(X0 - x, x - X1, Z0 - z, z - Z1, 0);
 
 // ---- how much ground each lone thing takes, as a car meets it: [u0, u1, v0, v1]
@@ -249,7 +252,7 @@ export function createThunder(scene, world, { shadows = true, phone = false, sun
     while (!map && !failed) yield 'wait';
     const buf = yield* bakedBytes('thunder-ground');
     if (buf) { const [x0, z0, nx, nz, res, step, off] = new Float32Array(buf, 0, 8); land = { H: new Uint16Array(buf, 32), x0, z0, nx, nz, res, step, off }; }
-    if (map) { map.name = 'thunder boards'; map.anisotropy = phone ? 2 : 8; ownPicture('ads', map); ownPicture('adslit', map); jobs.upload(map); yield; }
+    if (map) { map.name = 'thunder boards'; map.anisotropy = phone ? 2 : 8; ownPicture('ads', AD_TAP ? () => tapPaint(map) : map); ownPicture('adslit', map); jobs.upload(map); yield; }
     // ---- everything as copies: a list a model, then a piece a square of ground
     const lists = new Map(), put = (name, x, y, z, yaw, c, k = 1, climb = 0) => { if (FACE[name]) adBoards.push([name, x, y, z, yaw]); let l = lists.get(name); if (!l) lists.set(name, (l = [])); l.push([x, y, z, yaw, c, k, climb]); };
     // a thing `half` metres to each side of its middle along its u, leaning along the ground with it
@@ -349,8 +352,11 @@ export function createThunder(scene, world, { shadows = true, phone = false, sun
     for (const [flat, within] of [[true, 260 * (phone ? 0.7 : 1)], [false, 600]]) {
       yield;
       const all = [];
-      for (const [name, l] of lists) if ((name[0] === 'w') === flat && told(name)) for (const [x, y, z, yaw, , k] of l) all.push([x, y, z, M[name], yaw, k]);
-      for (const c of cells(all, 120).values()) for (const m of yield* bakedLot(c.map(([x, y, z, parts, yaw, k]) => [parts, x, y, z, yaw, k]), { shadows: shadows && !flat, within, name: flat ? 'thunder boards' : 'thunder things' })) on.add(m);
+      for (const [name, l] of lists) if ((name[0] === 'w') === flat && told(name)) for (const [x, y, z, yaw, , k] of l) all.push([x, y, z, M[name], yaw, k, FACE[name] ? adBoards.findIndex((b) => b[0] === name && b[1] === x && b[3] === z) : -1]);
+      for (const c of cells(all, 120).values()) for (const m of yield* bakedLot(c.map(([x, y, z, parts, yaw, k]) => [parts, x, y, z, yaw, k]), { shadows: shadows && !flat, within, name: flat ? 'thunder boards' : 'thunder things' })) {
+        if (AD_TAP) tapMarks(m, c.map((q) => [q[3], q[6], q[6] >= 0 && byStart(q[0], q[2])]));      // (its drop and its loose corner: thundertap.js)
+        on.add(m);
+      }
     }
     yield* on.flush();
     // ---- the tyres and the cones, which move (thundertyres.js)
@@ -392,7 +398,7 @@ export function createThunder(scene, world, { shadows = true, phone = false, sun
     tick(at, dt, sound, own, others) { if (at && gap(at.x, at.z) < 60) tyres.tick(at, dt, sound, own, others); },
     mend: tyres.mend,
     // once a frame: round whom, our own car or null, the time, the other cars (what lies loose, and the iron under our wheels)
-    drive(at, car, dt, others) { if (done && at && gap(at.x, at.z) < 200) loose.update(at, car, dt, others); },
+    drive(at, car, dt, others) { if (AD_TAP) tapTick(dt); if (done && at && gap(at.x, at.z) < 200) loose.update(at, car, dt, others); },
     update(car) {
       if (!car || gap(car.x, car.z) > NEAR) return;
       worn?.update(car);

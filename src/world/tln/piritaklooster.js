@@ -52,7 +52,7 @@ export function piritaKloosterWalls(walls) {
   ]);
 }
 
-export function createPiritaKlooster(scene, world, { shadows = true } = {}) {
+export function createPiritaKlooster(scene, world, { shadows = true, busy = () => false } = {}) {
   const group = still(new THREE.Group());
   scene.add(group);
   const inChurch = (x, z) => x > W - 1 && x < E + 1 && z > N - 1 && z < S + 1;
@@ -98,15 +98,17 @@ export function createPiritaKlooster(scene, world, { shadows = true } = {}) {
     const bays = PILLARS.slice(0, -1).map((x, k) => (x + PILLARS[k + 1]) / 2 - W);
     const sideWin = [[3.2, 1.7, 6.5, 11.6], ...bays.map((c) => [c, 1.9, 6, 11.8]), [E - 3.2 - W, 1.7, 6.5, 11.6]];
     wall([W, N + T / 2], [E, N + T / 2], T, H, COL.stone, sideWin, true, G);
-    if (jobs.late()) yield;
+    yield;
     wall([W, S - T / 2], [E, S - T / 2], T, H, COL.stone, sideWin, true, G);
     yield;
     // ---- the east wall with its three tall windows, the west front below the gable with its door and two windows
     const span = S - N;
     wall([E - T / 2, N + T], [E - T / 2, S - T], T, H, COL.stone, [[span / 2 - 7.5, 2.4, 4.5, 12.5], [span / 2 - T, 2.8, 3.8, 13.2], [span / 2 + 4.3, 2.4, 4.5, 12.5]], true, G);
+    yield;
     const gw = wall([W + 0.9, N], [W + 0.9, S], 1.8, H, COL.stone2, [[span / 2 - 7, 2.2, 5, 11.5], [span / 2, 3.6, 0, 6.5], [span / 2 + 7, 2.2, 5, 11.5]], false, G);
     // (the west door is open: a car drives in through it, the wall either side of it a solid)
     for (const [z0, z1] of [[N, ZM - 1.8], [ZM + 1.8, S]]) solids.push({ x: W + 0.9, z: (z0 + z1) / 2, yaw: Math.PI / 2, hx: (z1 - z0) / 2, hz: 1, tall: H });
+    yield;
     // the gable: a triangle up to 36 m, its red capping and the blind niches in it
     {
       const half = span / 2, top = 36 - H;
@@ -148,11 +150,11 @@ export function createPiritaKlooster(scene, world, { shadows = true } = {}) {
     }
     yield 'frame';
 
-    const m = p.mesh(new THREE.MeshLambertMaterial({ vertexColors: true }));
+    const m = yield* p.meshSteps(new THREE.MeshLambertMaterial({ vertexColors: true }));
     if (m) { m.castShadow = shadows; m.receiveShadow = true; m.matrixAutoUpdate = false; group.add(m); }
     for (const q of geos) q.dispose();
     yield;
-    for (let i = 0; i < solids.length; i += 40) { world.addSolids(solids.slice(i, i + 40)); yield; }
+    yield* world.addSolidsSteps(solids);
   }
 
   let built = false;
@@ -162,6 +164,7 @@ export function createPiritaKlooster(scene, world, { shadows = true } = {}) {
     update(car) {
       if (built || !car || Math.hypot(car.x - MID[0], car.z - MID[1]) > 600) return;
       if (![[W, N], [E, S], [-621, -446], [-563, -342]].every((q) => world.ready(q[0], q[1]))) return;
+      if (busy()) return;                                        // (out of sight from the velodrome, so never on a lap of it)
       built = true;
       jobs.add(build, 'piritaklooster');
     },

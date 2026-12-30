@@ -7,6 +7,7 @@
 import './garagemap.css';
 import './row.css';
 import { CITY, COUNTRY, HOOK, LANDS, PL, ROUTE, S, T, TOWNS, arrow, esc, flag, ico, inCity, keepTracks, kind, km, live, mainOf, markKind, markName, markOf, onText, raceIn, raceText, outline, pic, placeName, psPic, spotsOf, src, time, trackOf } from './data.js';
+import { lowNote } from './lownote.js';
 import { $, $$, doze, handRow, swipe } from './kit.js';
 import { CAR, POP, KINDS, carFigs, carPage, carPic, carRow, drove, setCars } from './cars.js';
 import { lapLight } from './light.js';
@@ -32,7 +33,7 @@ const modes = `<div class="md">${MODES.map(([k, name, sub], i) => `<button class
 // menu: #menu. cars, groups, car: the game's cars. has(city, gid): is there such a track here. rec, mine, on: see HOOK. small: a phone,
 // tight: one short of memory, calm: one whose browser may hold little of a page's pictures (see the end of row.css).
 // onCar(id); onTrack(city, gid, drift); onPlace(place, its city's track; null: free roam left again); fresh(): is something newly picked, or does DRIVE go on where the car stands
-export function createGarageMap({ menu, cars, groups, car, city, track, small: phone, tight, calm, has, rec, mine, on, race, ask, onCar, onTrack, onPlace, fresh }) {
+export function createGarageMap({ menu, cars, groups, car, city, track, small: phone, tight, calm, has, rec, mine, on, race, ask, onCar, onTrack, onPlace, fresh, low }) {
   Object.assign(HOOK, { rec, mine, on, race, small: phone, tight, calm });
   keepTracks((t) => has(t.city, t.gid)); setCars(cars, groups);
   S.car = car; S.track = trackOf(city, track); S.spot = mainOf(city);
@@ -44,7 +45,7 @@ export function createGarageMap({ menu, cars, groups, car, city, track, small: p
     <footer class="r2f"><div class="r2cars"></div><div class="rgo"></div></footer><aside class="rws"><nav class="r2ct"></nav></aside></div><div class="gmcars" hidden></div>`;
   menu.prepend(v); document.body.classList.add('gm'); const light = calm ? lapLight(v.firstChild) : null;
   // (the garage's own things keep working in their new places: the name and plate, TYRES, LAP TIMES, CONTROLS, Ko-fi, DRIVE)
-  const drive = $('#drive'), side = $('.gx', v); side.append(...['#menuleft', '#menuside'].map((s) => $(s)).filter(Boolean)); $('.rgo', v).append(...[drive, $('#kofi')].filter(Boolean));
+  const drive = $('#drive'), side = $('.gx', v); side.append(...['#menuleft', '#menuside'].map((s) => $(s)).filter(Boolean)); $('.rgo', v).append(...[drive, $('#kofi')].filter(Boolean)); lowNote($('.rgo', v), low);
   const pageEl = $('.r2p', v), bg = $('.r2bg', v), carsEl = $('.r2cars', v), allEl = $('.gmcars', v); let row = null, map = null, town = null, all = null, shown = '', off = 0, began = T[S.track].city, offT = 0, wait = '';
   const isTown = () => S.mode === 'free', isMap = () => S.mode !== 'tracks', mapNow = () => (isTown() ? town : map), cc = () => T[S.track].cc, em = () => parseFloat(getComputedStyle(v.firstChild).fontSize);
   // (how much of the screen lies over the maps: asked in every frame of theirs, so measured when the garage's size changes alone)
@@ -129,7 +130,7 @@ export function createGarageMap({ menu, cars, groups, car, city, track, small: p
     // (something of the garage changed by itself: a record came in, the car was changed elsewhere)
     sync(id) { if (id && CAR[id]) S.car = id; if (rests) return; show(); count(); },
     // the garage opens after a drive: on the track the car is at, nothing newly picked
-    open(c, gid) { rests = false; for (const e of $$('img[data-src]', v)) { if (!e.hasAttribute('src')) e.src = e.dataset.src; delete e.dataset.src; } S.free = false; if (gid !== '') S.track = trackOf(c, gid || T[S.track].gid); else if (T[S.track].city !== c) S.track = trackOf(c, 'toome'); if (S.mode !== 'tracks') mode('tracks'); wake(true); show(); },
+    open(c, gid) { rests = false; lowNote($('.rgo', v), low); for (const e of $$('img[data-src]', v)) { if (!e.hasAttribute('src')) e.src = e.dataset.src; delete e.dataset.src; } S.free = false; if (gid !== '') S.track = trackOf(c, gid || T[S.track].gid); else if (T[S.track].city !== c) S.track = trackOf(c, 'toome'); if (S.mode !== 'tracks') mode('tracks'); wake(true); show(); },
     sleep() { drove(S.car); order = null; wake(false); light?.(null); },
     // (the garage is off the screen for a drive. Its maps go: driven off from FREE ROAM or MAP their canvases, as big as the screen, stood there for all of
     // it. And on a phone short of memory its pictures leave the page until it opens again: a browser keeps every picture a page has shown unpacked for as

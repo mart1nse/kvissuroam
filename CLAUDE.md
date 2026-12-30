@@ -1078,6 +1078,9 @@ drawn, whatever each holds. For every city:
   And what draws the scene once more in a frame (the car's look round, the water's mirror) waits for a frame with room for it, 20 and 8 frames at most (`createTurn` there,
   `mirrorRoom` in `src/main.js`; `?mirrorroom=0`): a look is 8 ms on such a page and was in two of five late frames. Something new of that kind takes a turn the same way.
 - A map square's roads and mask are painted by the worker on the lighter page too (`SQUARE_WORKER`).
+- What the player's own car still needs once its scan is there (its contact shading, its wheel wells) is worked out while its programs are being built, before the scan is shown (`put` in `src/cars/models/glbbody.js`; 30 Dec 2026, Martin's
+  T440s in Toomemägi's first corner: "a few very long hitches", 133 and 100 ms of "scanned car body"): Windows builds them for longer than DRIVE's bar waits, and whatever comes after that wait is done on the road.
+  The garage says in small words over DRIVE that the graphics are turned well down there (`src/garagemap/lownote.js`; `?lownote=1`): computers alone, never for LOW picked by hand.
 - /stats tells computers apart by the kind of chip (never its name): the fold "Office laptops and other computers". Read it before guessing what such a laptop does.
 - Checks: `node tools/freeze-profile.cjs route=centre laptop` (an office chip's page, 30 frames a second, every frame prepared whole; a part of the perf check,
   `laptop` in its budgets) and `slow=5` (the old one). 4.5 km through Tartu's centre before all this and after, three pairs as the test machine slowed down through that day: busy for
@@ -3010,6 +3013,8 @@ Helsinki's room (`LAP_MIN.helsinki`); `tools/hel/thunder/README.md` has the fram
 - Map squares 2_14, 3_13, 3_14 and 4_13 hold the course's own ground: a new bake of the city runs `ground.py` again, and a tool that writes them anew leaves these four.
 - The recording is for looking at only: no frame of it in the repository or the build, and no people beside the track. The beer's boards of 1997 are the Anderson's,
   printed on pale cloth, never their neon on black, the name black and on every other one teal (`inTurn` in `thunderplan.js`; Martin, 24 and 25 Dec 2026), and a tap on one opens their page (`src/world/hel/thunderads.js`; a board of theirs gets its size in `FACE` there).
+  That they can be pressed they say themselves (30 Dec 2026, Martin, out of five drafts: a drop with its rings, "the loose corner" with TAP and an arrow; `src/world/hel/thundertap.js`; `?adtap=0`): lines in the program they were drawn with
+  already, no shape, picture or drawing more, told by two bytes a corner which board it is. A drop every 8 s, the corner up for 5 s of 16, always by the spawn. A new board of theirs needs only its line in `FACE`; a new size of it in `boards.py` also its place in the picture there.
 - The houses beside it are recipes after Martin's street photographs (`tools/hel/blender/thunder_*.py`, the street's things in `thunder_things.py`), and the tarmac's fresh, old and
   mended stretches are a list by station (`TARMAC` in `thunderplan.js`): a wrong one is mended there, never by a mesh laid over the road.
 - Its wear (26 Dec 2026; Martin: "do 1, 2, 3, 4 in blender of course and just a touch of 4 in some parts of the track"): covers and grates that clunk softly under our wheels, leaves and litter at the walls' foot that
@@ -3604,6 +3609,13 @@ along the streets, Biķernieki's lamps, flags, signs, cabinets and crowd bars, a
 - At a Blender place what may fall is worked out from its shapes: after ANY bake in Riga or Helsinki `node tools/loose/plan.mjs riga|hel` (seconds; `show` tells what it took), or that place's things stand firm again. One that
   is to stay is a line in `STAY` there. At Biķernieki it is a weight by name in `src/world/riga/bikloose.js`; what has none is a wall to `tools/bikernieki-test.mjs`.
 - `node --import ./tools/draw-nothing.mjs tools/loose/drive-test.mjs city=riga|helsinki [at=x,z] [touch]` (dev server, a minute for two spots) drives at each: it falls, comes to rest lying, and lies there still after the car was away.
+
+## Nothing hangs over the ground (30 Dec 2026)
+Martin, with four pictures from Helsinki: "Some fences barriers and bollards low poles hanging in the air".
+- A height asked once for a whole ring, row or fence hangs where the ground falls away from it: each post asks `M.ground` at its own place. The laser saw a statue's own base as ground, so never take a square's height at its statue. A wall's list of
+  heights is as long as its list of points, or its last stretch is left out while the railing on it stays. `granite_wall` draws its own back down to the ground now.
+- After a bake of any place: `<venv python> tools/bake/floating.py hel|hml|riga|tln|tartu|rpl <place>` (some seconds; numpy and bpy). It names what ends in the air or has no back, with a view for `tools/hel/shots.mjs`: look before mending, as most
+  of what it names in a whole city hangs in life too or stands on a floor the camera is under.
 
 ## Tyre tracks on grass, every city (29 Dec 2026)
 Martin, with six photographs: "rethink tracks on grass. have a lot of variety which is natural if the car is a bit more light, if it bounces down, if it is sideways, if it is straight. make it different avery x meters, fade

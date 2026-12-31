@@ -1560,6 +1560,8 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   trailing side most in a slide, at 0.88 to 0.97 of the car's speed (`bodyWake`, `WAKE`), and a tyre itself keeps
   `WHEEL_SHARE` of its own (0.3 for an afternoon, whole again since he: "as rapla is fairly low speed, make the wake mist more dramatic. also you can add back the tire mist"; the wake is whole from some 45 km/h and starts at 7, `WAKE` 140). The one program as before (Rapla's programs 101 before and after drawing all kinds), 0.01 to
   0.03 ms of the page a frame, the same pool of points.
+  The spray has the light of the place (31 Dec 2026; he, of a long zoomed drone shot: "the rear mist that kicks up is awfully white"; `SPRAY_LIT` in splash.js; `?spraylight=0`): the low mists' colour made greyer,
+  with their sun and shade (`mistlight.js`), and thinner from past 10 m along the car's way, where the whole trail adds up in one line. So what is thrown into the air never gets a pale tint of its own.
   And a tyre leaves its wake in the water (he, 17 Dec 2026: "when goinf through a pudde ... there should be some elemtn
   of the tire leaving amark in the puddle? it can close back up of course after a sec or two and get still again"): each
   wheel's place now and every 0.3 s for 2 s (20 points, `DAMP.wake`, a uniform list, and the box round them, `DAMP.wbox`)

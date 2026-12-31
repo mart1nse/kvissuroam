@@ -498,9 +498,10 @@ export function createTemporal({ five = false, corners = false, deep = false, la
       u.uCars.value = n;
       if (beams) u.uBeams.value = deep;      // (a pixel that stands deeper than any car's lamps reach asks no further)
       const small = corner && corner.on && (api.shade > 0 || api.air > 0);
-      if (small) { corner.draw(frame.width, frame.height, camera, pass, frameNo, u.uKeep.value > 0); u.tCorner.value = corner.texture; u.tCarWas.value = corner.before; }
+      const marks = small || !!(corner && corner.on && n > 0);      // (no shade on this level: only where the cars stood, so that none leaves its outline on the road)
+      if (marks) { corner.draw(frame.width, frame.height, camera, pass, frameNo, u.uKeep.value > 0, !small); u.tCorner.value = corner.texture; u.tCarWas.value = corner.before; }
       u.uCorner.value = small ? api.shade : 0;
-      wasIn(small && corner.follows ? n : 0);
+      wasIn(marks && corner.follows ? n : 0);
       now = 1 - now;
       pass(mat, kept[now]);
       projWas.copy(proj); viewWas.copy(camera.matrixWorldInverse); placeWas.copy(place);

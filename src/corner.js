@@ -13,7 +13,10 @@
 //   price of six. Blue and alpha keep how far the surface stood.
 // The shade goes into the picture as src/temporal.js lays the frame in (four of these pixels, those at the surface's
 // own distance), so the glow and the grade see a shaded picture. One program, made ready with the finish's. Two pictures of a quarter of
-// the frame's pixels. `?corner=0` without; the look's `corner` CORNER SHADE and `airsun` LIGHT BETWEEN TREES.
+// the frame's pixels.
+// Where no shade is drawn (the lower graphics levels) the pass still marks the cars that drive (`uMark`), a depth and no points round it, for the
+// road that comes out from behind them (`carThere`): left out there, each frame left a thin line of the car's outline on the road, a "ghost car" beside
+// and behind the wheels (Martin, 31 Dec 2026). `?corner=0` without all of it; the look's `corner` CORNER SHADE and `airsun` LIGHT BETWEEN TREES.
 //
 // And deeper under the northern lights (Helsinki and Hämeenlinna; Martin, 26 Dec 2026: "play more with the light and shade too? like more shady on
 // edges where road meets wall etc?", then of a trial "reduce the dirtyness effect by a bit. also reduce the bottom ogf the houses going that dark";
@@ -91,9 +94,15 @@ uniform mat4 uSunMat, uInv;             // the camera's space to the shadow pict
 uniform int uGoers;                     // the cars that drive: how many, the camera's space to each one's own,
 uniform mat4 uGoIn[${GOERS}];
 uniform vec4 uGoBox[${GOERS}], uGoAt[${GOERS}];      // its half width, height and half length and how far its corners are from its middle, and that middle as the camera sees it (w, on stairs: how far out its tyres reach)
+uniform float uMark;                    // 1: no shade, only where a driving car stands
 uniform vec2 uDeep;                     // how strong the wide shade is, and how light a worn edge
 in vec2 vUv;
 out vec4 outColor;
+#ifdef DEEP
+#define CLEAR ${SHADE_1}
+#else
+#define CLEAR 1.0
+#endif
 ${was}
 ${FAR_GLSL}
 bool inCar(int i, vec3 p, float low) {
@@ -107,6 +116,7 @@ void main() {
   at = min(at, ivec2(uSize) - 1);
   float z = texelFetch(tDepth, at, 0).r;
   vec3 c = spot(at);
+  if (uMark > 0.5) { wasAt(c, z, at); outColor = vec4(CLEAR, 0.0, farPut(z >= 0.99999 ? 4000.0 : -c.z, onCar)); return; }
   float d = -c.z, n1 = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))) + uTurn);
   float shade = 1.0, air = 0.0, car = 0.0;
   bool under = false;
@@ -195,12 +205,7 @@ void main() {
   }
   #endif
   if (under) shade = 1.0;
-  #ifdef DEEP
-  shade *= ${SHADE_1};
-  #define CLEAR ${SHADE_1}
-  #else
-  #define CLEAR 1.0
-  #endif
+  shade *= CLEAR;
   // laid into what is kept, if the same surface stood there
   vec4 was = wasAt(c, z, at);
   car = max(car, onCar);
@@ -238,7 +243,7 @@ void main() {
 // `was`: the lines that say where a point stood in the frame before (src/temporal.js, wasAt), and `shared` their uniforms
 export function createCorner({ phone = false, deep = false, was, shared }) {
   const u = {
-    ...shared, uDeep: { value: new THREE.Vector2(1, 0.3) }, uKeep: { value: 0 }, tOld: { value: null }, tSun: { value: null }, uTurn: { value: 0 }, uPxM: { value: 1 }, uSunOn: { value: new THREE.Vector4() }, uSunMat: { value: new THREE.Matrix4() },
+    ...shared, uMark: { value: 0 }, uDeep: { value: new THREE.Vector2(1, 0.3) }, uKeep: { value: 0 }, tOld: { value: null }, tSun: { value: null }, uTurn: { value: 0 }, uPxM: { value: 1 }, uSunOn: { value: new THREE.Vector4() }, uSunMat: { value: new THREE.Matrix4() },
     uGoers: { value: 0 }, uGoIn: { value: Array.from({ length: GOERS }, () => new THREE.Matrix4()) }, uGoBox: { value: Array.from({ length: GOERS }, () => new THREE.Vector4()) }, uGoAt: { value: Array.from({ length: GOERS }, () => new THREE.Vector4()) },
   };
   const mat = new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: VERT, fragmentShader: FRAG(was), uniforms: u, defines: { POINTS: phone ? 5 : 6, ...(phone ? {} : { SHAFTS: '' }), ...(deep ? { DEEP: '' } : {}) }, depthTest: false, depthWrite: false, toneMapped: false, fog: false });
@@ -260,11 +265,11 @@ export function createCorner({ phone = false, deep = false, was, shared }) {
     // frame is laid in), its half width, height and half length, and on stairs how far out its tyres reach
     clear() { goers = 0; },
     goes(m, hw, h, hl, stairs = 0) { if (goers < GOERS) { goer[goers] = m; wide[goers] = stairs; u.uGoBox.value[goers++].set(hw, h, hl, Math.hypot(hw, h / 2, hl)); } },
-    // (frameNo, keep: the frame's number and whether what is kept may be used in it, src/temporal.js; a frame left out, or
-    // another size, and it begins anew)
-    draw(w, h, camera, pass, frameNo, keep) {
+    // (frameNo, keep: the frame's number and whether what is kept may be used in it, src/temporal.js; a frame left out, and
+    // it begins anew; mark: no shade, only where the cars are)
+    draw(w, h, camera, pass, frameNo, keep, mark = false) {
+      u.uMark.value = mark ? 1 : 0;
       const a = Math.max(2, w >> 1), b = Math.max(2, h >> 1);
-      if (kept[0].width !== a || kept[0].height !== b) { for (const k of kept) sizeTo(k, a, b); last = -9; }
       u.uKeep.value = keep && last === frameNo - 1 ? 1 : 0;
       api.follows = u.uKeep.value > 0;      // (`before` is the frame before's)
       last = frameNo;
@@ -281,6 +286,9 @@ export function createCorner({ phone = false, deep = false, was, shared }) {
         at.w = wide[i];
       }
       now = 1 - now;
+      // (another size, a step of the sharpness: only the one that is written now takes it. The frame before's is read as it stands, by shares of the screen. Begun
+      // anew at each step, nobody knew for that frame where the car had stood, and its whole outline stayed on the road, one for each step)
+      sizeTo(kept[now], a, b);
       pass(mat, kept[now]);
     },
   };

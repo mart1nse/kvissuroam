@@ -232,7 +232,10 @@ export function useGlbBody(car, file, opts = {}) {
     // The own car's contact shading (once a kind: the scan's own picture has some, so less of it) and its wheel wells are worked out while its
     // programs are being built, before the scan is shown: after them an old laptop had it all on the road, 133 ms at once in Toomemägi's
     // first corner (Martin, 30 Dec 2026). For the first step, which looks at the car, the scan stands in it and the stand-in does not.
-    if (own) {
+    // Computers alone: a phone does not wait for the scan's programs, so there it is shown at once and shaded after, as before. Waiting for the
+    // shading put the stand-in on the screen for some frames, and its picture on the card, a megapixel inside a drawing (31 Dec 2026)
+    const before = own && warm.swapsAhead;
+    if (before) {
       yield 'wait';                                              // (into the queue, a step a frame, in the garage too)
       if (!meshes[0].geometry.userData.aoBaked) {
         const hid = standIn.filter((o) => !steers.has(o) && o.visible), ws = Object.entries(car.wheels), at = ws.map(([, w]) => w.steer.position.x);
@@ -263,6 +266,10 @@ export function useGlbBody(car, file, opts = {}) {
       car.triangles = (car.triangles || 0) + src.geometry.index.count / 3;
     });
     car.setLights();
+    if (own && !before && !meshes[0].geometry.userData.aoBaked) {
+      yield* bakeCarAOSteps(car.group, { wheels: car.wheels, receive: (o) => o.name === name, gain: 0.6, late: () => jobs.late() });
+      meshes[0].geometry.userData.aoBaked = true;
+    }
     if (onLoad) {
       yield 'frame';
       const more = onLoad(meshes, car);

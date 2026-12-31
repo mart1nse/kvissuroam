@@ -3,5 +3,7 @@
 ["out by its back gate", 894.5, 1612.4, 911, 1618.4, {"over": 1}],
 ["through the summer hall", 841, 1642, 841.2, 1607, {"over": 1}],
 ["the barge hall's slatted wall stops it", 912, 1625, 893, 1625, {"stop": 17}],
-["the sauna stops it", 812, 1662, 812, 1636, {"stop": 22}]
+["the sauna stops it", 812, 1662, 812, 1636, {"stop": 22}],
+["along Jõmmu's deck beside its cabin", 831.2, 1719.3, 858.1, 1740.1, {"y": 4.33, "at": 3.9}],
+["Jõmmu's cabin stops it", 830.6, 1708.5, 852, 1725, {"stop": 11, "at": 3.9}]
 ]

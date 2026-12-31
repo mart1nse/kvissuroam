@@ -18,6 +18,10 @@
 // little stays at the tyres. It hangs low and tracks the car (he, 19 Dec 2026: "very much upward - could be more
 // tracking in the rear and side wake?"): a billow leaves at bumper height with hardly any lift, the air lets it go
 // slowly, and its middle stays under some 0.6 m as it swells, half of it along the sides from the rear doors back.
+// And it has the light of the place (`mist`; he, 31 Dec 2026, of a long zoomed drone shot: "the rear mist that kicks up is
+// awfully white", then of five ways "1 and a bit of 2"): it was one pale colour whatever the evening. It takes the low
+// mists' own colour now and the sun and shade they take (src/world/mistlight.js), and seen from far off along the car's
+// way, where all of the trail lies in one line and adds up, each billow is a little thinner. `?spraylight=0` as before.
 //
 // One piece of points, always in the scene, and the graphics card flies them: a drop is written once, where it
 // left the tyre and how fast, and its arc, its fading and its size come from the clock in the points' program.
@@ -27,6 +31,7 @@ import * as THREE from 'three';
 import { haze } from '../../still.js';
 import { DAMP, detailAt, WAKE_N } from '../terrain.js';
 import { dried } from '../../wetalpha.js';
+import { MIST_LIGHT, MIST_LIGHT_VERT, MIST_LIGHT_FRAG, mistLightAt } from '../mistlight.js';
 import { LAP_M, dampAt, lapDamp, lapOff, lapPool, lapWet, poolLess } from '../wetground.js';
 
 const G = 9.8;
@@ -45,7 +50,13 @@ const GRIT_ROLL = 7, GRIT_SLIP = 34;      // handfuls of sand and stones a secon
 // stones; 0.5 more where it carries earth; the chasing spray's strength in the rest, 0 to 0.45, and for a drop, a sheet
 // or mist how much longer it flies)
 const SHEET_LIFE = 0.42;
+const FAR_THIN = 0.4;              // how much thinner a billow is from far off along the trail (from 10 m on, whole at 32; the chase view is nearer)
 const VERT = /* glsl */ `
+#ifdef SPRAY_LIT
+${MIST_LIGHT_VERT}
+uniform vec3 uSun;
+varying float vSun;                // how much the camera looks along the sun's way past it
+#endif
 attribute vec3 aVel;
 attribute vec3 aInfo;              // when it left the tyre, its size (m), its kind (above)
 uniform float uTime, uHalfH;
@@ -101,6 +112,15 @@ void main() {
   // (the spray thickest by the wheel, thinning as it swells; gone from a camera inside it; one pressed smaller by the
   // size a point may have is no thicker)
   a = mix(a, (0.2 + 0.36 * strength) * smoothstep(0.0, 0.07, k) * pow(1.0 - k, 1.8) * smoothstep(1.5, 4.5, -mv.z) * min(1.0, 260.0 / max(1.0, px)), trail);
+#ifdef SPRAY_LIT
+  vec3 look = p - cameraPosition;
+  float off = length(look);
+  look /= max(off, 0.01);
+  vSun = max(dot(look, uSun), 0.0);
+  ${mistLightAt('p')}
+  float along = abs(dot(look, aVel)) / max(length(aVel), 1.0);
+  a *= 1.0 - ${FAR_THIN.toFixed(2)} * trail * along * along * smoothstep(10.0, 32.0, off);
+#endif
   a = mix(a, 0.95 * (1.0 - k * k * k * k), grit);
   vAlpha = a * min(1.0, px / 1.5);
   vAge = vec2(k, px);
@@ -111,6 +131,11 @@ void main() {
 }`;
 const FRAG = /* glsl */ `
 uniform vec3 uTint;
+#ifdef SPRAY_LIT
+${MIST_LIGHT_FRAG}
+uniform vec3 uMist;
+varying float vSun;
+#endif
 varying float vAlpha, vMist, vSheet, vSeed, vMud;
 varying vec2 vAge;
 varying vec3 vDir;
@@ -150,6 +175,13 @@ void main() {
   float a = mix(mix(mix(bead, film, vSheet), (1.0 - r2) * (1.0 - r2) * step(r2, 1.0) * smoothstep(-0.95, -0.2, c.y), vMist), cloud, vKind.x) * vAlpha;
   if (a < 0.01) discard;
   vec3 col = uTint * mix(mix(mix(1.15 * glint, 0.85 + 0.5 * torn, vSheet), 0.9, vMist), 0.68 + 0.1 * c.y + 0.1 * bil, vKind.x);
+#ifdef SPRAY_LIT
+  // (the spray and the mist behind a wheel in the air's own colour and light, thick parts and tops lighter)
+  float air = max(vKind.x, vMist);
+  // (water is greyer than the haze behind it, and still a little paler)
+  vec3 own = mix(mix(vec3(dot(uMist, vec3(0.2126, 0.7152, 0.0722))), uMist, 0.45), uTint * 0.7, 0.22);
+  if (air > 0.5) col = mistRays(own * (0.78 + 0.3 * bil + 0.12 * c.y) * (1.0 + 0.45 * vSun * vSun * vSun), vSun, bil);
+#endif
   // (earth: dark mud in the drops, a brown haze in the spray)
   col = mix(col, mix(vec3(0.13, 0.1, 0.085) * (0.8 + 0.4 * vSeed), vec3(0.34, 0.28, 0.22) * (0.9 + 0.15 * bil), vKind.x), mix(0.9, 0.75, vKind.x) * vMud);
   a *= 1.0 + 0.5 * vMud * (1.0 - vKind.x);
@@ -171,8 +203,9 @@ export function groundOf(world, x, z) {
 }
 
 // `plain`: a page with no standing water of the track's (every other city): only the plunges below, fewer points, and
-// the water's own cold tint.
-export function createRaplaSplash(scene, { phone = false, plain = false, rain = false } = {}) {
+// the water's own cold tint. `mist`: the colour of the low mists there, for the spray's light (none: one pale tint),
+// `sun` the way to the sun.
+export function createRaplaSplash(scene, { phone = false, plain = false, rain = false, mist = null, sun = null } = {}) {
   const N = plain && !rain ? (phone ? 140 : 320) : phone ? 300 : 900;
   const pos = new Float32Array(N * 3), vel = new Float32Array(N * 3), info = new Float32Array(N * 3).fill(-100);
   for (let i = 0; i < N; i++) info[i * 3 + 1] = 0;
@@ -182,7 +215,8 @@ export function createRaplaSplash(scene, { phone = false, plain = false, rain = 
   geo.setAttribute('position', aPos); geo.setAttribute('aVel', aVel); geo.setAttribute('aInfo', aInfo);
   const U = { uTime: { value: 0 }, uHalfH: { value: 400 }, uTint: { value: plain ? new THREE.Color(0.74, 0.78, 0.84) : new THREE.Color(0.7, 0.64, 0.78) } };
   const DAY = U.uTint.value.clone(), DUSK = new THREE.Color(0.46, 0.43, 0.54);       // (water in the air under Riga's dark sky after rain)
-  const mat = new THREE.ShaderMaterial({ name: 'splash', uniforms: U, vertexShader: VERT, fragmentShader: FRAG, transparent: true, depthWrite: false, fog: false });
+  if (mist) Object.assign(U, MIST_LIGHT, { uMist: { value: mist }, uSun: { value: sun } });
+  const mat = new THREE.ShaderMaterial({ name: 'splash', uniforms: U, defines: mist ? { SPRAY_LIT: 1 } : {}, vertexShader: VERT, fragmentShader: FRAG, transparent: true, depthWrite: false, fog: false });
   const points = new THREE.Points(geo, mat);
   points.name = 'puddle splashes';
   points.frustumCulled = false;

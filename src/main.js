@@ -1540,11 +1540,13 @@ const poolGain = () => { const m = HELD.m = Math.max(0.02, HELD.by ? HELD.by.str
 poolGain();
 // (and the water the wheels throw up where it stands, src/world/rpl/splash.js; ?splash=0 without; it asks the damp
 // picture of the place, DAMP_PIC: Rapla's kart track and gravel, the Audru circuit's tarmac and grass)
-const splash = DAMP_ON && RICH && params.get('splash') !== '0' ? createRaplaSplash(scene, { phone: isTouch }) : null;
+// (its spray in the low mists' colour and light; ?spraylight=0 one pale tint as before)
+const SPRAY_LIGHT = LIGHT_LOOK && params.get('spraylight') !== '0' ? { mist: MIST_COL, sun: sunDirection() } : {};
+const splash = DAMP_ON && RICH && params.get('splash') !== '0' ? createRaplaSplash(scene, { phone: isTouch, ...SPRAY_LIGHT }) : null;
 // (and a car going into a river, a lake or a pond throws up a splash in every city, Martin 17 Dec 2026: the same points
 // and program, a page without the track's water a small pool of them of its own, made with the page and hidden, so
 // its program is built with the rest; `waterPlunge` below)
-const plunges = splash || (params.get('splash') !== '0' ? createRaplaSplash(scene, { phone: isTouch, plain: true, rain: RAIN }) : null);
+const plunges = splash || (params.get('splash') !== '0' ? createRaplaSplash(scene, { phone: isTouch, plain: true, rain: RAIN, ...(RAIN ? SPRAY_LIGHT : {}) }) : null);
 // (Riga after rain: the lamps' streaks on the wet stones, src/world/wetstreaks.js, and a rainbow across from the sun, src/sky/rainbow.js; ?streaks=0, ?bow=0 without)
 const NO_HEADS = () => [];
 const wetStreaks = RAIN && wetMirror && params.get('streaks') !== '0' ? parts[CITY].createWetStreaks(scene, { phone: isTouch }) : null, rainbow = (RAIN || PLAIN_SKY?.bow) && params.get('bow') !== '0' ? parts[CITY].createRainbow(scene, sunWay) : null;

@@ -40,6 +40,10 @@ export function createTracks({ race, rx, halo, sign = null, racing, onGravel, on
     get leaving() { return leaving; },            // (the circuit's lap is being ended by the turn onto the gravel, not by its rules)
     // the car was put somewhere; onto: 'rx' the rallycross, 'same' back on its own drive (R), else none of its business
     put(onto = '') { way.put(onto === 'rx' || (onto === 'same' && way.on)); rallycrossFront(way.on, 0, true); },
+    // is a car that is only looked at on the rallycross's way? (by its drive: a player's; a replay's is told by its track)
+    get seen() { return seen.on; },
+    // back from watching: the road is ours again at once, before any wheel or tyre asks for it
+    back() { if (looked === null) return; looked = null; rallycrossFront(way.on, 0, true); },
     // every frame of driving, before the circuit's own lap: at the line one lap's finish is told before the next one's start
     frame(car, carId, carShort, inp, dt, watched = null) {
       const was = way.on;
@@ -52,9 +56,13 @@ export function createTracks({ race, rx, halo, sign = null, racing, onGravel, on
         race.cancel('', false, 'off', true);
         leaving = false;
       }
-      const cut = watched !== looked && (looked = watched, seen.put(), true);
-      rallycrossFront(watched ? seen.update(watched.x, watched.z, dt) : way.on, dt, cut);
+      // (watched: another car, main.js's seenTrack: who it is, where, and a replay's own track, which says all by itself: the rallycross stands there from
+      // the first frame of a rallycross lap and through every jump along it, and never on a lap of the circuit or a drift run; Martin, 31 Dec 2026: "if i watch the RX
+      // replay there are RX props shown")
+      const who = watched ? watched.who : null, cut = who !== looked && (looked = who, seen.put(), true), by = watched && seen.update(watched.x, watched.z, dt);
+      rallycrossFront(!watched ? way.on : watched.lap ? watched.lap === 'rx' : by, dt, cut);
       sign?.show((watched ? seen : way).fork && !racing());
+      if (watched) { halo?.mode(watched.lap ? (watched.lap === 'rx' ? 'all' : 'off') : by ? 'all' : 'own'); return; }
       halo?.mode(way.on ? 'all' : racing() || drifting?.() || (race.running && !way.open) ? 'off' : 'own');
     },
   };

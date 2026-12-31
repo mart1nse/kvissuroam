@@ -65,13 +65,14 @@ const load = () => { try { const l = JSON.parse(localStorage.getItem(KEY)); retu
 // onMark(e, ms): 's' a slide has begun, ms after the gate, 'f' the finish, 'x' given up; onRun(run, trace, best): a run came to its finish;
 // silent(): the car is on the rallycross's way, where there is no run; lapsOff(asked): the laps' clocks stop, THRUST having been used,
 // without a word where the run was asked for
-export function createDriftRuns({ scene, world, race, rec, screenAt, sound, chime = null, racing, onMark, onRun, onEvent = null, silent = () => false, lapsOff = () => {}, halo = null, sign = null }) {
+export function createDriftRuns({ scene, world, race, rec, screenAt, sound, chime = null, racing, onMark, onRun, onEvent = null, silent = () => false, look = () => null, lapsOff = () => {}, halo = null, sign = null }) {
   const J = driftJudge(), panel = document.querySelector('#lap'), runs = load();
   const box = document.createElement('div');
   box.className = 'lrun';
   box.innerHTML = `${DRIFT_ROW}<div class="zs">${ZONES.map((z) => `<i class="${z.out ? 'o' : 'n'}"><u></u><b>${z.n}</b></i>`).join('')}</div><div class="jd"><span class="lbl">JUDGES</span><b>0.0</b><span class="of">/100</span></div><div class="pt"></div><div class="rn"></div>${DRIFT_BEST}`;
   panel.appendChild(box);
   const cells = [...box.querySelectorAll('.zs i')], fills = cells.map((c) => c.firstChild), elJ = box.querySelector('.jd b'), elP = box.querySelector('.pt'), elN = box.querySelector('.rn');
+  let looked = null;            // (whose drift run is watched)
   const best = driftBest(box.querySelector('.ldr')), lights = createZoneLights(scene, world);
   let shown = false, armed = false, asked = false, prev = null, prevT = 0, clock = 0, carT = null, until = 0, farT = 0, slidT = 0, told = false, dims = null, hold = 2, carWas = null, nextWas = -2, judged = -1, judgedAt = 0, note = null, top = null, me = '';
   let lostN = 0, bankedN = 0, loss = '';          // (since the last frame: points lost, made safe, and what went wrong)
@@ -222,10 +223,13 @@ export function createDriftRuns({ scene, world, race, rec, screenAt, sound, chim
       // the edges: with no lap on, or on one that has yet to come to the fork, the loop's; with the track to himself all of them
       const here = farT < 1 && !other, early = race.running && at.s < FORK && Math.abs(at.off) < 14;
       alone = here && (race.running ? asked : shown || into > INTO);
-      halo?.mode(alone ? 'all' : here && (!race.running || early) ? 'own' : 'off');
+      // (another car watched: round a drift run's replay all of it, its nine zones lit with it, on a lap's none; look() in main.js, seenTrack)
+      const L = look(), run = L?.lap === 'driftrun';
+      if (L) { if (run && looked !== L.who) lights.fresh(); looked = L.who; } else looked = null;
+      halo?.mode(L ? (run ? 'all' : L.lap || L.edgesOff ? 'off' : 'own') : alone ? 'all' : here && (!race.running || early) ? 'own' : 'off');
       // (the sign over the fork: to whoever comes down to it with the choice still his)
       sign?.show(here && (!alone || race.running) && at.s > SIGN[0] && at.s < SIGN[1] && Math.abs(at.off) < 14);
-      lights.show(shown && !stood, here && !race.running, next, clock);
+      lights.show(L ? run : shown && !stood, L ? !L.lap && !L.edgesOff : here && !race.running, L ? -1 : next, clock);
       if (shown && J.on && clock - judgedAt > 0.4) { judgedAt = clock; const j = J.judges; if (j !== judged) { judged = j; setText(elJ, fmtRun(j)); } }
       else if (shown && !J.on && !stood && judged !== 0) { judged = 0; setText(elJ, '0.0'); }
       hud.frame(car, clock, shown);

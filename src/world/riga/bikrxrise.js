@@ -32,26 +32,46 @@ export function risingRows() {
 }
 
 // once a frame for the car that is looked at: is it on the rallycross's way? (One put somewhere else is on neither until it has driven.)
-let x0 = NaN, z0 = 0, along = 0, away = 0;
-export function rxWay(x, z, dt) {
-  const dx = x - x0, dz = z - z0, far = Math.sqrt(dx * dx + dz * dz);
-  x0 = x; z0 = z;
-  if (!(far < 30)) { along = away = RX_RISE.up = 0; RX_RISE.on = false; return false; }
-  if (!RXT.inBox(x, z)) RX_RISE.on = false;
+// (each has a memory of its own: ours is as it was after another one was watched)
+const memory = () => ({ x: NaN, z: 0, along: 0, away: 0, on: false });
+const OURS = memory(), SEEN = memory();
+let who = null;                // whom we look at, null our own
+function drives(M, x, z, dt) {
+  const dx = x - M.x, dz = z - M.z, far = Math.sqrt(dx * dx + dz * dz);
+  M.x = x; M.z = z;
+  if (!(far < 30)) { M.along = M.away = 0; M.on = false; return false; }
+  if (!RXT.inBox(x, z)) M.on = false;
   else {
     const w = RXT.find(x, z);
-    if (w.i < 0 || w.out > GONE) { away += dt; if (away > GONE_S) RX_RISE.on = false; }
+    if (w.i < 0 || w.out > GONE) { M.away += dt; if (M.away > GONE_S) M.on = false; }
     else {
-      away = 0;
+      M.away = 0;
       // (metres made good its way, forgotten off its tarmac)
       if (w.out < 1.5) {
         const go = dx * RXT.RZ[w.i] - dz * RXT.RX[w.i];
-        along = Math.max(-SURE, Math.min(SURE, along + go));
-        if (along >= SURE) RX_RISE.on = true; else if (along <= -SURE) RX_RISE.on = false;
+        M.along = Math.max(-SURE, Math.min(SURE, M.along + go));
+        if (M.along >= SURE) M.on = true; else if (M.along <= -SURE) M.on = false;
       }
     }
   }
-  const to = +RX_RISE.on;
+  return true;
+}
+function rise(on, now, dt) {
+  const to = +(RX_RISE.on = on);
+  if (now) RX_RISE.up = to;
   if (RX_RISE.up !== to) RX_RISE.up = to ? Math.min(1, RX_RISE.up + dt * 2) : Math.max(0, RX_RISE.up - dt * 2);
-  return RX_RISE.on;
+  return on;
+}
+export function rxWay(x, z, dt) {
+  const back = who !== null, stayed = drives(OURS, x, z, dt);
+  who = null;
+  return rise(OURS.on, back || !stayed, dt);
+}
+// another car that is watched (main.js's seenTrack): a replay's own track says it (Martin, 31 Dec 2026: "if i watch the RX replay there are RX props
+// shown"), so the rows stand there from its first frame, whatever it is wound to; a player's drive does, as ours
+export function rxLook(at, dt) {
+  const cut = who !== at.who;
+  if (cut) { who = at.who; SEEN.x = NaN; }
+  const stayed = drives(SEEN, at.x, at.z, dt);
+  return rise(at.lap ? at.lap === 'rx' : SEEN.on, cut || !stayed, dt);
 }

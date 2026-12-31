@@ -3790,7 +3790,7 @@ async function boot() {
       // (the NEW LAP RECORD / NEW PERSONAL BEST banners of a Pirita-Kose lap: Martin 1 Dec 2026, "when lap finished show
       // all the diffs and times etc as in the end of the toomemäe timed lap"; no race is on while a velodrome lap runs; they chime themselves)
       if (raceMode) raceMode.lap(lap, { rec: info.record, prev: info.prev, own: info.mine });
-      else if (info.record) audio.chime?.('record');
+      else if (info.record) audio.chime?.('lapRecord');
     },
     onEvent: (k) => {
       if (k === 'lap') { mp.lapMark('s'); mp.lapTell('s'); timedOn('velo'); if (car.rocket) refillTank(car.spec.id); }
@@ -3840,7 +3840,7 @@ async function boot() {
       // (a lap with a drift score always goes, as KART's do: a lap sideways is a slow one, seldom a best time)
       if ((info.send || info.record || lap.drift != null) && !lap.loop) mp.submitLap({ ...lap, cp: lap.splits ? RX_CPS.join(',') : undefined }, info.trace);
       if (raceMode && (RIGA || !raceMode.ghost)) raceMode.lap(lap, { rec: info.record, prev: info.prev, own: info.mine });
-      else if (info.record) audio.chime?.('record');
+      else if (info.record) audio.chime?.('lapRecord');
     },
     onEvent: (k) => {
       // (the circuit's lap given up without a toast: the rallycross's panel, the one shown from here, says so; its drive so far
@@ -3884,7 +3884,7 @@ async function boot() {
     onRun: (k, run, info) => {
       if (k === 'start') { mp.lapMark('s'); mp.lapTell('s', 0, null, 1); timedOn('raadi'); }
       if (k === 'cancel') mp.lapTell('x');
-      if (k === 'finish') { timedOn('raadi'); mp.lapMark('f', run.ms - (run.pen || 0) * 1000); mp.submitLap({ ...run, track: 'raadi' }, info?.trace); if (info?.record) audio.chime?.('record'); }
+      if (k === 'finish') { timedOn('raadi'); mp.lapMark('f', run.ms - (run.pen || 0) * 1000); mp.submitLap({ ...run, track: 'raadi' }, info?.trace); if (info?.record) audio.chime?.('lapRecord'); }
       // (the stage's own counts on /stats, Martin at the launch 26 Nov: "Make sure stats start coming through")
       stats.stage(k, k === 'finish' ? run : info?.why);
     },

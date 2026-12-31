@@ -174,6 +174,8 @@ flight and read off published photographs. Stars for all but the palm house, whi
   shows (33 points along 64 m, 3.78 m to each side): a new bake of the decks makes it flat again, and the arch then stands off it. `decks.js` leaves its old plain body out.
 - Lodjakoda's barge hall is driven through, in by the folding gate on the yard and out at the back; so is the summer hall beside it. Two roofs reach down to the ground, as they do there,
   and a car can climb them. The inside is after photographs, its lengths by eye. Only the barge Jõmmu has its real name.
+  Jõmmu is five times its size (31 Dec 2026, Martin: "could you make jõmmu around 5x bigger?"; `jommu` in the recipe): 60 m, lying in the river past the spit's end, as the basin is too
+  narrow for it. Its hull, deck and cabin are solid, for whoever flies there.
 - St Paul's walls are the map's own to a car; what `riia2.js` had there is built on the plain page alone.
 - The palm house: only what is drawn is new, no solid, kerb or ground of it, as the lap runs past its wall. What grows inside is made up.
 - The Upside Down House is drawn in a frame that leans two ways (`X(u, v, h)` in the recipe: h metres down from its floor). Pink, as it is since its last painting; the 2024 air photo has it yellow.

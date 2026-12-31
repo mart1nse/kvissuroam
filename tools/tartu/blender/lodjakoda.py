@@ -269,16 +269,41 @@ pier((879.4, 1667.6), (868.6, 1686.5), 2.6, WATER + 0.75); pier((840.6, 1656.4),
 pier((806.6, 1654.0), (811.6, 1660.4), 2.2, WATER + 0.75); pier((818.6, 1665.4), (815.4, 1667.4), 1.4, WATER + 0.6)
 
 
-def barge(at, deg, name, L_=12.0, W_=4.3, mast=True):
-    """An Emajõgi barge: black tarred planks, a full bow, a low cabin, the mast laid down over it."""
-    T = S.turn(k, at, deg, f); s = T.small(); TAR = 0x3b3638
-    with lifted(WATER - 0.05):
-        boats.hull(T, L_, W_, 1.35, TAR, [(0.35, 0x453a34), (0.55, 0x3f3a3b), (0.78, 0x383438)], bow=0.36, rake=0.7, sheer=0.85, deck=0x8a7a68, flare=0.7, stern=0.5, part='wood', n=8)
-        for h_ in (0.52, 0.8, 1.08): [T.tube('wood', [(-L_ * 0.46, g * W_ * 0.4 * (0.8 + 0.16 * h_), h_), (-L_ * 0.1, g * (W_ * 0.5 * (0.72 + 0.28 * (h_ / 1.35) ** 0.6) + 0.02), h_), (L_ * 0.14, g * (W_ * 0.5 * (0.72 + 0.28 * (h_ / 1.35) ** 0.6) + 0.02), h_)], 0.035, 0x544a45, 4) for g in (-1, 1)]
-        boats.house(T, -L_ * 0.3, L_ * 0.16, W_ * 0.62, 1.25, 2.15, 0x57483c, roof=0x6b6560, win=(1.5, 1.95), gap=1.5, w=0.6, part='wood', over=0.12)
-        if mast: T.tube('wood', [(-L_ * 0.52, 0.15, 2.75), (L_ * 0.4, 0.15, 3.0)], 0.11, 0xb98d5c, 7); T.tube('wood', [(-L_ * 0.46, -0.2, 2.62), (L_ * 0.2, -0.2, 2.72)], 0.08, 0xc79a68, 6); T.lathe('wood', L_ * 0.24, 0, [(0.14, 1.2), (0.12, 2.95)], 0x8a6a48, 8); T.lathe('wood', -L_ * 0.4, 0, [(0.1, 1.2), (0.1, 2.7)], 0x8a6a48, 7)
-        for g in (-1, 1): [s.lathe('wood', -L_ * 0.38 + 1.5 * i, g * W_ * 0.44, [(0.05, 1.2), (0.05, 1.95)], 0x6b5a4a, 5) for i in range(6)]; s.tube('wood', [(-L_ * 0.38, g * W_ * 0.44, 1.92), (-L_ * 0.38 + 7.5, g * W_ * 0.44, 1.92)], 0.03, 0xb7a184, 4)
-        if name: boats.letters(T, name, L_ * 0.17, 1.02, W_ * 0.47, 0.32, 0xf0ece4, 0.1)
+def jommu(at, deg, Z=5.0):
+    """The barge Jõmmu, black tarred planks, a full bow, a low cabin, the mast laid down over it: 12 m long in life, Z times that here (Martin, 31 Dec 2026: "could you
+    make jõmmu around 5x bigger?"), so it lies out in the river. Its shapes are the small one's times Z; planks, window bars and boards are as fine as a big hull wants."""
+    T = S.turn(k, at, deg, f); s = T.small(); L_, W_, H_, BOW = 12.0 * Z, 4.3 * Z, 1.35 * Z, 0.36; h = W_ / 2; TAR = 0x3b3638; y0 = WATER - 0.05
+    e_ = lambda u: max(0.0, (u - L_ / 2 + BOW * L_) / (BOW * L_)); deck = lambda u: H_ + 0.85 * Z * e_(u) ** 2; half = lambda u: h * (min(1.0, 0.5 + (u + L_ / 2) / (0.12 * L_) * 0.5) if e_(u) == 0 else 1 - e_(u) ** 2.2)
+    with lifted(y0):
+        n = 13; boats.hull(T, L_, W_, H_, TAR, [((i + 1) / n, dim(0x453a34 if i < 4 else 0x3f3a3b if i < 8 else TAR, 0.93 + 0.17 * ((i * 5) % 7) / 6)) for i in range(n - 1)], bow=BOW, rake=0.7 * Z, sheer=0.85 * Z, deck=None, flare=0.7, stern=0.5, part='boards', n=12, plates=5)
+        for h_ in (0.52, 0.8, 1.08): g_ = lambda e: h * (0.7 + 0.3 * (h_ / 1.35) ** 0.6) * e + 0.05; [T.tube('wood', [(-L_ * 0.46, g * g_(0.66), h_ * Z), (-L_ * 0.38, g * g_(1), h_ * Z), (L_ * 0.14, g * g_(1), h_ * Z), *[(u, g * g_(half(u) / h), h_ * Z + 0.85 * Z * e_(u) ** 2 * h_ / 1.35) for u in (L_ * 0.22, L_ * 0.28)]], 0.16, 0x544a45, 6) for g in (-1, 1)]
+        m = 40; U = [-L_ / 2 + L_ * i / m for i in range(m + 1)]                            # (the deck in boards from side to side, and the rail along its edge)
+        for i, (a, b) in enumerate(zip(U, U[1:])):
+            T.face('boards', [(a, -half(a), deck(a) - 0.3), (b, -half(b), deck(b) - 0.3), (b, half(b), deck(b) - 0.3), (a, half(a), deck(a) - 0.3)], dim(0x8a7a68, 0.92 + 0.14 * ((i * 5) % 7) / 6), (0, 0, 1))
+            for g in (-1, 1): T.face('wood', [(a, g * half(a), deck(a)), (b, g * half(b), deck(b)), (b, g * max(0, half(b) - 0.5), deck(b)), (a, g * max(0, half(a) - 0.5), deck(a))], 0x5a4c42, (0, 0, 1)); T.face('wood', [(a, g * max(0, half(a) - 0.5), deck(a) - 0.3), (b, g * max(0, half(b) - 0.5), deck(b) - 0.3), (b, g * max(0, half(b) - 0.5), deck(b)), (a, g * max(0, half(a) - 0.5), deck(a))], 0x4c4038, (0, -g, 0))
+        c0, c1, cw, cy0, cy1 = -L_ * 0.3, L_ * 0.16, W_ * 0.62, 1.2 * Z, 2.15 * Z; boats.house(T, c0, c1, cw, cy0, cy1, 0x57483c, roof=0x6b6560, win=(1.5 * Z, 1.95 * Z), gap=1.5 * Z, w=0.6 * Z, part='boards', over=0.12 * Z)
+        r = 14
+        for i in range(r): a, b = -cw / 2 - 0.55 + (cw + 1.1) * i / r, -cw / 2 - 0.55 + (cw + 1.1) * (i + 1) / r - 0.06; T.box('boards', c0 - 0.55, c1 + 0.55, a, b, cy1 + 0.12, cy1 + 0.2, dim(0x6b6560, 0.9 + 0.17 * ((i * 5) % 7) / 6), 'b')
+        nw = int((c1 - c0 - 0.5) / (1.5 * Z))                                               # (a frame and a cross in each of the windows at its sides)
+        for g in (-1, 1):
+            for j in range(nw):
+                c = (c0 + c1) / 2 + (j - (nw - 1) / 2) * 1.5 * Z; w = 0.3 * Z; v0, v1 = g * cw / 2, g * (cw / 2 + 0.14)
+                for a, b, lo, hi in ((c - w - 0.2, c - w, 1.5 * Z - 0.2, 1.95 * Z + 0.2), (c + w, c + w + 0.2, 1.5 * Z - 0.2, 1.95 * Z + 0.2), (c - w, c + w, 1.5 * Z - 0.2, 1.5 * Z), (c - w, c + w, 1.95 * Z, 1.95 * Z + 0.2), (c - 0.06, c + 0.06, 1.5 * Z, 1.95 * Z), (c - w, c + w, 1.72 * Z - 0.06, 1.72 * Z + 0.06)): T.box('wood', a, b, v0, v1, lo, hi, 0xb7a184, '')
+        T.tube('wood', [(-L_ * 0.52, 0.15 * Z, 2.75 * Z), (L_ * 0.4, 0.15 * Z, 3.0 * Z)], 0.11 * Z, 0xb98d5c, 12); T.tube('wood', [(-L_ * 0.46, -0.2 * Z, 2.62 * Z), (L_ * 0.2, -0.2 * Z, 2.72 * Z)], 0.08 * Z, 0xc79a68, 10)
+        T.lathe('wood', L_ * 0.24, 0, [(0.14 * Z, 1.2 * Z), (0.12 * Z, 2.95 * Z)], 0x8a6a48, 12); T.lathe('wood', -L_ * 0.4, 0, [(0.1 * Z, 1.2 * Z), (0.1 * Z, 2.7 * Z)], 0x8a6a48, 12)
+        for g in (-1, 1):                                                                    # (posts with a rope along the deck)
+            P = [-L_ * 0.38 + 0.75 * Z * i for i in range(11)]; [T.lathe('wood', u, g * W_ * 0.44, [(0.045 * Z, 1.2 * Z), (0.045 * Z, 1.95 * Z)], 0x6b5a4a, 8) for u in P]; T.tube('wood', [(u + 0.375 * Z * i, g * W_ * 0.44, (1.9 - 0.1 * i) * Z) for u in P for i in (0, 1)][:-1], 0.02 * Z, 0xb7a184, 6)
+            T.box('boards', L_ * 0.125 - 4.6, L_ * 0.125 + 4.6, g * (h - 0.9), g * (h + 0.06), 0.96 * Z, 1.38 * Z, 0x2f2b2d, '')
+        boats.letters(T, 'JÕMMU', L_ * 0.125, 1.02 * Z, h, 0.29 * Z, 0xf0ece4, 0.1)
+        s.tube('metal', [(L_ * 0.47, 0.6, 1.5 * Z), (L_ * 0.5, 1.4, 0.7 * Z), (L_ * 0.52, 2.0, -1.0)], 0.12, 0x4a4444, 6)       # (its anchor's chain)
+    # what a car meets of it: the hull, the deck to come down on, the cabin
+    c_, s_ = math.cos(math.radians(deg)), math.sin(math.radians(deg)); Q = lambda u, v: (at[0] + u * c_ - v * s_, at[1] + u * s_ + v * c_)
+    for a, b in ((-L_ / 2, -L_ * 0.38), (-L_ * 0.38, L_ * 0.2), (L_ * 0.2, L_ * 0.34), (L_ * 0.34, L_ * 0.45)): S.solid(*Q((a + b) / 2, 0), deg, (b - a) / 2, min(half(a + 0.01), half(b)) - 0.2, y0 + H_ - 0.7)
+    E = [-L_ / 2, L_ * 0.14, L_ * 0.28, L_ * 0.39, L_ * 0.49]
+    for a, b in zip(E, E[1:]):
+        us = [a, *([-L_ * 0.38] if a < -L_ * 0.4 else [(a + b) / 2]), b]; y = lambda u: y0 + deck(u) - 0.3
+        S.slab([Q(u, -half(u)) for u in us] + [Q(u, half(u)) for u in us[::-1]], y0 + H_ - 0.3 if a < 0 else [(*Q(a, -half(a)), y(a)), (*Q(a, half(a)), y(a)), (*Q(b, 0), y(b))])
+    S.solid(*Q((c0 + c1) / 2, 0), deg, (c1 - c0) / 2, cw / 2, y0 + cy1 + 0.2, low=y0 + H_ - 0.6)
 
 
 def dinghy(at, deg, L_, W_, col, deckcol=0xe9e6df, y=WATER - 0.05, cover=None):
@@ -293,7 +318,7 @@ def flat(T, h_, n=1): return T
 
 ship = lambda at, deg, L_, W_, **o: boats.cruiser(S.turn(k, at, deg, f), L_, W_, **o)
 with lifted(WATER): ship((790.0, 1646.6), ang((797.5, 1660.0), (782.0, 1632.5)), 31.0, 5.6, stripe=0x3c5f86); ship((812.4, 1665.6), ang((821.0, 1677.0), (803.6, 1654.2)), 28.0, 4.6, stripe=0xb5524a, seats=0x8b6f58)
-barge((864.4, 1681.6), ang((879.4, 1667.6), (868.6, 1686.5)) + 180, 'JÕMMU')
+jommu((852.0, 1725.0), 37.7)                                                                # (out past the spit's end, along the river, its side to the yard: too big for the basin)
 dinghy((816.8, 1676.2), 48, 7.0, 2.4, 0xf0eeea); dinghy((834.8, 1676.4), 28, 7.2, 2.5, 0x7f9fc0); dinghy((827.6, 1667.8), -28, 4.6, 1.8, 0xe8e4dc); dinghy((846.0, 1661.0), 82, 5.4, 1.9, 0xb98a5c)
 for i in range(4):                                                                          # (four flags at the spit's end)
     x, z = 834.0 + 1.5 * i, 1684.5 + 1.7 * i; g = G(x, z); T = S.turn(k, (x, z), 20, f); T.lathe('metal', 0, 0, [(0.06, g - 0.3), (0.045, g + 7.5), (0.08, g + 7.52), (0.0, g + 7.66)], 0xe8e6e1, 8)

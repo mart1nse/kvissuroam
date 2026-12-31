@@ -2669,6 +2669,9 @@ Tower and the railway station with its platforms, each a recipe in `tools/tartu/
 - Checks: `CITY=tartu node tools/hel/marks-test.mjs`, `freeze-profile route=sights`, and `toome-parity.mjs`: the ruins stand 150 m from the lap.
 - Five more since 27 Dec 2026 (Martin: "research how kaarsild looks and buidl it in ... also check how lodjakoda looks and ... a few more"): Kaarsild, Lodjakoda with its hall to drive through, St Paul's, the
   botanical garden's palm house (by the lap: only drawn) and the Upside Down House; `freeze-profile route=kaarsild`. Kaarsild's humped deck is a record in `vectors.json` that a new bake of decks loses.
+- Tamme staadion since 31 Dec 2026 (Martin: "in pristine quality and realism ... blender ... to the football pitch and everything around it"): stand, pitch, track, courts and houses are four recipes (`tamme*.py`; the README's
+  last section). Its lines are worked out in the pixel (`src/world/tartu/tammeground.js`), never a painted canvas; a paint of a place's own that lies flat or is a net goes into `NO_SHADOW` in `src/world/tln/bake.js`, or a
+  net throws a black wall of shade. `freeze-profile route=tamme`.
 
 ## The local heroes in Blender, live (26 Dec 2026)
 Martin: "remake the local heroes. lifter and his equipment, his bmw 320d touring. runners in äksi and the houses aeround them. the disc golf family with their drinks and

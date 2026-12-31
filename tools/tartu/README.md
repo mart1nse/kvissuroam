@@ -531,3 +531,18 @@ from the park or the ramp from the yard, in by any of the three doors, through t
 box of the hall, that the hall is 400 m2 and 11 m high (the house's own page). After the house's own photographs of its rooms (vanemuine.concert.ee, 27 Dec 2026): the hall's plum walls and lit panels, the green seats
 in pale wood, the falling side balconies, the organ on its red wall, the trusses; the foyer's tiles and dark border, its long light, mirrors, desks and granite columns. No floor plan was found: that all of it lies level
 with the terrace, how many rows there are (fewer, so that a car goes round them) and the ramps for the stage's steps are guessed. The foyer is within 16 m of the Toomemägi lap: `toome-parity.mjs` leaves out what lies behind its front wall (`open` there) and nothing else. Route `vanemuine`.
+
+## Tamme staadion (31 Dec 2026)
+
+Martin: "Implement in pristine quality and realism the tamme staadion in Tartu. Use for all the elements blender ... to the football pitch and everything around it." Four recipes over Helsinki's kit
+(`tools/hel/blender/hel.py`) and one of their own (`blender/tammekit.py`: the ground's frame, u along the pitch, w towards Kungla; rails, nets, lettering, lines), 20 to 60 s each:
+- `tamme.py` the grandstand of 2011: concrete rows with their red seats, press box, glued beams and roof, terrace, ramps, stairs, the street's fence and gates (the survey's house taken out).
+- `tammeplats.py` the grass pitch, the eight lanes, jumping and throwing grounds, hammer cage, goals, shelters, four 30 m masts, scoreboard, flags (cloth in the page's wind: `CLOTH` in `src/world/blown.js`), the road round it.
+- `tammekyljed.py` the artificial pitch with its nets and masts, the service house, its yard, beach volleyball, the children's oval, climbing frame and swings.
+- `tammelaas.py` basketball and tennis courts, their houses and fences, the practice strip, the discus cage.
+Pitch, track, turf and courts are one ground sheet drawn by `src/world/tartu/tammeground.js`: all lines are worked out in the pixel from distances (never a painted canvas), over one small picture of blades and rubber
+grains made in Blender (`tammeturf.py` -> `public/data/tartu/tamme-turf.webp`, a phone's `-s`). A line or a colour of the ground is mended there, a wall, seat or net in its recipe. What a car feels and meets is `plan.json`'s.
+Known: every outline and height (the laser flight of 2024), roofs, lines and colours (air photographs straight and slanted), the look of stand, house and courts (open photographs, looked at only). Guessed: the inside of the press box,
+which boards hang where (their words are made up, no sponsor's name), the scoreboard's figures. No people.
+The garden lists of the town (`tools/prn/town`) had fences and plants on the grounds: `CITY=tartu python tools/prn/yards.py clear` takes out what stands in a hand-made place (`GROUNDS` in `handmade.py` is an outline for one), without making the rest anew.
+`CITY=tartu node tools/hel/marks-test.mjs only=tamme`, route `tamme` (0 hitches over 25 ms on a computer and a phone, a phone 462 MB at most).

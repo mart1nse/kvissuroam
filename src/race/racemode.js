@@ -121,7 +121,8 @@ export function createRaceMode({ mp, track, cars, isTouch, toast, chime, fanfare
     void splash.offsetWidth; splash.classList.add('go');
     document.body.classList.add('racesplash');
     clearTimeout(splashTimer); splashTimer = setTimeout(() => { splash.classList.add('hidden'); document.body.classList.remove('racesplash'); }, ms);
-    chime?.(kind === 'rec' || kind === 'pb' ? 'record' : 'join');
+    // (a lap record has a chime of its own, a personal best the one of before: Martin 31 Dec 2026, "you know form the sound whats the record")
+    chime?.(kind === 'rec' ? 'lapRecord' : kind === 'pb' ? 'record' : 'join');
   }
   // the record line: the car, and by how much the old best fell (and whose it was)
   function recLine(lap, prev) {

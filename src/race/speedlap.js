@@ -36,7 +36,7 @@ export function createSpeedTrack({ race, mp, raceMode, audio, stats, driving, ca
       if ((info.send || info.record) && !l.loop) mp.submitLap({ ...l, cp: l.splits ? CPS.join(',') : undefined }, info.trace);
       const m = raceMode();
       if (m && !m.ghost) m.lap(l, { rec: info.record, prev: info.prev, own: info.mine });
-      else if (info.record) audio.chime?.('record');
+      else if (info.record) audio.chime?.('lapRecord');
     },
     onEvent(k) {
       if (k === 'start' && race.running) { race.cancel('CIRCUIT LAP CANCELLED', false, 'reset', true); lap.note('CIRCUIT LAP CANCELLED'); }

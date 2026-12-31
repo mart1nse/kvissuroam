@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { DATA } from '../../city.js';
 import { jobs } from '../../jobs.js';
+import { packedPhoto } from '../packfront.js';
 
 export const FAR_VIEWS = new URLSearchParams(location.search).get('farviews') !== '0';
 
@@ -18,7 +19,8 @@ export function askFarView(file) {
 export function* farPaint(got) {
   while (got.img === undefined) yield 'wait';
   if (!got.img) return null;
-  const tex = new THREE.Texture(got.img); tex.flipY = false; tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4; tex.needsUpdate = true;
+  let tex = new THREE.Texture(got.img); tex.flipY = false; tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4; tex.needsUpdate = true;
+  tex = yield* packedPhoto(tex); tex.anisotropy = 4;                // (a phone's card holds an eighth of it: 18 of them were some 10 MB through Tartu's centre, 31 Dec 2026)
   yield 'frame';
   jobs.upload(tex); yield;
   return new THREE.MeshBasicMaterial({ map: tex });

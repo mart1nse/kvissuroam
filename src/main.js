@@ -162,7 +162,8 @@ import { setUnrutted } from './world/roadtex.js';
 import { setPaintScale } from './world/paintscale.js';
 import { createSpectate } from './spectate.js';
 import { createSideCam } from './sidecam.js';
-import { createDrone } from './drone.js';
+import { createDrone, T0 as SCENE_T0 } from './drone.js';
+import { createProbe } from './scenic.js';
 import { createCarCams } from './carcams.js';
 import { createIdlePark, alwaysJudged, REST_S } from './idlepark.js';
 import { createRecorder } from './race/replay.js';
@@ -6686,6 +6687,8 @@ input.on('KeyC', unlessMap(nextView));
 // lift, under a roof; a lap that is driven is not lost to a key pressed by mistake, one that stands ends.
 drone = isTouch ? null : createDrone({ root: $('#hud'), canvas: renderer.domElement, input, busy: () => !!overlayOpen(), may: droneMay, fade: setFlyFade, note: (t) => hud.note(t, 4500),
   open: () => around(car) === world, shot: () => mode === 'drive' && !readyOn && !driveBarUp && !dropping && !respawning && !flyIn && !watch?.active && !carTaken(),
+  // (0: anywhere but in a race's or a run's own hands; a lap that is driven is not braked for a key pressed by mistake)
+  scene: sceneMay, sun: () => sunWay, sees: () => Math.min(hazeEnd, quality.far), marks: () => SPOTS.map((s) => ({ x: s.to[0], z: s.to[1] })), probe: (s, far) => (sceneProbe ||= createProbe(renderer, SCENE_T0, sceneDraw, () => model?.group))(s, far),
   started: () => { sideCam.off(); if (!onLap()) return; race?.cancel('LAP CANCELLED'); rx?.teleported(); velo?.teleported(); speedLap?.teleported(); driftRuns?.off(); },
   landed: () => { camSnap = true; },
   // (from far off the parked cars, litter, fences and fine forms near the car had gone and came back before one's eyes for a second; Martin, 29 Dec 2026:
@@ -6705,13 +6708,34 @@ function droneMay() {
   if (why) hud.note(why, 1800);
   return !why;
 }
+// (one shot drawn small in the dark, the sun's shadow and the forms of the trees as they stand)
+let sceneProbe = null;
+const sceneDraw = (cam) => {
+  const auto = renderer.shadowMap.autoUpdate;
+  renderer.shadowMap.autoUpdate = false;
+  cam.far = Math.max(camera.far, scene.fog?.far || 0, 400); cam.updateProjectionMatrix();
+  sky.position.copy(cam.position); sky.updateMatrixWorld();
+  try { onePass(scene); haze.begin(cam, scene.fog); renderer.render(scene, cam); } finally { haze.end(); renderer.shadowMap.autoUpdate = auto; sky.position.copy(camera.position); }
+};
+function sceneMay() {
+  if (mode !== 'drive' || readyOn || driveBarUp || dropping || respawning || flyIn || watch?.active || !world.ready(car.x, car.z)) return false;
+  let why = '';
+  if (carTaken() || raceMode?.ghost) why = 'NO DRONE DURING A RACE';
+  else if (stageBusy() || stage?.running) why = 'NO DRONE ON A STAGE RUN';
+  else if (tower?.lift.carried() || teletorn?.lift?.lapOn() || skywheel?.carried() || raketti?.carried() || car.airborne || car.crash || car.rocket?.flight) why = 'NO DRONE JUST NOW';
+  else if (onLap() && car.vx * car.vx + car.vy * car.vy > 9) why = 'STOP FIRST: YOU ARE ON A LAP';
+  else if (around(car) !== world || world.ceilAt(car.x, car.z, car.y + 0.3) < Infinity) why = 'NO SCENIC SHOT UNDER A ROOF';
+  if (why) hud.note(why, 1800);
+  return !why;
+}
 if (drone) {
+  const scenic = unlessMap(() => { sideCam.off(); drone.scenic(world, car); });
   const up = unlessMap(() => drone.start(world, car, camYaw));
   // 8 from the car: the shot as it was fixed last in this visit
   const again = unlessMap(() => { if (mode !== 'drive') return; if (drone.shot) drone.again(world, car); else hud.note('7 FLIES THE DRONE, THEN 8 LETS IT FOLLOW', 2400); });
   // 9 from the car: the camera where it was left standing last
   const back = unlessMap(() => { if (mode !== 'drive') return; if (drone.spot) drone.backTo(world, car); else hud.note('7 FLIES THE DRONE, THEN 9 LEAVES IT THERE', 2400); });
-  for (const pad of ['Digit', 'Numpad']) { input.on(pad + 7, up); input.on(pad + 8, again); input.on(pad + 9, back); }
+  for (const pad of ['Digit', 'Numpad']) { input.on(pad + 7, up); input.on(pad + 8, again); input.on(pad + 9, back); input.on(pad + 0, scenic); }
   input.on('KeyD', unlessMap(() => { if (!input.wasd) drone.start(world, car, camYaw); }));
 }
 // (what a race, a stage or a drag run takes the car for brings the view back to it)

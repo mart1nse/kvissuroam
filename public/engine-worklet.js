@@ -479,7 +479,10 @@ export class EngineCore {
     }
     const bright = c.lp0 + c.lpRpm * rpm / 1000 + c.lpLoad * load - (c.turbo ? c.turboMuffle * (1 - this.boost * 0.5) : 0);
     this.lp1.set('lp', bright, 0.6, sr); this.lp2.set('lp', bright * 1.6, 0.5, sr);
-    const gain = c.gain * this.on * (c.idleVol + (1 - c.idleVol) * (0.45 * rr + 0.55 * load * (0.5 + 0.5 * rr))) * (1 + 0.45 * this.brk);
+    // (idleUp: the whole engine that many times as loud at idle, less with every turn more and as it was from 800 rpm over it; by the revs alone,
+    // or it would drop as one touches the throttle)
+    const up = c.idleUp ? 1 + (c.idleUp - 1) * clamp(1 - (rpm - this.idleS - 100) / 700, 0, 1) : 1;
+    const gain = c.gain * this.on * (c.idleVol + (1 - c.idleVol) * (0.45 * rr + 0.55 * load * (0.5 + 0.5 * rr))) * (1 + 0.45 * this.brk) * up;
     // (a downshift's blip drives the engine harder into its saturation: a heavier growl; so, a little, does
     // the camera dropping back)
     const drive = c.drive * (0.6 + 0.4 * load) * (1 + 0.5 * bl + 0.25 * this.grw), dn = Math.tanh(drive);
@@ -525,7 +528,7 @@ export class EngineCore {
     const crackLv = (c.crack ?? 0.9) * c.gain * this.on, rtlLv = 0.2 * c.gain * this.on * this.alsRattle;
     // (the knock comes from the engine, not the pipe: it grows with the throttle far less than the note does)
     const knLv = this.knock * c.gain * this.on * (0.35 + 0.65 * load), knFall = Math.exp(-1 / (sr * 0.00025));
-    const real = this.real, realLv = c.gain * (c.realLv ?? 1);
+    const real = this.real, realLv = c.gain * (c.realLv ?? 1) * up;
     if (real) real.block(rpm, load, this.boost, I.idle, this.on, I.cut || I.shift, I.free, len);
     for (let s = 0; s < len; s++) {
       const th0 = this.theta; let th1 = th0 + dTheta;

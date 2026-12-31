@@ -14,7 +14,8 @@ CC0; the first line of the course from OpenStreetMap (ODbL). The scripts run in 
 
 1. `laser.py <folder of .las> heights.npz`: the laser flight as grids (ground, tops, plants, what grows between 1 and 6 m).
 2. `lap.py heights.npz` writes the lap `src/race/bikernieki.json` and `src/world/riga/bikernieki-shape.json` (both borders, height and tilt at each station) from
-   `course.json`, the borders read off the air photo a point a metre. After a change: every step below, and `node tools/race/pace-geometric.mjs bikernieki`.
+   `course.json`, the borders read off the air photo a point a metre. One place is not the photo's: the left border from m 144 to 200 runs on evenly (31 Dec 2026, Martin, with a line drawn over it:
+   "perhaps smooth out this kink"), where the real line steps out by 0.8 m at m 160. After a change: every step below, and `node tools/race/pace-geometric.mjs bikernieki`.
 3. `trees.py heights.npz cir.tif trees.npz`: the forest tree by tree, 12,661 of them, each with the height, crown and kind it has.
 4. `plan.py` makes `src/world/riga/bikernieki-plan.json` out of `survey/sec*.json` (below), `things/graffiti.json` and the models' files: runs, things, kerbs, lines, tarmac,
    beds, and the boxes a car meets. It tells what it had to move off the tarmac and which model it does not have. A wall or a thing that is wrong is mended in the

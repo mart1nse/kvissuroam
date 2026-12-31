@@ -2149,7 +2149,7 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
 ## The garage of three countries, live with Finland (26 Dec 2026)
 Martin picked it out of clickable drafts ("yep i think we have a winner"): TRACKS, FREE ROAM and MAP over a row of cars and DRIVE. `GARAGE_MAP` in `src/city.js` is the one switch (`&garage=0` the garage of before, which is
 what an older test that clicks `#cards` or `#carlist` wants in its address); `src/garagemap/` has it all, `index.js` the page, `data.js` what it knows.
-- A new track, place or city is a line in `data.js` (its type, its shade within the country's colour, its places for people who do not race, the main one first), its outline in `shapes.json` and its pictures in `public/garage/`
+- A new track, place or city is a line in `data.js` (its type, its shade within the country's colour, its places for people who do not race, the main one first), its outline in `shapes.json` (a line in `tools/garage-shapes.mjs`, which draws it from the lap's own course; run it again after a course changes) and its pictures in `public/garage/`
   (a track's twice: `<id>.jpg`, 1280 wide, and `m-<id>.jpg`, 800, which is what a phone short of memory shows);
   a new city also gets its landmark in `MARK` there, the last card among its tracks (27 Dec: "in every city one free roam landmark"), no lap and no clock. `public/data/garage/<city>.json` is the neon road map. A city or country behind a key of its own shows nowhere without it, its name neither.
 - Laid out anew on 27 Dec 2026 (he: "a combo of the current and the previous layout", then "you can switch this live already"; `row.css`): one city's tracks in a row with the picked one larger, at the right the open country's

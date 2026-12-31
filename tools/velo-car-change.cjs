@@ -55,7 +55,9 @@ async function carChange({ port = 5198, from = 'impreza', to = 'f40', slow = 40,
       const size = (a) => { const s = a[a.length - 1]; return s && s.width ? s.width * s.height : 0; };
       const sent = (px) => { if (window.__inR) cur.px += px; };
       const wrap = (name, fn) => { const o = G[name]; G[name] = function (...a) { fn(a); return o.apply(this, a); }; };
-      wrap('texImage2D', (a) => sent(a.length >= 9 ? a[3] * a[4] : size(a)));
+      // (one made empty, nothing in its last place, is no picture sent: the sheet the sun's shadow is drawn into, a megapixel, the
+      // first time AUTO's level has it, 31 Dec 2026)
+      wrap('texImage2D', (a) => sent(a.length >= 9 ? (a[8] ? a[3] * a[4] : 0) : size(a)));
       wrap('texSubImage2D', (a) => sent(a.length >= 9 ? a[4] * a[5] : size(a)));
       const raf = window.requestAnimationFrame.bind(window);
       window.__fr = [];

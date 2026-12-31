@@ -90,7 +90,10 @@ const HOOKS = () => {
         const a = pts[seg], b = pts[seg + 1], len = Math.hypot(b[0] - a[0], b[1] - a[1]);
         if (d + left < len) { d += left; left = 0; } else { left -= len - d; seg++; d = 0; }
       }
-      if (seg >= pts.length - 1) { __flyStat.done = true; return; }
+      // (the car stands where the line ends: the next lap is set off up to a second later, and a car that rolled on at 48 m/s
+      // meanwhile was over 40 m off by then. The game took its way back for a jump and called the lap off, so the later lap was
+      // driven untimed and what waits for a lap's end was built on it: 8 jobs on 31 Dec 2026, and untimed on the 27th too)
+      if (seg >= pts.length - 1) { __flyStat.done = true; g.car.vx = g.car.vy = 0; return; }
       const a = pts[seg], b = pts[seg + 1], len = Math.hypot(b[0] - a[0], b[1] - a[1]), ux = (b[0] - a[0]) / len, uz = (b[1] - a[1]) / len;
       const x = a[0] + ux * d, z = a[1] + uz * d, c = g.car;
       __flyStat.dist += step; __flyStat.x = x; __flyStat.z = z;

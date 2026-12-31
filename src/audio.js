@@ -5,6 +5,7 @@
 // do not need it): their motor whine and tyres sound as they did before it.
 // Combustion engines run through the engine synthesiser worklet (public/engine-worklet.js, tuned per car
 // in src/engine-sounds.js); the old two-oscillator buzz stays as the fallback where worklets are missing.
+import { noteChime, recordChime } from './audio-chimes.js';
 import { sureModule } from './surefetch.js';
 import { ENGINE_SOUNDS } from './engine-sounds.js';
 import { createSpace, chaseBack, revRoom } from './audio-space.js';
@@ -55,6 +56,7 @@ export function createAudio() {
   let skid = 0, spinS = 0, lastLanded = 0, lastKerb = 0, noiseBuf = null, lastBoost = 0, lastPsh = 0, boostSince = -1, airArmed = false, wasShift = false;
   let muted = false, fifthOn = false, ev = false, turbo = false, background = false;
   let notify = true;   // the chimes (someone joins or leaves, a lap record, a race call): OPTIONS > SOUND > NOTIFICATIONS
+  let fanEnd = 0;      // when the last fanfare has rung out (s of ctx): a record's chime waits for it
   let bus = null, space = null, ears = 0, rush = null;
   let synth = null, synthGain = null, synthCfg = null, carId = null, punch = null, growl = 0, room = 0, roomGear = 0, roomDown = 0;
   let noiseSrc = null, workletReady = false, squeal = null, gravel = null, looseS = 0;
@@ -830,26 +832,13 @@ export function createAudio() {
     });
   }
 
-  // short two-note chime for someone joining (rising) or leaving (falling, softer and lower)
+  // the chimes (src/audio-chimes.js): 'join', 'leave', 'record' (your personal best, or somebody else's record), 'lapRecord' (a
+  // record of your own) and 'kudos'. Won a race with it: the record's comes after the fanfare, not through it.
   function chime(kind) {
     if (!notify || !ctx || ctx.state !== 'running') return;
-    if (kind === 'kudos') { airy(); return; }
-    const join = kind === 'join' || kind === 'record';
-    // join: E5 -> B5, leave: G5 -> C5, record (someone set a lap record): C6 E6 G6 C7
-    const notes = kind === 'record' ? [1046.5, 1318.5, 1568, 2093] : join ? [659.25, 987.77] : [783.99, 523.25];
-    const t0 = ctx.currentTime + 0.01, level = join ? 0.16 : 0.12;
-    notes.forEach((f, i) => {
-      const t = t0 + i * (kind === 'record' ? 0.08 : 0.11);
-      const o = ctx.createOscillator(), o2 = ctx.createOscillator(), g = ctx.createGain(), g2 = ctx.createGain();
-      o.type = join ? 'sine' : 'triangle'; o.frequency.value = f;
-      o2.type = 'sine'; o2.frequency.value = f * 2.005;           // a little shimmer an octave up
-      g2.gain.value = join ? 0.25 : 0.12;
-      g.gain.setValueAtTime(0, t);
-      g.gain.linearRampToValueAtTime(level, t + 0.012);
-      g.gain.exponentialRampToValueAtTime(0.0008, t + (i === notes.length - 1 ? 0.42 : 0.2));
-      o.connect(g); o2.connect(g2); g2.connect(g); g.connect(master);
-      o.start(t); o2.start(t); o.stop(t + 0.45); o2.stop(t + 0.45);
-    });
+    if (kind === 'kudos') airy();
+    else if (kind === 'lapRecord') recordChime(ctx, master, Math.max(ctx.currentTime + 0.01, fanEnd));
+    else noteChime(ctx, master, ctx.currentTime + 0.01, kind);
   }
 
   // the start lights' beeps (Martin 24 Nov: "perhaps beeps would be good" at the Raadi start): a short pip for
@@ -893,6 +882,7 @@ export function createAudio() {
   function fanfare() {
     if (!ctx || ctx.state !== 'running') return;
     const t0 = ctx.currentTime + 0.02, out = ctx.createGain(), lp = ctx.createBiquadFilter();
+    fanEnd = t0 + 1.35;
     lp.type = 'lowpass'; lp.frequency.value = 2200; lp.Q.value = 0.5;
     out.gain.value = 0.055;
     lp.connect(out); out.connect(master);

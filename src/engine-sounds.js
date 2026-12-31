@@ -61,6 +61,8 @@
 //          timing (degrees) are from firing to firing. load: dB more at full boost; liftTone, liftNoise: dB less off the throttle
 // climb:   firings less alike once the revs are up, the idle as it was: bias a cylinder's own strength, stagger its pulse up to so
 //          many degrees late, rough and jitter (degrees) from one to the next. Without it a four's note is one clean tone
+// idleUp:  the whole engine this many times as loud at idle, fading out over the 800 rpm above it (default 1): idleVol is the pipe's alone
+//          and is heard all the way up
 // whistleAir: the share of the turbo whistle's own rush of air, which is plain noise (default 1)
 // firstRise: rpm a second: in 1st gear the revs are heard climbing at most this fast, so spinning tyres wind the
 //          engine up to its limiter instead of putting it there at once (src/audio-shift.js heardFirst; only the sound)
@@ -98,7 +100,7 @@ export const ENGINE_SOUNDS = {
     lp0: 210, lpRpm: 70, lpLoad: 420, hp: 28,
     base: 0.66, overrun: 0.8, pulseDeg: 22, noise: 0.06, rough: 0.05, bias: 0.05,
     intake: 0.18, intakeF: 520, intakeQ: 1.3, tick: 0,
-    jitter: 0.6, lope: 5, drive: 1.9, gain: 0.8, idleVol: 0.54,
+    jitter: 0.6, lope: 5, drive: 1.9, gain: 0.8, idleVol: 0.54, idleUp: 1.5,
     edge: 0.2, rasp: 0.08,
     turbo: true, turboMuffle: 130, hiss: 0.018, whistle: 0.55, whistleF: 1.15, whistleAir: 0.35,
     climb: { bias: 0.12, stagger: 7, rough: 0.18, jitter: 3 },
@@ -152,7 +154,7 @@ export const ENGINE_SOUNDS = {
     lp0: 230, lpRpm: 70, lpLoad: 430, hp: 26,
     base: 0.62, overrun: 0.8, pulseDeg: 25, noise: 0.06, rough: 0.05, bias: 0.07,
     intake: 0.2, intakeF: 460, intakeQ: 1.3, tick: 0,
-    jitter: 0.5, lope: 4, drive: 1.9, gain: 0.85, idleVol: 0.5,
+    jitter: 0.5, lope: 4, drive: 1.9, gain: 0.85, idleVol: 0.5, idleUp: 1.2,
     edge: 0.32, rasp: 0.1,
     turbo: true, turboMuffle: 120, hiss: 0.012, whistle: 0.44, whistleF: 1, whistleAir: 0.3,
     real: {

@@ -533,6 +533,9 @@ enough to make that happen at DRIVE.
     sharpness steps and AUTO saw a card that was late whatever was given up. `src/cardtrust.js` holds what it reads against the time
     there was and leaves it out of account for the visit once it is a tenth over that twice in a row. So what goes by the card's
     time asks `cardNow()` (null then), never `gpuTimer.ms` by itself.
+    Why it does (31 Dec 2026, from the source of what Chrome draws with there, not measured on his): a frame goes to that card in batches of 16 passes, worked on side by side, and the timer says the sum of their times; 23 passes
+    at Biķernieki, 11 in a Tartu street. So a pass more can cost far more there than it is worth. What is SHOWN is put right by how much too long it has been found to read (`cardTrust.fair`; `node tools/card-fair-test.mjs`), what
+    steers is not: a new line that shows the card's time goes through it.
     The hold's first steps, the car's and the water's mirrors drawn in fewer frames, are taken then and stay for the visit (28 Dec 2026, Martin's Mac round the Kaubamaja and Raekoja plats: "some stutters"; the
     timer was out of account, so the hold gave up nothing while two frames in three were at the card's limit). So a step goes before the first one without `mirror` in its name in `HOLD` only if nobody can see it.
   - One heavy stretch was for good. A card with time to spare slows its own clock and reads some four fifths busy whatever it
@@ -2149,7 +2152,7 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
 ## The garage of three countries, live with Finland (26 Dec 2026)
 Martin picked it out of clickable drafts ("yep i think we have a winner"): TRACKS, FREE ROAM and MAP over a row of cars and DRIVE. `GARAGE_MAP` in `src/city.js` is the one switch (`&garage=0` the garage of before, which is
 what an older test that clicks `#cards` or `#carlist` wants in its address); `src/garagemap/` has it all, `index.js` the page, `data.js` what it knows.
-- A new track, place or city is a line in `data.js` (its type, its shade within the country's colour, its places for people who do not race, the main one first), its outline in `shapes.json` and its pictures in `public/garage/`
+- A new track, place or city is a line in `data.js` (its type, its shade within the country's colour, its places for people who do not race, the main one first), its outline in `shapes.json` (a line in `tools/garage-shapes.mjs`, which draws it from the lap's own course; run it again after a course changes) and its pictures in `public/garage/`
   (a track's twice: `<id>.jpg`, 1280 wide, and `m-<id>.jpg`, 800, which is what a phone short of memory shows);
   a new city also gets its landmark in `MARK` there, the last card among its tracks (27 Dec: "in every city one free roam landmark"), no lap and no clock. `public/data/garage/<city>.json` is the neon road map. A city or country behind a key of its own shows nowhere without it, its name neither.
 - Laid out anew on 27 Dec 2026 (he: "a combo of the current and the previous layout", then "you can switch this live already"; `row.css`): one city's tracks in a row with the picked one larger, at the right the open country's
@@ -3404,7 +3407,7 @@ the sources, the tools in order and the checks.
   by `dress.py`): a new thing takes the usual paints and has it by itself, no picture of its own. And it falls by its weight in `src/world/riga/bikloose.js`; one with boxes in the plan names them in `FEET` there.
 - The forest is the laser's trees one by one. Something that stands up by itself (a mast, a stand) reads as a tree there: `plan.py` says where none may stand.
 - The recordings and street photographs are for looking at only; no people, no real firm's name, the graffiti all invented.
-- Its beds of loose sand and pebbles hold a car back and lie in soft waves it nods and leans over (30 Dec 2026, Martin; `src/world/riga/biksand.js`; `?biksand=0`): by each wheel's own place (`world.verge`), on every device alike, and the ground's
+- Its beds of loose sand and pebbles hold a car back and lie in soft waves it nods and leans over (30 Dec 2026, Martin; `src/world/riga/biksand.js`; `?biksand=0`), since 31 Dec so hard that no car gathers speed there (the drag grows with speed): by each wheel's own place (`world.verge`), on every device alike, and the ground's
   program lights the same waves, so a figure is changed there alone. A new bed is a `gravel` or `sand` area of the plan. Not the rallycross's fields nor the speedway. `node tools/bik-sand-test.mjs` (no page, seconds).
 - All of Riga steers as Rapla does, lock and quickness against a wide slide (`raplas` in `src/main.js`; Martin, 29 Dec 2026, his pick after simulated laps on both tracks).
 - `node tools/bikernieki-test.mjs` (dev server; `only=road|walls|laps`) and `node tools/bikernieki-limits-test.mjs` (no page) after any change to the course, the walls

@@ -142,9 +142,9 @@ export function setDonutHelp(on) { donutHelp = !!on; }
 // it is slow and still turning. No rear-driven car's launch, bend or slide at speed comes into it; not the Rocket, which swings round from a standstill with it.
 let donutSpin = true;
 export function setDonutSpin(on) { donutSpin = !!on; }
-// The same for the rear axle of the four-wheel-drive cars (?donutawd=1, on trial since 31 Dec 2026). The front keeps its floor: both axles were free
+// The same for the rear axle of the four-wheel-drive cars (everyone's since 31 Dec 2026, ?donutawd=0 without). The front keeps its floor: both axles were free
 // for an hour, then Martin: "rollback 4wd front axle but keep the side grip reduction on the rear".
-let donutAwd = false;
+let donutAwd = true;
 export function setDonutAwd(on) { donutAwd = !!on; }
 const SPIN_OUT = [40, 70], SPIN_TURN = [60, 85], SPIN_SLOW = [25, 35], SPIN_FAST = [6, 10], SPIN_SLIP = [3, 8], SPIN_LEFT = [15, 40];   // deg of slide, deg/s, km/h, km/h, the rears' slip m/s, deg/s it lets go under
 const easeIn = (x, r) => { const q = Math.min(1, Math.max(0, (x - r[0]) / (r[1] - r[0]))); return q * q * (3 - 2 * q); };
@@ -1258,7 +1258,8 @@ function substep(car, input, world, dt) {
   const verge = world.verge && !car.tip && !car.onHigh ? world.verge : null;
   const eachWheel = verge !== null || (world.wheelGround === true && !car.tip && !car.onHigh);
   if (verge) {
-    verge.at(pFLx, pFLz, VG, 0); verge.at(pFRx, pFRz, VG, 3); verge.at(pRLx, pRLz, VG, 6); verge.at(pRRx, pRRz, VG, 9);
+    const go = Math.sqrt(car.vx * car.vx + car.vy * car.vy);
+    verge.at(pFLx, pFLz, VG, 0, go); verge.at(pFRx, pFRz, VG, 3, go); verge.at(pRLx, pRLz, VG, 6, go); verge.at(pRRx, pRRz, VG, 9, go);
     hFL -= VG[1]; hFR -= VG[4]; hRL -= VG[7]; hRR -= VG[10];
   }
   const onRoof = roofs && world.onRoof;        // (a wheel is on a house's roof, however low)

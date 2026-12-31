@@ -27,6 +27,7 @@ const SIGHTS = [
   { id: 'jaani', name: 'Jaani kirik', sub: 'St John\'s church and its clay faces', x: 1230, z: 2576.5, to: [1262, 2572.4] },
   { id: 'tigutorn', name: 'Tigutorn', sub: 'The Snail Tower', x: 2167, z: 3127, to: [2223, 3216] },
   { id: 'vaksal', name: 'Raudteejaam', sub: 'Station, platforms and tracks', x: 534.8, z: 3560.6, to: [538.2, 3585.5] },
+  { id: 'tamme', name: 'Tamme staadion', sub: 'The running track, the pitch and the stand', x: 985.4, z: 4463.1, to: [930.2, 4384.2] },
   { id: 'kaarsild', name: 'Kaarsild', sub: 'The arch bridge: drive over the Emajõgi', x: 1580.8, z: 2787.7, to: [1656.3, 2749.7] },
   { id: 'lodjakoda', name: 'Lodjakoda', sub: 'Barge yard: drive in through its hall', x: 880.4, z: 1655, to: [892, 1622.3] },
   { id: 'pauluse', name: 'Pauluse kirik', sub: 'St Paul\'s church and its brick tower', x: 1101.5, z: 3837, to: [1083, 3800] },

@@ -3,6 +3,7 @@ greenery aswell, make it rich").
 
     python tools/prn/yards.py lines <dir of *_madal.laz> [sheet ...]      # two minutes a 1 km sheet: OUT/yards_<sheet>.npz
     python tools/prn/yards.py write                                       # tools/prn/town/<city>-yards.bin from all of them, and the squares' files (greensquares.py)
+    CITY=tartu python tools/prn/yards.py clear                            # after a new hand-made place, without the sheets
     (Rapla's the same with CITY=rapla and the 2021 flight, tools/rpl/README.md; Tartu's and its villages' with CITY=tartu and that of 2024)
 
 The map had none: its bake looked for them only round Kvissentali in Tartu (eight squares, which take these since 24 Dec 2026). The Land Board's low flight of 2023 (`<sheet>_2023_madal.laz`, some
@@ -283,6 +284,24 @@ def kept(q):
     return [q[i:j] for i, j in a.reshape(-1, 2) if j - i > 6]
 
 
+def clear(_):
+    """After a new hand-made place in Tartu, without the flight's sheets: what of the town's two files stands in it goes, all else stays as it is."""
+    at = lambda what: os.path.join(TOWN, f'{CITY}-{what}.bin')
+    raw = gzip.decompress(open(at('greens'), 'rb').read()); X0, Z0 = frame.GREEN[:2]; w, h = struct.unpack('<2H', raw[:4]); zone = np.frombuffer(raw[4:], 'uint8').reshape(h, w).copy()
+    q = np.stack(np.meshgrid(X0 + 4 * np.arange(w) + 2.0, Z0 + 4 * np.arange(h) + 2.0), -1).reshape(-1, 2); gone = handmade.near(q, 2.5).reshape(h, w) & (zone != 16); zone[gone] = 16
+    open(at('greens'), 'wb').write(gzip.compress(raw[:4] + zone.tobytes(), 9, mtime=0))
+    raw = gzip.decompress(open(at('yards'), 'rb').read()); o, out, count, took = 8, bytearray(), 0, 0
+    for _ in range(struct.unpack('<I', raw[4:8])[0]):
+        x, z, n, kind, v = struct.unpack('<2iH2B', raw[o:o + 12]); end = o + 12 + n * 5; p = np.frombuffer(raw[o + 12:end], np.dtype([('x', '<i2'), ('z', '<i2'), ('h', 'u1')]))
+        c = np.c_[x + np.cumsum(p['x'].astype(int)), z + np.cumsum(p['z'].astype(int))]; ok = ~handmade.near(c / 100, 1.5)
+        if ok.all(): out += raw[o:end]; count += 1; o = end; continue
+        for run in np.split(np.arange(n), np.nonzero(np.diff(ok))[0] + 1):
+            if not ok[run[0]] or len(run) < 2 or np.hypot(*(c[run[-1]] - c[run[0]])) < 300: continue
+            d = np.diff(c[run], axis=0, prepend=c[run[:1]]); out += struct.pack('<2iH2B', *map(int, c[run[0]]), len(run), kind, v) + b''.join(struct.pack('<2hB', int(a), int(b), int(e)) for (a, b), e in zip(d, p['h'][run])); count += 1
+        took += 1; o = end
+    open(at('yards'), 'wb').write(gzip.compress(raw[:4] + struct.pack('<I', count) + bytes(out), 9, mtime=0)); print(int(gone.sum()), 'cells and', took, 'lines cleared'); cut()
+
+
 def write(_):
     raw = gzip.decompress(open(os.path.join(TOWN, f'{CITY}-greens.bin'), 'rb').read())
     X0, Z0 = frame.GREEN[:2]
@@ -375,4 +394,4 @@ def write(_):
 
 
 if __name__ == '__main__':
-    {'lines': lines, 'write': write}[sys.argv[1]](sys.argv[2:])
+    {'lines': lines, 'write': write, 'clear': clear}[sys.argv[1]](sys.argv[2:])

@@ -3401,7 +3401,7 @@ the sources, the tools in order and the checks.
   by `dress.py`): a new thing takes the usual paints and has it by itself, no picture of its own. And it falls by its weight in `src/world/riga/bikloose.js`; one with boxes in the plan names them in `FEET` there.
 - The forest is the laser's trees one by one. Something that stands up by itself (a mast, a stand) reads as a tree there: `plan.py` says where none may stand.
 - The recordings and street photographs are for looking at only; no people, no real firm's name, the graffiti all invented.
-- Its beds of loose sand and pebbles hold a car back and lie in soft waves it nods and leans over (30 Dec 2026, Martin; `src/world/riga/biksand.js`; `?biksand=0`): by each wheel's own place (`world.verge`), on every device alike, and the ground's
+- Its beds of loose sand and pebbles hold a car back and lie in soft waves it nods and leans over (30 Dec 2026, Martin; `src/world/riga/biksand.js`; `?biksand=0`), since 31 Dec so hard that no car gathers speed there (the drag grows with speed): by each wheel's own place (`world.verge`), on every device alike, and the ground's
   program lights the same waves, so a figure is changed there alone. A new bed is a `gravel` or `sand` area of the plan. Not the rallycross's fields nor the speedway. `node tools/bik-sand-test.mjs` (no page, seconds).
 - All of Riga steers as Rapla does, lock and quickness against a wide slide (`raplas` in `src/main.js`; Martin, 29 Dec 2026, his pick after simulated laps on both tracks).
 - `node tools/bikernieki-test.mjs` (dev server; `only=road|walls|laps`) and `node tools/bikernieki-limits-test.mjs` (no page) after any change to the course, the walls

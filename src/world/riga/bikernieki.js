@@ -148,6 +148,7 @@ export function createBikernieki(scene, world, { shadows = true, phone = false, 
     drive(round, own, dt, others) { if (marbles && round && near(round)) marbles.drive(round, own, dt, others); },
     info: () => ({ built, done, marbles: marbles?.info(), runs: ALL.runs.length, things: ALL.things.length, solids: ALL.solids.length, tyres: tyres.info(), gives: gives.info() }),
     tick(car, dt, sound, own) { tyres.tick(car, dt, sound, own); gives.tick(dt); },
+    look: tyres.look,
     mend: tyres.mend,
     update(car) {
       if (worn && car && near(car)) { worn.update(car); if (RXT.inBox(car.x, car.z, NEAR)) wornRx.update(car); if (done && worn.loaded() && (wornRx.loaded() || !RXT.inBox(car.x, car.z, NEAR))) marbles?.update(car); }

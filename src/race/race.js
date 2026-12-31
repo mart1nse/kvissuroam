@@ -427,7 +427,7 @@ function loadLocal() {
 // 15 s, 5 on Rapla's kart track)
 // edgesOff(): the glowing edges hidden even near the lap (Pärnu: during a rallycross lap, which shows its own,
 // src/world/prn/rxhalo.js)
-export function createRace({ world, scene, toast, onLap, onEvent, onPart = null, onSplit = null, bestFor, refFor, rec = null, racing = null, edgesOff = () => false, noLap = () => false, screenAt = null, sound = null, also = null, silent = () => false }) {
+export function createRace({ world, scene, toast, onLap, onEvent, onPart = null, onSplit = null, bestFor, refFor, rec = null, racing = null, edgesOff = () => false, look = () => null, noLap = () => false, screenAt = null, sound = null, also = null, silent = () => false }) {
   const track = createTrack();
   const nice = createNiceCut();                // the tree gap at the start of Baeri (nicecut.js)
   // Rapla's kart track, the Ahvenisto, the Thunder and the Biķernieki circuit: all four wheels past a white line (raplalimits.js, ahvlimits.js, thunderlimits.js, biklimits.js)
@@ -441,6 +441,9 @@ export function createRace({ world, scene, toast, onLap, onEvent, onPart = null,
     const out = [];
     jobs.add(function* () { yield* lapGatesSteps(TRACK, out); GATES ||= out; }, 'lap gates');
   }
+  const seenAt = { i: -1, t: 0, d: 0 };
+  let seenHint = -1;
+  const lookedAt = (L) => { track.nearest(L.x, L.z, seenHint, undefined, seenAt); seenHint = seenAt.d < 40 ? seenAt.i : -1; return seenAt.d < (track.HW[seenAt.i] ?? 6) + NEAR; };
   const edges = createEdges(track, world);
   scene.add(edges.group);
   const decor = createDecor(track, world);
@@ -848,13 +851,14 @@ export function createRace({ world, scene, toast, onLap, onEvent, onPart = null,
       st.onTrack = onTrack;
       rec?.frame(time, car);
 
-      const show = st.running || st.near;
-      edges.update(x, z);
-      edges.fade(show && !edgesOff());
+      // (another car watched: the lap's edges, arches and boards stand round that one; look() in main.js, seenTrack)
+      const show = st.running || st.near, L = look(), lit = L ? lookedAt(L) : show;
+      edges.update(L ? L.x : x, L ? L.z : z);
+      edges.fade(lit && !(L ? L.edgesOff : edgesOff()));
       // (the boards, gantry and landmarks built as the car comes near: let into the picture once their shaders
       // are ready, src/warm.js; on an iPhone the start boards' first frame waited for four new shaders)
-      warm.scope(() => { decor.update(x, z, performance.now() / 1000); landmarks.update(x, z); });
-      decor.group.visible = show;
+      warm.scope(() => { decor.update(L ? L.x : x, L ? L.z : z, performance.now() / 1000); landmarks.update(L ? L.x : x, L ? L.z : z); });
+      decor.group.visible = lit;
       panel.classList.toggle('hidden', !show && !also?.());
       if (show) {
         if (clockDue(elTime, st.running)) setText(elTime, st.running ? fmtTime(time - st.t0 + st.pen) : '0:00.00');

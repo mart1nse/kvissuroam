@@ -15,7 +15,7 @@ import { LIT, tyreOne } from '../tln/tyrewear.js';
 import { baysOf } from './bikbays.js';
 import { find, RX, RZ } from './biktrack.js';
 import { BOUNCE, STACK } from './bikstack.js';
-import { RX_RISE, risingRows, rxWay, sunk } from './bikrxrise.js';
+import { RX_RISE, risingRows, rxWay, rxLook, sunk } from './bikrxrise.js';
 import PLAN from './bikplan.js';
 
 export const FREE = /^tyre(stack|red|block|row|short)\d*$/;
@@ -181,6 +181,7 @@ export function createBikTyres(world, { shadows = true, phone = false } = {}) {
       for (const m of R.all) m.count = up > 0 ? m.userData.copies : 0;
     }
   }
+  let shut = false;         // (another car is watched: the rows are a picture, met by nobody)
   const rowOf = (W) => { for (let k = 0; k < rows.length; k++) if (rows[k].W === W) return rows[k]; return null; };
 
   return {
@@ -194,12 +195,21 @@ export function createBikTyres(world, { shadows = true, phone = false } = {}) {
       if (!loose) return;
       rxWay(car.x, car.z, dt);
       rising();
+      if (shut) { shut = false; for (const R of risen) R.row.W.off = up < 0.5; }
       for (let k = 0; k < runs.length; k++) if (runs[k].row.W.anyDirty) moved(runs[k]);
       for (let k = 0; k < rows.length; k++) rows[k].W.anyDirty = false;
       looseOnes(car);
       if (!sound?.rubber) return;
       if (hit > 1.2 && clock - thump > 0.15) { thump = clock; sound.rubber('thump', Math.min(1.4, 0.3 + hit / 8)); }
       if ((r.landed > 1.6 || r.kicked) && clock - bounce > 0.08) { bounce = clock; sound.rubber('bounce', Math.min(1, Math.max(r.landed / 8, r.kicked / 25))); }
+    },
+    // while another car is watched (at: main.js's seenTrack): the rows of its way up or down, none of them solid, as our own car may stand parked where they come up
+    look(at, dt) {
+      if (!loose) return;
+      rxLook(at, dt);
+      rising();
+      shut = true;
+      for (let k = 0; k < risen.length; k++) { const W = risen[k].row.W; W.off = true; if (W.anyDirty) { moved(risen[k]); W.anyDirty = false; } }
     },
     mend() { mendTyreWalls(world); },
   };

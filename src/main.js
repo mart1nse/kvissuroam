@@ -2548,6 +2548,32 @@ const lapAhead = () => LAP_AHEAD && !shrinker && (RAPLA || atLapStart());
 // (on a Tallinn page Tapa's autocross alone: Pirita's loop is too long for it; on Helsinki's Vantaa's kart track, 0.35 by 0.33 km)
 const FAR_START = RX_FAR ? rxSpawn() : null, RX_START = RIGA ? rxSpawn() : null;      // (Biķernieki's rallycross starts beyond the circuit's line, inside its hold)
 const atFar = () => RX_FAR && rxBox(car.x, car.z, 100);
+// Another car that is watched, for what of the tracks is there for whoever drives them (Martin, 31 Dec 2026: "so if i watch the RX replay there are RX props shown"):
+// who it is, where, and which track a replay is of (`lap`: 'toomemagi' the city's circuit, 'rx' its second track, 'speed', 'driftrun', ...; '' a player, told by
+// its drive as our own car is). null: our own car. All that such a lap shows of its own asks this, and stands there from the replay's first frame, wound to wherever
+const SEEN = { who: null, x: 0, z: 0, lap: '', edgesOff: false };
+function seenTrack() {
+  const f = watch?.focus;
+  if (!f) return null;
+  const rp = watch.id === '~replay' ? mp?.replay?.rp : null;
+  SEEN.who = rp || watch.id; SEEN.x = f.x; SEEN.z = f.z;
+  SEEN.lap = rp ? (rp.drag ? 'drag' : rp.track || 'other') : '';
+  SEEN.edgesOff = SEEN.lap ? SEEN.lap !== 'toomemagi' : !!ways?.seen;
+  return SEEN;
+}
+// The second tracks' glowing edges (src/world/prn/rxhalo.js; Martin 8 Dec 2026): all round on a lap of theirs, none on a circuit lap or in a race, else their own
+// stretches beside the circuit's while the car is near. (Rapla's SUPERMOTO as Audru's rallycross; Ahvenisto's: src/race/ahvtracks.js)
+const haloMode = (all, none, near) => (all ? 'all' : none || !near ? 'off' : 'own');
+function trackHalos() {
+  const L = seenTrack(), at = L || car, x = at.x, z = at.z, ours = !L, racing = ours && !!(raceMode?.ghost || raceMode?.holding);
+  const all = ours ? rx.running : L.lap === 'rx', none = racing || (ours ? !!race?.running : !!L.lap);
+  if (rplSm) rplSm.halo.mode(haloMode(all, none, smNear(x, z, 60)));
+  if (rxPlace) rxPlace.halo.mode(haloMode(all, none, rxBox(x, z) || rxNear(x, z)));
+  if (vantaa) vantaa.halo.mode(haloMode(all, none, RX_FAR && rxBox(x, z, 100)));
+  if (tapaCross) tapaCross.halo.mode(haloMode(all, none, RX_FAR && rxBox(x, z, 100)));
+  if (bikRxHalo) { bikRxHalo.update(x, z); bikRxHalo.mode(racing ? 'all' : haloMode(all, none, rxBox(x, z) || rxNear(x, z))); }      // (Riga's races are on it)
+  if (speedHalo) { speedHalo.update(x, z); speedHalo.mode(ours ? (!race?.running && !racing && speedLap?.here(x, z) ? 'all' : 'off') : L.lap === 'speed' || (!L.lap && speedLap?.here(x, z)) ? 'all' : 'off'); }
+}
 function atLapStart() {
   const s = RX_START && Math.abs(car.x - RX_START.x) < 60 && Math.abs(car.z - RX_START.z) < 60 ? RX_START : FAR_START || circuitPose || startPose;
   return !settling && !!s && Math.abs(car.x - s.x) < 60 && Math.abs(car.z - s.z) < 60 && Math.hypot(car.vx, car.vy) < 4;
@@ -3698,6 +3724,7 @@ async function boot() {
     onJump: (p, o) => jumpBehind(p, o),
     onStop: () => {
       watchSpec = null;
+      ways?.back();                              // (Ahvenisto's shared road is our own car's again)
       // (a drag race's replay ends with the watching, whichever way out: START, R, Esc, the garage. Left set, our own car
       // stayed out of every frame drawn after, Martin 3 Dec 2026: "watched replay twice, then START, blank car")
       if (dragRp) { dragRp = null; document.body.classList.remove('dragrp'); }
@@ -3725,6 +3752,7 @@ async function boot() {
     also: HML ? () => !!driftRuns?.shown : null,
     silent: () => !!ways?.on,
     // (Pärnu: on a rallycross lap only the rallycross's halo shows, src/world/prn/rxhalo.js)
+    look: seenTrack,      // (another car watched: its lap's edges, not ours)
     edgesOff: () => !!rx?.running || !!speedLap?.running || !!ways?.on || !!driftRuns?.alone || (RIGA && !!(raceMode?.ghost || raceMode?.holding)),
     // (Riga's races are the rallycross's: no lap of the circuit begins in one)
     noLap: () => RIGA && !!raceMode?.ghost,
@@ -3764,7 +3792,7 @@ async function boot() {
   if (HML && parts[CITY].createDriftRuns) {
     driftRuns = parts[CITY].createDriftRuns({
       scene, world, race, rec: createRecorder(mp.pose), screenAt, sound: (k, n) => audio.drift(k, n), chime: (k) => audio.chime?.(k),
-      racing: () => !!raceMode?.ghost || !!raceMode?.holding, silent: () => !!ways?.on, halo: hmlTrack?.driftHalo,
+      racing: () => !!raceMode?.ghost || !!raceMode?.holding, silent: () => !!ways?.on, look: seenTrack, halo: hmlTrack?.driftHalo,
       lapsOff: (asked) => { if (race.running) race.cancel(asked ? '' : 'THRUST · LAP CANCELLED', false, 'off', asked); if (rx?.counting) rx.cancel(); }, sign: hmlTrack?.forkSign,
       onMark: (e, ms) => mp.runMark(e, ms), onRun: (run, trace) => mp.sendRun(run, trace),
       onEvent: (k) => { if (k === 'start') timedOn('toome'); },
@@ -7581,7 +7609,7 @@ function frame(ts) {
       audruPlace?.huts(hitCar, dt, audio);                           // the Audru circuit's marshal posts broken by our car (Pärnu)
       tartuPronksi?.tick(hitCar, dt, audio);                         // the bollards by the tram strip at the junction by Stockmann (Tallinn)                           // the Pirita lap's tyre walls giving, the bridge's bollards flying (Tallinn)
       teletorn?.tick(hitCar, dt, audio);                             // the TV tower's glass breaking: the gateway's, the storey's up on the terrace
-    }
+    } else { const L = seenTrack(); if (L) { hmlTrack?.look(L); bikernieki?.look(L, dt); } }      // (what stands there for the watched car's track alone)
     // (a replay's slider being slid, src/spectate.js: nothing new is streamed in round each still frame it shows)
     const scrubbing = !!watch?.scrubbing;
     warmer.scope(() => parked.update(car, dt, scrubbing ? WF : camera.position));
@@ -7680,7 +7708,7 @@ function frame(ts) {
       }
     }
     if (launch?.done && kmh < 1) launch = null;
-    ways?.frame(car, carId, s0Short(), inpNow(), dt, watch?.focus || null);        // (Ahvenisto's rallycross clock with it, before the circuit's)
+    ways?.frame(car, carId, s0Short(), inpNow(), dt, seenTrack());        // (Ahvenisto's rallycross clock with it, before the circuit's)
     race.update(car, carId, s0Short(), inpNow());
     if (driftRuns) { driftRuns.update(car, carId, s0Short(), inpNow()); if (driftRuns.shown || driftRuns.armed) driftT = performance.now(); }
     if (rx) {
@@ -7688,23 +7716,15 @@ function frame(ts) {
       if (!speedLap?.running) tyreNag(rx.running && !watch?.active, car.surface);
       const on = HML ? ways.on : (rx.on || rx.running) && !race?.running;
       if (on !== onRx) { onRx = on; document.body.classList.toggle('onrx', on); }
-      // (Rapla's SUPERMOTO halo, as the Audru rallycross's: on its lap, and near the gravel with no kart lap or race)
-      rplSm?.halo.mode(rx.running ? 'all' : race?.running || raceMode?.ghost || raceMode?.holding || !smNear(car.x, car.z, 60) ? 'off' : 'own');
       // (for H, audruBack: the rallycross's own part, or the circuit's road well away from it; neither where they meet or
       // share, nor round the spawn. Its clock runs only while driving: the garage's minutes do not count)
       audruT += dt * 1000;
       const at = audruPart(car.x, car.z);
       if (at === 'rx') rxAt = audruT;
       else if (at === 'circuit') circAt = audruT;
-      // the rallycross's halo (Martin 8 Dec 2026): all round on a rallycross lap, none on a circuit lap or in a race,
-      // otherwise its own stretches beside the circuit's (src/world/prn/rxhalo.js)
-      rxPlace?.halo.mode(rx.running ? 'all' : race?.running || raceMode?.ghost || raceMode?.holding || !(rxBox(car.x, car.z) || rxNear(car.x, car.z)) ? 'off' : 'own');
-      vantaa?.halo.mode(rx.running ? 'all' : race?.running || raceMode?.ghost || raceMode?.holding || !atFar() ? 'off' : 'own');
-      if (bikRxHalo) { bikRxHalo.update(car.x, car.z); speedHalo?.update(car.x, car.z); }      // (nothing had ever asked for the rallycross's: Martin, 30 Dec 2026)
-      bikRxHalo?.mode(rx.running || raceMode?.ghost || raceMode?.holding ? 'all' : race?.running || !(rxBox(car.x, car.z) || rxNear(car.x, car.z)) ? 'off' : 'own');
-      tapaCross?.halo.mode(rx.running ? 'all' : race?.running || raceMode?.ghost || raceMode?.holding || !atFar() ? 'off' : 'own');
     }
-    if (speedLap) { speedLap.update(car, carId, s0Short(), inpNow()); if (speedLap.running) tyreNag(!watch?.active, car.surface, null); speedHalo?.mode(!race?.running && !raceMode?.ghost && !raceMode?.holding && speedLap.here(car.x, car.z) ? 'all' : 'off'); }
+    if (speedLap) { speedLap.update(car, carId, s0Short(), inpNow()); if (speedLap.running) tyreNag(!watch?.active, car.surface, null); }
+    if (rx) trackHalos();
     if (velo) {
       velo.update(car, carId, s0Short(), inpNow());
       const on = velo.on || velo.running;

@@ -183,6 +183,19 @@ export function rallycrossSide(world) {
     for (const R of runs) if (R.row && R.im) { R.W.off = !up; R.down = 1.5 * (1 - up) ** 2; R.W.dirty.fill(1); R.im.count = up ? R.all : 0; moved(R); }
     if (ropes) { hang(); ropes.geometry.setDrawRange(0, up ? Infinity : 0); }
   }
+  // the tyres' near and far forms round a place
+  function forms(x, z) {
+    const dx = x - lx, dz = z - lz;
+    if (dx * dx + dz * dz <= 16) return;
+    lx = x; lz = z;
+    for (let k = 0; k < runs.length; k++) {
+      const R = runs[k];
+      if (!R.im || R.near === R.away) continue;
+      const ox = R.x - lx, oz = R.z - lz;
+      R.im.geometry = Math.sqrt(ox * ox + oz * oz) - R.far < 34 * PIECE_FX.value ? R.near : R.away;
+    }
+  }
+  let shut = false;              // (another car is watched: the rows are a picture, met by nobody; ours stands parked, maybe where they come up)
   let sway = false, lx = 1e9, lz = 1e9;
   return {
     runs, tyres, posts, stand,
@@ -235,14 +248,13 @@ export function rallycrossSide(world) {
     // (after tickTyreWalls: ahvenisto.js)
     tick(car) {
       if (ropes && RX_THERE.up !== there) rise(RX_THERE.up);
+      if (shut) { shut = false; for (const R of runs) if (R.row) R.W.off = !there; }
       if (car.x < -160 || car.x > 260 || car.z < -60 || car.z > 330) return;
-      const dx = car.x - lx, dz = car.z - lz, look = dx * dx + dz * dz > 16;
-      if (look) { lx = car.x; lz = car.z; }
+      forms(car.x, car.z);
       for (let k = 0; k < runs.length; k++) {
         const R = runs[k];
         if (!R.im) continue;
         if (R.W.anyDirty) { moved(R); if (R.row) sway = true; }
-        if (look && R.near !== R.away) { const ox = R.x - lx, oz = R.z - lz; R.im.geometry = Math.sqrt(ox * ox + oz * oz) - R.far < 34 * PIECE_FX.value ? R.near : R.away; }
       }
       if (there) {
         // (the car's middle at a tape: through it)
@@ -253,6 +265,14 @@ export function rallycrossSide(world) {
         if (sway) hang();
       }
       sway = false;
+    },
+    // the same while another car is watched: up and down with what that one drives, nothing hit and no tape parted (the watched car goes through all of it)
+    look(x, z) {
+      if (!ropes) return;
+      if (RX_THERE.up !== there) rise(RX_THERE.up);
+      shut = true;
+      for (let k = 0; k < runs.length; k++) if (runs[k].row) runs[k].W.off = true;
+      forms(x, z);
     },
     // (the garage, after mendTyreWalls: the tapes whole again)
     mend() { for (const s of spans) s.cut = false; sway = true; },

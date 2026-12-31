@@ -2218,6 +2218,9 @@ build`; about 5 minutes): the off switch, four cities on a plain page, a Rapla p
 keys, the trips by the city buttons and through the garage. Its pages and its room go to /stats under the row's `rpl`
 (KART under the laps' keys, SUPERMOTO as `tl` rx:...), and `tools/board-audit.mjs` reads its room. Tests about three
 cities pin `?rapla=0` (parnu-city-test, record-note-test, full-room-test, drag-pick-test, city-row-test's three-city part).
+- What stands on a track for one of its laps alone stands there for the lap that is watched (31 Dec 2026, Martin: "if i watch the RX replay there are RX props shown"): it asks `seenTrack()` in `src/main.js`, which says
+  whose drive it is and a replay's own track, and has a `look` beside its `tick` (that one never runs while watching) which leaves every wall of it off, as our own car may stand parked in it. A new track's rows, tapes and
+  glowing edges go the same way (`trackHalos`). `node --import ./tools/draw-nothing.mjs tools/replay-props-test.mjs city=...` (dev server, a minute a city).
 - What passes between cities must know every city in `CITIES` (`src/city.js`), not "the other one": the record pill
   (`src/recnote.js`), the full room's offer (`src/fullnote.js`), a drag challenge (`worker/drag.js` carries the
   city it came from and goes to), the other cities' counts, names and boards. `node tools/record-note-test.mjs`,

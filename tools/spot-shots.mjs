@@ -36,6 +36,7 @@ const CAM = {
   tigutorn: { eye: [2160, 5, 3118], look: [2222, 28, 3214], fov: 50 },
   vaksal: { eye: [543, 5, 3558], look: [534, 5, 3588], fov: 66 },
   // the arch bridge from over the river; the barge yard's halls; St Paul's from across Riia; the house on its roof from the boardwalk
+  tamme: { eye: [994, 3.2, 4470], look: [930, 1, 4384], fov: 62 },
   kaarsild: { eye: [1628, 2.5, 2806], look: [1622, 4, 2768], fov: 74 },
   lodjakoda: { eye: [866, 3, 1657], look: [886, 4.5, 1632], fov: 66 },
   pauluse: { eye: [1104.5, 2.6, 3838.5], look: [1080, 17, 3802], fov: 78 },

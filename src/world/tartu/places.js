@@ -6,6 +6,7 @@ import AREAS from './remaster.json';
 import PLAN from './plan.json';
 import { planWorld } from '../placeplan.js';
 import { layAreas } from '../tln/remasterkit.js';
+import { askTamme } from './tammeground.js';
 
 export const tartuPlacesWorld = (world) => planWorld(AREAS, PLAN, world);
-export const createTartuPlaces = (scene, world, o) => layAreas(AREAS, scene, world, { dir: 'tartu/bake/', ...o });
+export const createTartuPlaces = (scene, world, o) => layAreas(AREAS, scene, world, { dir: 'tartu/bake/', before: { tamme: askTamme, tammeplats: askTamme, tammekyljed: askTamme, tammelaas: askTamme }, ...o });

@@ -47,7 +47,7 @@ AREAS = {
 # the spots (their places as the big map has them: src/world/spots.js, tln/spots.js, prn/spots.js, rpl/spots.js; keep both
 # lists in step with SPOTS in src/world/trackwoods.js)
 SPOTS = {
-    'erm': ('', (3426.2, 749.1)), 'tigutorn': ('', (2167, 3127)), 'vaksal': ('', (534.8, 3560.6)), 'kaarsild': ('', (1580.8, 2787.7)), 'lodjakoda': ('', (880.4, 1655)), 'pauluse': ('', (1101.5, 3837)), 'tagurpidi': ('', (2517.5, 1308.5)),
+    'erm': ('', (3426.2, 749.1)), 'tigutorn': ('', (2167, 3127)), 'vaksal': ('', (534.8, 3560.6)), 'kaarsild': ('', (1580.8, 2787.7)), 'tamme': ('', (985.4, 4463.1)), 'lodjakoda': ('', (880.4, 1655)), 'pauluse': ('', (1101.5, 3837)), 'tagurpidi': ('', (2517.5, 1308.5)),
     'oldtown': ('tln/', (-5694, 2905)), 'lennusadam': ('tln/', (-6098, 1238)), 'kadriorg': ('tln/', (-3060, 2790.5)),
     'lauluvaljak': ('tln/', (-2135, 2124)), 'teletorn': ('tln/', (2274, -1130)), 'airport': ('tln/', (-2650, 5395)),
     'kopli': ('tln/', (-9526, 22.2)), 'nomme': ('tln/', (-9157.8, 8413.2)), 'fkkart': ('tln/', (-12498.7, 6370.1)),

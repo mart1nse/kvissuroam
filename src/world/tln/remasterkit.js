@@ -85,7 +85,7 @@ const STEP = 1500 * 3, AROUND = [[0, 0], [110, 110], [-110, 110], [110, -110], [
 // phone, in the garage too, from 26 to 28 Dec 2026.
 // near(): a phone short of memory says how far from the car they are worth anything to it, by its own haze; their file is asked for only 250 m before
 // that, as it lies there unpacked till then. loose, firm: the city's loose.json, and what makes such a thing solid after all. keep(car): nothing is let go meanwhile, a lap, or each lap would build it again)
-export function layAreas(AREAS, scene, world, { shadows = true, phone = !shadows, near = null, keep = null, dir = '', stride = 1, loose = null, firm = null } = {}) {
+export function layAreas(AREAS, scene, world, { shadows = true, phone = !shadows, near = null, keep = null, dir = '', stride = 1, loose = null, firm = null, before = null } = {}) {
   const bare = [];                                  // (no shop sign of the map's own where a model has its house's: x0, z0, x1, z1)
   for (const A of Object.values(AREAS)) { for (const b of A.blocks || []) block(world, b); bare.push(...(A.signs || [])); }
   if (bare.length) { const prev = world.signSkip; world.signSkip = (x, z) => bare.some((b) => x > b[0] && x < b[2] && z > b[1] && z < b[3]) || (prev ? prev(x, z) : false); }
@@ -94,7 +94,9 @@ export function layAreas(AREAS, scene, world, { shadows = true, phone = !shadows
   const areas = Object.entries(AREAS).map(([name, A]) => ({ name, at: A.at, asked: false, built: false, done: false, own: [], since: 0 }));
 
   function* build(A) {
-    const t0 = performance.now(), M = yield* bakedModels(dir + A.name);
+    const t0 = performance.now();
+    if (before && before[A.name]) yield* before[A.name](phone);                  // (a place whose shapes wear a paint of its own: its picture first)
+    const M = yield* bakedModels(dir + A.name);
     if (!M) return;
     const [x, y, z] = A.at, give = world.giveWay && loose?.[A.name], cut = give ? new Map() : null;
     for (const [model, parts] of Object.entries(M)) {

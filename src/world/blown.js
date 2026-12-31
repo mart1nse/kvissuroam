@@ -11,7 +11,7 @@ export const BLOWN = WINDY && (RIGA || EE_MORE);
 // Riga's sheets are cloth and leaves, all of them. Estonia's models have ropes, railings, roofs and a ferry's deck screens in that part too, which would sway like flags: there only
 // what this list names moves (a file's model, and which kinds of `kindOf` it has: 1 leaves, 2 flags, 4 awnings).
 const CLOTH = {
-  harbour: { toll: [2], toll_fine: [2] }, kadriorg: { banner: [2] }, laulu: { ctrl_fine: [2] }, vabaduse: { flag: [2] }, tvgarden: { yard: [2, 4] },
+  tammeplats: { main: [2] }, harbour: { toll: [2], toll_fine: [2] }, kadriorg: { banner: [2] }, laulu: { ctrl_fine: [2] }, vabaduse: { flag: [2] }, tvgarden: { yard: [2, 4] },
   oldtown: { north: [4], east: [4], west: [4] }, vabafronts: { grey: [4] }, jaam: { maja: [1] }, kultuur: { maja: [1, 2] }, valjak: { plats: [1, 2] },
 };
 const AMP = 0.5, LONG = 4;      // (what a byte's whole is: m of play, m from the pole)

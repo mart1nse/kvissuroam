@@ -14,7 +14,7 @@ const names = args.filter((a) => !a.startsWith('q=') && a !== 'phone');
 mkdirSync(out, { recursive: true });
 const FULL = phone ? { width: 844, height: 390 } : { width: 1280, height: 720 }, SMALL = phone ? { width: 422, height: 195 } : { width: 400, height: 225 };
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
-const ctx = await b.newContext(phone ? { viewport: SMALL, hasTouch: true, isMobile: true, deviceScaleFactor: 2 } : { viewport: SMALL });
+const ctx = await b.newContext(phone ? { viewport: SMALL, hasTouch: true, isMobile: true, deviceScaleFactor: 2 } : { viewport: SMALL, deviceScaleFactor: +process.env.DPR || 1 });          // (DPR=2: a picture to show)
 await ctx.routeWebSocket('**/api/ws**', (ws) => ws.close({ code: 1006 }));
 const p = await ctx.newPage();
 p.on('pageerror', (e) => console.log('PAGEERR', e.message));

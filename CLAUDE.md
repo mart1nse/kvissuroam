@@ -533,6 +533,9 @@ enough to make that happen at DRIVE.
     sharpness steps and AUTO saw a card that was late whatever was given up. `src/cardtrust.js` holds what it reads against the time
     there was and leaves it out of account for the visit once it is a tenth over that twice in a row. So what goes by the card's
     time asks `cardNow()` (null then), never `gpuTimer.ms` by itself.
+    Why it does (31 Dec 2026, from the source of what Chrome draws with there, not measured on his): a frame goes to that card in batches of 16 passes, worked on side by side, and the timer says the sum of their times; 23 passes
+    at Biķernieki, 11 in a Tartu street. So a pass more can cost far more there than it is worth. What is SHOWN is put right by how much too long it has been found to read (`cardTrust.fair`; `node tools/card-fair-test.mjs`), what
+    steers is not: a new line that shows the card's time goes through it.
     The hold's first steps, the car's and the water's mirrors drawn in fewer frames, are taken then and stay for the visit (28 Dec 2026, Martin's Mac round the Kaubamaja and Raekoja plats: "some stutters"; the
     timer was out of account, so the hold gave up nothing while two frames in three were at the card's limit). So a step goes before the first one without `mirror` in its name in `HOLD` only if nobody can see it.
   - One heavy stretch was for good. A card with time to spare slows its own clock and reads some four fifths busy whatever it

@@ -80,8 +80,9 @@ const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-un
 await Promise.all([
   drive(b, { js: 4.5, geo: 5, px: 9, timer: 1.4 }, 36).then((r) => {
     ok(r.fps > 59.5 && r.sharp === 1 && r.extra === 0 && !r.said.length, `a card with time to spare, its timer 1.4 times too long: ${r.fps.toFixed(1)} a second, ${Math.round(r.sharp * 100)} % sharp ${r.said.join('; ')}`);
-    ok(r.wrong && /that timer is left out of account/.test(r.text) && r.drops === 0, `its timer left out of account, ${r.drops} frames dropped`);
+    ok(r.wrong && /nothing goes by that timer/.test(r.text) && r.drops === 0, `its timer left out of account, ${r.drops} frames dropped`);
     ok(/out of sight: the mirror's work in fewer frames, the mirror at half its rate, the water's true mirror/.test(r.text), 'and only what nobody sees stays given up');
+    { const m = /graphics card about ([\d.]+) \(its timer says ([\d.]+), ([\d.]+) times/.exec(r.text); ok(!!m && m[3] > 1.1 && m[3] <= 1.45 && Math.abs(m[2] / m[3] - m[1]) < 0.2, `the options window says the time put right and the timer's own: ${m?.[0]}`); }
   }),
   // (28 s: the last five lie in the steady stretch, before AUTO's first try at the full rate 20 s after it began)
   drive(b, { js: 6, geo: 10, px: 20, timer: 1 }, 28).then((r) => {

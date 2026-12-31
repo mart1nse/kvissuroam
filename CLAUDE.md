@@ -533,6 +533,9 @@ enough to make that happen at DRIVE.
     sharpness steps and AUTO saw a card that was late whatever was given up. `src/cardtrust.js` holds what it reads against the time
     there was and leaves it out of account for the visit once it is a tenth over that twice in a row. So what goes by the card's
     time asks `cardNow()` (null then), never `gpuTimer.ms` by itself.
+    Why it does (31 Dec 2026, from the source of what Chrome draws with there, not measured on his): a frame goes to that card in batches of 16 passes, worked on side by side, and the timer says the sum of their times; 23 passes
+    at Biķernieki, 11 in a Tartu street. So a pass more can cost far more there than it is worth. What is SHOWN is put right by how much too long it has been found to read (`cardTrust.fair`; `node tools/card-fair-test.mjs`), what
+    steers is not: a new line that shows the card's time goes through it.
     The hold's first steps, the car's and the water's mirrors drawn in fewer frames, are taken then and stay for the visit (28 Dec 2026, Martin's Mac round the Kaubamaja and Raekoja plats: "some stutters"; the
     timer was out of account, so the hold gave up nothing while two frames in three were at the card's limit). So a step goes before the first one without `mirror` in its name in `HOLD` only if nobody can see it.
   - One heavy stretch was for good. A card with time to spare slows its own clock and reads some four fifths busy whatever it
@@ -1557,6 +1560,8 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   trailing side most in a slide, at 0.88 to 0.97 of the car's speed (`bodyWake`, `WAKE`), and a tyre itself keeps
   `WHEEL_SHARE` of its own (0.3 for an afternoon, whole again since he: "as rapla is fairly low speed, make the wake mist more dramatic. also you can add back the tire mist"; the wake is whole from some 45 km/h and starts at 7, `WAKE` 140). The one program as before (Rapla's programs 101 before and after drawing all kinds), 0.01 to
   0.03 ms of the page a frame, the same pool of points.
+  The spray has the light of the place (31 Dec 2026; he, of a long zoomed drone shot: "the rear mist that kicks up is awfully white"; `SPRAY_LIT` in splash.js; `?spraylight=0`): the low mists' colour made greyer,
+  with their sun and shade (`mistlight.js`), and thinner from past 10 m along the car's way, where the whole trail adds up in one line. So what is thrown into the air never gets a pale tint of its own.
   And a tyre leaves its wake in the water (he, 17 Dec 2026: "when goinf through a pudde ... there should be some elemtn
   of the tire leaving amark in the puddle? it can close back up of course after a sec or two and get still again"): each
   wheel's place now and every 0.3 s for 2 s (20 points, `DAMP.wake`, a uniform list, and the box round them, `DAMP.wbox`)
@@ -2197,7 +2202,10 @@ Martin: "drone flight ... pressing D makes the cam go up ... the controls contro
 - One's own car is heard from where that camera is (the same day; Martin: "a nice long low shot and the car coming toward or going awa"; `src/audio-ear.js`; `?dronesound=0`): level, air, the time sound takes and so the falling note,
   its side, a house between, more of the street's ringing the further off. It is put in between only while the drone has the view (`drone.ears`), so the car's own views sound as they did; a new sound of our car needs nothing for it as long as it goes
   into the car's bus or `space.burst`, never straight to `master`. `node tools/drone-sound-test.mjs` (no page, seconds); to hear it `tools/engine-space-demo.mjs <dir> cgt --by=260`.
-- `node --import ./tools/draw-nothing.mjs tools/drone-test.mjs only=fly|walls|ways|fix|spot|reset|phone [q=city=...]` (dev server, a minute a part).
+- 0 finds a shot for itself and leaves the camera standing as 9 does (31 Dec 2026; Martin: "some very picturuesque stunning shot. moreoften thsat not try to find a long shot with high zooml far away, that gives some nice foregroudn and
+  background"; `src/scenic.js`). It knows no place by name: squares of 3 m round the car say where it could stand and what is before and behind the car, and the best few are really drawn, 192 by 108 dots, in the dark. So a new place needs nothing for it;
+  what makes a picture good is the two lines of `score`, and a change there is judged by pictures in several cities, never by the figures.
+- `node --import ./tools/draw-nothing.mjs tools/drone-test.mjs only=fly|walls|ways|fix|spot|scene|reset|phone [q=city=...]` (dev server, a minute a part).
 
 ## Moving between cities, rooms and tracks (29 Nov 2026)
 A player can leave any place by any way out: the track buttons, H, R, a map jump, the garage's DRIVE with any
@@ -3404,7 +3412,7 @@ the sources, the tools in order and the checks.
   by `dress.py`): a new thing takes the usual paints and has it by itself, no picture of its own. And it falls by its weight in `src/world/riga/bikloose.js`; one with boxes in the plan names them in `FEET` there.
 - The forest is the laser's trees one by one. Something that stands up by itself (a mast, a stand) reads as a tree there: `plan.py` says where none may stand.
 - The recordings and street photographs are for looking at only; no people, no real firm's name, the graffiti all invented.
-- Its beds of loose sand and pebbles hold a car back and lie in soft waves it nods and leans over (30 Dec 2026, Martin; `src/world/riga/biksand.js`; `?biksand=0`): by each wheel's own place (`world.verge`), on every device alike, and the ground's
+- Its beds of loose sand and pebbles hold a car back and lie in soft waves it nods and leans over (30 Dec 2026, Martin; `src/world/riga/biksand.js`; `?biksand=0`), since 31 Dec so hard that no car gathers speed there (the drag grows with speed): by each wheel's own place (`world.verge`), on every device alike, and the ground's
   program lights the same waves, so a figure is changed there alone. A new bed is a `gravel` or `sand` area of the plan. Not the rallycross's fields nor the speedway. `node tools/bik-sand-test.mjs` (no page, seconds).
 - All of Riga steers as Rapla does, lock and quickness against a wide slide (`raplas` in `src/main.js`; Martin, 29 Dec 2026, his pick after simulated laps on both tracks).
 - `node tools/bikernieki-test.mjs` (dev server; `only=road|walls|laps`) and `node tools/bikernieki-limits-test.mjs` (no page) after any change to the course, the walls

@@ -9,7 +9,7 @@
 //  - it goes into no house and not under the ground, keeps its reach and its height, and the map is there wherever it is;
 //  - none on a moving lap, under a race's hold, with the map open; put somewhere (H) or in the garage the view is the car's again;
 //  - a phone has none.
-// node --import ./tools/draw-nothing.mjs tools/drone-test.mjs [only=fly|walls|ways|fix|spot|reset|phone, a minute each] [q=city=tallinn] [at=x,z,yaw] [shots=<dir>: pictures, without draw-nothing]
+// node --import ./tools/draw-nothing.mjs tools/drone-test.mjs [only=fly|walls|ways|fix|spot|scene|reset|phone, a minute each] [q=city=tallinn] [at=x,z,yaw] [shots=<dir>: pictures, without draw-nothing]
 import { createRequire } from 'node:module';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const arg = (k, d = '') => { const a = process.argv.find((s) => s.startsWith(k + '=')); return a ? a.slice(k.length + 1) : d; };
@@ -177,6 +177,23 @@ check('to the centimetre', Math.hypot(c.cam[0] - b.cam[0], c.cam[1] - b.cam[1], 
 await key('Digit8'); check('8 from there: it follows', await until(() => __game.drone().pose.state === 'fix', null, 5000)); await key('Digit9'); check('and 9: it stands again', await until(() => __game.drone().pose.state === 'spot', null, 5000));
 await p.waitForTimeout(500); await key('Digit9'); check('9 once more: it flies', await until(() => __game.drone().pose.state === 'fly', null, 5000)); await key('KeyD'); check('D: the car\'s view', await down());
 }
+// 0: a shot found by itself, the camera standing, the car driven in it, another one at the next press
+if (part('scene')) {
+  const found = () => until(() => __game.drone().pose.state === 'spot', null, 60000), stands = [];
+  await key('Digit0'); check('0 from the car: a shot', await found()); await p.waitForTimeout(1500);
+  for (let i = 0; i < 4; i++) {
+    a = await pose(); const s = await p.evaluate(() => ({ ...__game.drone().scene }));
+    stands.push([a.x, a.z]);
+    check(`shot ${i + 1}: the car in the picture, the camera over the ground`, a.sz < 1 && Math.abs(a.sx) < 0.5 && Math.abs(a.sy) < 0.5 && a.over > 1.5, `${s.dist.toFixed(0)} m off, ${s.lens.toFixed(1)} times, ${a.sx.toFixed(2)} ${a.sy.toFixed(2)}`);
+    if (i < 3) { await key('Digit0'); await until(() => __game.drone().pose.state === 'cut', null, 5000); await found(); await p.waitForTimeout(1200); }
+  }
+  check('each from another place', stands.every((s, i) => stands.every((r, j) => i === j || Math.hypot(s[0] - r[0], s[1] - r[1]) > 5)));
+  b = await pose(); await key('ArrowUp', 'keydown'); check('the car drives', await until(([x, z]) => Math.hypot(__game.car.x - x, __game.car.z - z) > 15, [b.cx, b.cz], 60000)); await key('ArrowUp', 'keyup');
+  c = await pose(); check('the camera stands', Math.hypot(c.cam[0] - b.cam[0], c.cam[1] - b.cam[1], c.cam[2] - b.cam[2]) < 0.01);
+  await key('Digit9'); check('9 flies on from there', await flying()); await key('Digit0'); check('0 while it flies: a shot', await until(() => __game.drone().pose.state === 'cut', null, 5000) && await found());
+  await key('Digit7'); check('7: back to the car', await down());
+}
+
 if (part('reset')) {
 await key('Digit7'); await flying(); await p.waitForTimeout(500); a = await pose();
 const click = () => p.click('#drone .re', { timeout: 60000 });

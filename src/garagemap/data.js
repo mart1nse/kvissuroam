@@ -111,7 +111,12 @@ export function outline(id, cls = '') {
     let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
     for (const [x, y] of t.pts) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
     const k = 880 / Math.max(x1 - x0, y1 - y0, 1), w = Math.max(120, (x1 - x0) * k + 120), h = (y1 - y0) * k + 120, X = (x) => (x - (x0 + x1) / 2) * k + w / 2, Y = (y) => (y - y0) * k + 60;
-    const d = t.pts.map(([x, y], i) => `${i ? 'L' : 'M'}${X(x).toFixed(0)} ${Y(y).toFixed(0)}`).join('') + (t.loop ? 'Z' : '');
+    // (a curve, bent at each point and through the middle between it and the next; Martin 31 Dec 2026: "track outlines are a bit not smooth in places".
+    // The points themselves: tools/garage-shapes.mjs)
+    const q = t.pts.map(([x, y]) => [X(x), Y(y)]), n = q.length, P1 = (p) => `${p[0].toFixed(1)} ${p[1].toFixed(1)}`, mid = (i) => { const u = q[i], v = q[(i + 1) % n]; return P1([(u[0] + v[0]) / 2, (u[1] + v[1]) / 2]); };
+    let d = `M${t.loop ? mid(n - 1) : P1(q[0])}`;
+    for (let i = t.loop ? 0 : 1; i < (t.loop ? n : n - 1); i++) d += `Q${P1(q[i])} ${!t.loop && i === n - 2 ? P1(q[n - 1]) : mid(i)}`;
+    if (t.loop) d += 'Z';
     const [a, b] = t.pts, l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = -(b[1] - a[1]) / l * 34, ny = (b[0] - a[0]) / l * 34;
     return { w, h, d, f: `M${(X(a[0]) - nx).toFixed(0)} ${(Y(a[1]) - ny).toFixed(0)}L${(X(a[0]) + nx).toFixed(0)} ${(Y(a[1]) + ny).toFixed(0)}` };
   })();

@@ -1258,7 +1258,8 @@ function substep(car, input, world, dt) {
   const verge = world.verge && !car.tip && !car.onHigh ? world.verge : null;
   const eachWheel = verge !== null || (world.wheelGround === true && !car.tip && !car.onHigh);
   if (verge) {
-    verge.at(pFLx, pFLz, VG, 0); verge.at(pFRx, pFRz, VG, 3); verge.at(pRLx, pRLz, VG, 6); verge.at(pRRx, pRRz, VG, 9);
+    const go = Math.sqrt(car.vx * car.vx + car.vy * car.vy);
+    verge.at(pFLx, pFLz, VG, 0, go); verge.at(pFRx, pFRz, VG, 3, go); verge.at(pRLx, pRLz, VG, 6, go); verge.at(pRRx, pRRz, VG, 9, go);
     hFL -= VG[1]; hFR -= VG[4]; hRL -= VG[7]; hRR -= VG[10];
   }
   const onRoof = roofs && world.onRoof;        // (a wheel is on a house's roof, however low)

@@ -14410,3 +14410,5 @@ Commits merged in the 24 h before the run:
 - 6a795cce Chase and close views equally far behind every car's back end; CLOSE out to 7 m on computers, not 8.6 (#2845)
 - 7ba62896 Drone: 3 and 4 move it left and right without turning (#2844)
 
+
+What the four over were (31 Dec, PR #2925, not merged): the Pirita-Kose second lap's jobs (8 and 5) were the test's own, its second lap was cancelled by the car rolling on past the line; the velodrome car change (2.16 MP) was the test counting an empty sheet (1.05) and, new since #2863, the simple car's picture sent on a phone (1.05), 0 after the PR; the lap's frames over 33 ms (6) read 0 and 0 when driven again, last night's version 1 and 1: the slow hour.

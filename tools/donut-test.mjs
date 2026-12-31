@@ -3,7 +3,7 @@
 // its speed, and the revs stay up.
 // Run: node tools/donut-test.mjs [carId] [surf] (verbose trace) [donut=1: with the donut helper, judged; without it (the default since 2026-11-22) the figures are shown only]
 import { CARS } from '../src/cars/specs.js';
-import { createCar, stepCar, speedKmh, setDonutHelp, setDonutSpin } from '../src/cars/physics.js';
+import { createCar, stepCar, speedKmh, setDonutHelp, setDonutSpin, setDonutAwd } from '../src/cars/physics.js';
 const world = (surf) => ({ meta: { riverLevel: -10 }, heightAt: () => 0, surfaceAt: () => surf, sdfAt: () => 100, sdfGrad: (x, z, o) => o });
 const dt = 1 / 120, deg = (r) => (r * 180) / Math.PI;
 const argv = process.argv.slice(2);
@@ -11,6 +11,7 @@ const bare = !argv.includes('donut=1');
 if (!bare) setDonutHelp(true);
 const [onlyId, onlySurf] = argv.filter((a) => a !== 'donut=1' && a !== 'spin=0');
 if (argv.includes('spin=0')) setDonutSpin(false);     // (?donutspin=0, as before 30 Dec 2026)
+if (argv.includes('awd=0')) setDonutAwd(false);      // (?donutawd=0, as before 31 Dec 2026)
 let ok = true;
 for (const [surf, name] of [[0, 'grass'], [2, 'gravel'], [1, 'tarmac']]) {
   if (onlySurf !== undefined && +onlySurf !== surf) continue;

@@ -48,7 +48,7 @@ import { drawn, learnFrom, sentAhead } from './cardfree.js';
 import { createDynres, cardLate } from './dynres.js';
 import { sizedBy } from './sized.js';
 import { createStrain } from './strain.js';
-import { createCardTrust } from './cardtrust.js';
+import { createCardTrust, keptRead } from './cardtrust.js';
 import { createEvenClock } from './evenclock.js';
 import { createSpotSharp } from './spotsharp.js';
 import { createCool } from './cool.js';
@@ -336,7 +336,7 @@ quality.realTrees = params.get('trees') !== 'old';
 quality.treePics = +params.get('treepics') || (smallPhone ? 0.5 : 1);      // (each way: PX in src/world/realtrees.js)
 if (params.get('donut') === '1') { setDonutHelp(true); console.info('donut helper on (?donut=1)'); }
 if (params.get('donutspin') === '0') { setDonutSpin(false); console.info('donuts of rear-driven cars straighten as before (?donutspin=0)'); }
-if (params.get('donutawd') === '1') { setDonutAwd(true); console.info('donuts of four-wheel-drive cars go on turning, the rear axle free (?donutawd=1)'); }
+if (params.get('donutawd') === '0') { setDonutAwd(false); console.info('donuts of four-wheel-drive cars straighten as before (?donutawd=0)'); }
 if (params.get('turnin') === 'normal') { setTurnIn('normal'); console.info('old fixed steering into a slide (?turnin=normal)'); }
 if (params.get('inward') === '0') { setInward(false); console.info('held steering stops at the grip limit (?inward=0)'); }
 // cars with an engine start like manuals (clutch drop); ?launch=0 brings back the torque converter,
@@ -967,16 +967,16 @@ const gpuTimer = createGpuTimer(renderer.getContext());
 // finished after the screen's refresh, which neither the hitch account nor the average above can see)
 const cardFrames = createCardFrames();
 // whether that timer can be believed (src/cardtrust.js; Martin, 24 Dec 2026: his Mac's reads longer than there is time for)
-const cardTrust = createCardTrust();
+const cardTrust = createCardTrust(keptRead(`${gpu.renderer} ${/(?:Chrome|Firefox|Version)\/\d+/.exec(navigator.userAgent)?.[0] || ''}`));
 // and one it cannot, but which reads far more than it does when all is well (src/strain.js; ?strain=0)
 const strain = params.get('strain') !== '0' ? createStrain() : null;
 gpuTimer.each = (ms, what) => {
   if (what >= CARD_START) { startW?.note(what - CARD_START, ms); return; }      // (a view of the start's weighing, `startWeigh`: no frame)
   const driving = mode === 'drive' && !readyOn && !barOrGhost() && !document.hidden;
-  cardFrames.note(ms, what, gfx.meter.frame, driving);
+  cardFrames.note(cardTrust.fair(ms), what, gfx.meter.frame, driving);
   // (a frame that sent something or drew a thing for the first time is long for its own reason: not judged)
   { const w = weighing(); if (w) { if (!(what & (CARD_SENT | CARD_FIRST))) w.note(ms); return; } }      // (the effect weigh's frames: nothing else judges them)
-  if (cardTrust.wrong) { if (driving && !(what & (CARD_SENT | CARD_FIRST))) strain?.card(ms); return; }
+  if (cardTrust.wrong) { cardTrust.card(ms); if (driving && !(what & (CARD_SENT | CARD_FIRST))) strain?.card(ms); return; }
   cardTrust.card(ms);
   if (!driving) hold.reset(); else if (!(what & (CARD_SENT | CARD_FIRST))) { holdTo(hold.note(ms, gfx.meter.frame)); cardPeak = Math.max(cardPeak, ms); }
 };
@@ -2154,7 +2154,7 @@ function timerWrong() {
 }
 // for the options window: what is held now and what it bought, or that nothing the game gives up helps
 function holdLine() {
-  if (cardTrust.wrong) return `that timer is left out of account: ${cardTrust.read.toFixed(1)} ms a frame where there were ${cardTrust.had.toFixed(1)} cannot be${strain?.sharp < 1 ? `; it reads far over it, so ${Math.round(strain.sharp * 100)} % sharp at most` : ''}${holdAt ? `; given up all the same, out of sight: ${HOLD.slice(0, holdAt).map((h) => h[0]).join(', ')}` : ''}`;
+  if (cardTrust.wrong) return `nothing goes by that timer: it read ${cardTrust.read.toFixed(1)} ms a frame where there were ${cardTrust.had.toFixed(1)}, counting work done side by side twice${strain?.sharp < 1 ? `; it reads far over it, so ${Math.round(strain.sharp * 100)} % sharp at most` : ''}${holdAt ? `; given up all the same, out of sight: ${HOLD.slice(0, holdAt).map((h) => h[0]).join(', ')}` : ''}`;
   if (hold.outside) return 'the card is late whatever the game gives up (something outside the game: another app on the card, a recording, the computer itself)' + (holdAt ? `; given up all the same, out of sight: ${HOLD.slice(0, holdAt).map((h) => h[0]).join(', ')}` : '');
   if (!holdAt) return '';
   const g = hold.gains, a = g.find((x) => x), z = g[holdAt] || a;
@@ -3792,7 +3792,7 @@ async function boot() {
       // (the NEW LAP RECORD / NEW PERSONAL BEST banners of a Pirita-Kose lap: Martin 1 Dec 2026, "when lap finished show
       // all the diffs and times etc as in the end of the toomemäe timed lap"; no race is on while a velodrome lap runs; they chime themselves)
       if (raceMode) raceMode.lap(lap, { rec: info.record, prev: info.prev, own: info.mine });
-      else if (info.record) audio.chime?.('record');
+      else if (info.record) audio.chime?.('lapRecord');
     },
     onEvent: (k) => {
       if (k === 'lap') { mp.lapMark('s'); mp.lapTell('s'); timedOn('velo'); if (car.rocket) refillTank(car.spec.id); }
@@ -3842,7 +3842,7 @@ async function boot() {
       // (a lap with a drift score always goes, as KART's do: a lap sideways is a slow one, seldom a best time)
       if ((info.send || info.record || lap.drift != null) && !lap.loop) mp.submitLap({ ...lap, cp: lap.splits ? RX_CPS.join(',') : undefined }, info.trace);
       if (raceMode && (RIGA || !raceMode.ghost)) raceMode.lap(lap, { rec: info.record, prev: info.prev, own: info.mine });
-      else if (info.record) audio.chime?.('record');
+      else if (info.record) audio.chime?.('lapRecord');
     },
     onEvent: (k) => {
       // (the circuit's lap given up without a toast: the rallycross's panel, the one shown from here, says so; its drive so far
@@ -3886,7 +3886,7 @@ async function boot() {
     onRun: (k, run, info) => {
       if (k === 'start') { mp.lapMark('s'); mp.lapTell('s', 0, null, 1); timedOn('raadi'); }
       if (k === 'cancel') mp.lapTell('x');
-      if (k === 'finish') { timedOn('raadi'); mp.lapMark('f', run.ms - (run.pen || 0) * 1000); mp.submitLap({ ...run, track: 'raadi' }, info?.trace); if (info?.record) audio.chime?.('record'); }
+      if (k === 'finish') { timedOn('raadi'); mp.lapMark('f', run.ms - (run.pen || 0) * 1000); mp.submitLap({ ...run, track: 'raadi' }, info?.trace); if (info?.record) audio.chime?.('lapRecord'); }
       // (the stage's own counts on /stats, Martin at the launch 26 Nov: "Make sure stats start coming through")
       stats.stage(k, k === 'finish' ? run : info?.why);
     },
@@ -6444,6 +6444,8 @@ function tyreDefaults() {
 // Graphics: AUTO follows the frame rate; HIGH / MEDIUM / LOW fix a level. Remembered per browser.
 const gfxNames = (i) => (i < 0 ? '?q=low' : `${i + 1} of ${gfx.levels.length}`);
 let gfxShown = 0;
+// (the card's time as near as it is known: a timer that has been found to read too long is put right by how much, src/cardtrust.js)
+const cardSays = () => (gpuTimer.ms == null ? '' : cardTrust.ratio > 1 ? `, graphics card about ${cardTrust.fair(gpuTimer.ms).toFixed(1)} (its timer says ${gpuTimer.ms.toFixed(1)}, ${cardTrust.ratio.toFixed(2)} times too long)` : `, graphics card ${gpuTimer.ms.toFixed(1)}`);
 function showGfx(force) {
   const now = performance.now();
   if (!force && now - gfxShown < 500) return;
@@ -6453,7 +6455,7 @@ function showGfx(force) {
   for (const b of $('#opt-pace').children) { b.classList.toggle('on', b.dataset.pace === steadyPace.choice); b.classList.toggle('hidden', !steadyPace.can(b.dataset.pace)); }
   const l = gfx.levels[gfx.level];
   const m = gfx.meter;
-  const fps = `${Math.round(1000 / m.frame)} FPS (game code ${m.js.toFixed(1)} [drawing ${part.draw.toFixed(1)}, building ${part.build.toFixed(1)}]${gpuTimer.ms != null ? `, graphics card ${gpuTimer.ms.toFixed(1)}` : ''} of ${m.frame.toFixed(1)} ms; late frames ${m.late}/2 s, longest ${Math.round(m.worst)} ms${lag.ms > m.frame * 2.5 ? `; picture ${Math.round(lag.ms)} ms behind` : ''})${hitches.line ? ` · ${hitches.line}` : ''}${cardFrames.line ? ` · ${cardFrames.line}` : ''}${holdLine() ? ` · ${holdLine()}` : ''}${look?.scale < 1 ? ` · the frame ${Math.round(look.scale * 100)} % as sharp, the card's pixels at their limit` : ''}`;
+  const fps = `${Math.round(1000 / m.frame)} FPS (game code ${m.js.toFixed(1)} [drawing ${part.draw.toFixed(1)}, building ${part.build.toFixed(1)}]${cardSays()} of ${m.frame.toFixed(1)} ms; late frames ${m.late}/2 s, longest ${Math.round(m.worst)} ms${lag.ms > m.frame * 2.5 ? `; picture ${Math.round(lag.ms)} ms behind` : ''})${hitches.line ? ` · ${hitches.line}` : ''}${cardFrames.line ? ` · ${cardFrames.line}` : ''}${holdLine() ? ` · ${holdLine()}` : ''}${look?.scale < 1 ? ` · the frame ${Math.round(look.scale * 100)} % as sharp, the card's pixels at their limit` : ''}`;
   $('#opt-gfxnow').textContent = gfx.mode === 'locked' ? `Fixed low by ?q=low · ${fps}`
     : `Now: level ${gfxNames(gfx.level)} · ${fps}${l ? ` · ${Math.round(l.dpr * 100)}% sharpness, ${l.shadow ? 'shadows' : gfx.eager ? 'no shadows (on at the next start or garage)' : 'no shadows'}` : ''}${gfx.mode === 'auto' && !gfx.auto ? ' · auto off in test runs' : ''}${gfx.cap != null && gfx.mode === 'auto' ? ` · kept at ${gfx.cap + 1} or lower after the game closed itself` : ''}${liteWhy ? ` · light mode (${liteWhy})` : ''}${xlow ? ` · simple ground, no edge smoothing (${xlow})` : ''}${gfx.capped ? ` · held at ${Math.round(gfx.capped)} FPS by the browser or the system (battery saver?): less detail would not make it faster` : ''}${steadyPace.line(paceBase) ? ` · ${steadyPace.line(paceBase)}` : ''}`;
 }

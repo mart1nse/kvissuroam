@@ -24,6 +24,7 @@ def hull(t, L, W, H, col, bands=(), bow=0.3, rake=0.0, sheer=0.0, deck=0x9a8f80,
     for a, b in zip(rows, rows[1:]):
         for i in range(m - 1): p, q = O[i], O[i + 1]; t.face(part, [at(p, a), at(q, a), at(q, b), at(p, b)], dim(tone((a + b) / 2), 0.965 + 0.05 * ((i * 7 + int(b * 3)) % 5) / 4) if plates else tone((a + b) / 2), ((p[0] + q[0]) * 0.02 + (abs(q[1] - p[1]) if p[0] > 0.2 * L else 0), (p[1] + q[1]) or 0.01, 0))
         p, q = O[0], O[-1]; t.face(part, [at(p, a), at(q, a), at(q, b), at(p, b)], tone((a + b) / 2), (-1, 0, 0))
+    if deck is None: return O                                                       # (the boat lays its own)
     D = [at(p, H) for p in O]; t.face('wood' if part == 'metal' and not plates else part, [(p[0], p[1], p[2] - 0.05) for p in D], deck, (0, 0, 1))
     return O
 

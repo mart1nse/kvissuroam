@@ -1,11 +1,12 @@
 // The beds of loose sand and pebbles beside the Biķernieki circuit under the wheels (Martin, 30 Dec 2026: "Make sand a bit more draggy and perhaps
 // also a touch wavy with the car reacting to it"; `&biksand=0` without: plain flat gravel, as until then). Each wheel by itself (world.verge,
-// src/cars/physics.js): it sinks in and is held back (DRAG more, where gravel by itself drags 0.03 of the weight), and it stands as high as soft
-// waves some 5 to 9 m long are there, so the body nods, leans and is nudged to a side by the slopes. Its grip is the gravel's. All of it comes in
+// src/cars/physics.js): it sinks in and is held back, PULL more as a car pulls away and up to DRAG from FULL m/s on (gravel by itself drags 0.03 of the
+// weight; he, 31 Dec: "more draggier, currently i am able to accelerate nicely there"), so a car gets out by itself but gathers no speed; and it stands
+// as high as soft waves some 5 to 9 m long are there, so the body nods, leans and is nudged to a side by the slopes. Its grip is the gravel's. All of it comes in
 // over EDGE m from a bed's border: no step to drive onto. The ground's program lights the very same waves (WAVES_GLSL, src/world/terrain.js).
 // Not the big fields by the rallycross's loop, which are grown over, nor the speedway's shale (speedruts.js).
 export const SAND_FEEL = !/[?&]biksand=0/.test(globalThis.location?.search || '');
-export const DRAG = 0.08, DEEP = 0.1, EDGE = 1.5;     // of the weight; m from a wave's top to its foot, which is how far a tyre sinks in there; m
+export const PULL = 0.05, DRAG = 0.6, FULL = 14, DEEP = 0.1, EDGE = 1.5;     // of the weight, both; m/s; m from a wave's top to its foot, as far as a tyre sinks in; m
 const X0 = 7600, Z0 = -1700;                          // (counted from here: a phone's figures are coarse 8 km from the map's middle)
 // each wave: how much of the whole, its turns a metre along x and z, where it begins. No two lie the same way, so the wheels of a car never go up and down together
 const W = [[0.4, 0.62, 0.36, 0.3], [0.32, -0.41, 0.74, 1.9], [0.16, 1.05, -0.58, 4.1], [0.12, 0.25, 1.24, 2.6]];
@@ -49,8 +50,8 @@ export function createSand(rings, loose) {
     const t = Math.sqrt(near) / EDGE;
     return t * t * (3 - 2 * t);
   }
-  // into out[o..]: the share of the grip, how far the wheel stands lower (m), more rolling drag (of its load)
-  function at(x, z, out, o = 0) {
+  // into out[o..]: the share of the grip, how far the wheel stands lower (m), more rolling drag (of its load) at go m/s
+  function at(x, z, out, o = 0, go = FULL) {
     out[o] = 1; out[o + 1] = 0; out[o + 2] = 0;
     for (let i = 0; i < n; i++) {
       const b = i * 4;
@@ -58,7 +59,8 @@ export function createSand(rings, loose) {
       const k = deep(i, x, z);
       if (k === 0) continue;
       if (!loose(x, z)) return false;
-      out[o + 1] = DEEP * wave(x, z) * k; out[o + 2] = DRAG * k;
+      const f = Math.min(1, go / FULL);
+      out[o + 1] = DEEP * wave(x, z) * k; out[o + 2] = (PULL + (DRAG - PULL) * f * (1.5 - 0.5 * f)) * k;
       return true;
     }
     return false;

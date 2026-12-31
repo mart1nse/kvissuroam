@@ -533,6 +533,9 @@ enough to make that happen at DRIVE.
     sharpness steps and AUTO saw a card that was late whatever was given up. `src/cardtrust.js` holds what it reads against the time
     there was and leaves it out of account for the visit once it is a tenth over that twice in a row. So what goes by the card's
     time asks `cardNow()` (null then), never `gpuTimer.ms` by itself.
+    Why it does (31 Dec 2026, from the source of what Chrome draws with there, not measured on his): a frame goes to that card in batches of 16 passes, worked on side by side, and the timer says the sum of their times; 23 passes
+    at Biķernieki, 11 in a Tartu street. So a pass more can cost far more there than it is worth. What is SHOWN is put right by how much too long it has been found to read (`cardTrust.fair`; `node tools/card-fair-test.mjs`), what
+    steers is not: a new line that shows the card's time goes through it.
     The hold's first steps, the car's and the water's mirrors drawn in fewer frames, are taken then and stay for the visit (28 Dec 2026, Martin's Mac round the Kaubamaja and Raekoja plats: "some stutters"; the
     timer was out of account, so the hold gave up nothing while two frames in three were at the card's limit). So a step goes before the first one without `mirror` in its name in `HOLD` only if nobody can see it.
   - One heavy stretch was for good. A card with time to spare slows its own clock and reads some four fifths busy whatever it
@@ -3403,7 +3406,7 @@ the sources, the tools in order and the checks.
   by `dress.py`): a new thing takes the usual paints and has it by itself, no picture of its own. And it falls by its weight in `src/world/riga/bikloose.js`; one with boxes in the plan names them in `FEET` there.
 - The forest is the laser's trees one by one. Something that stands up by itself (a mast, a stand) reads as a tree there: `plan.py` says where none may stand.
 - The recordings and street photographs are for looking at only; no people, no real firm's name, the graffiti all invented.
-- Its beds of loose sand and pebbles hold a car back and lie in soft waves it nods and leans over (30 Dec 2026, Martin; `src/world/riga/biksand.js`; `?biksand=0`): by each wheel's own place (`world.verge`), on every device alike, and the ground's
+- Its beds of loose sand and pebbles hold a car back and lie in soft waves it nods and leans over (30 Dec 2026, Martin; `src/world/riga/biksand.js`; `?biksand=0`), since 31 Dec so hard that no car gathers speed there (the drag grows with speed): by each wheel's own place (`world.verge`), on every device alike, and the ground's
   program lights the same waves, so a figure is changed there alone. A new bed is a `gravel` or `sand` area of the plan. Not the rallycross's fields nor the speedway. `node tools/bik-sand-test.mjs` (no page, seconds).
 - All of Riga steers as Rapla does, lock and quickness against a wide slide (`raplas` in `src/main.js`; Martin, 29 Dec 2026, his pick after simulated laps on both tracks).
 - `node tools/bikernieki-test.mjs` (dev server; `only=road|walls|laps`) and `node tools/bikernieki-limits-test.mjs` (no page) after any change to the course, the walls

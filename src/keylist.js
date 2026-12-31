@@ -36,6 +36,7 @@ export function keyListHtml(o) {
     [o.wasd ? '7' : '7 D', 'up from the car; the same key, C or Esc brings you back to it'],
     ['8', 'you drive the car and the drone follows with that shot; again, and you fly on from there'],
     ['9', 'the drone stays where it is and you drive, in its picture or out of it; again, and you fly on'],
+    ['0', 'a scenic shot of where you are, found by itself, mostly through a long lens from far off; you drive in it. Again for another one'],
     [o.wasd ? 'W S' : '↑ ↓', 'fly forward / back'], [o.wasd ? 'A D' : '← →', 'turn'], ['1 2', 'up / down'], ['3 4', 'left / right without turning'],
   ], 'Drag the picture with the mouse to look around, scroll to zoom. The car brakes and waits; a lap ends, and there is no drone in a race.']);
   groups.push(['MOVING THE CAR', [

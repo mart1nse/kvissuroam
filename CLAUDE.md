@@ -2197,7 +2197,10 @@ Martin: "drone flight ... pressing D makes the cam go up ... the controls contro
 - One's own car is heard from where that camera is (the same day; Martin: "a nice long low shot and the car coming toward or going awa"; `src/audio-ear.js`; `?dronesound=0`): level, air, the time sound takes and so the falling note,
   its side, a house between, more of the street's ringing the further off. It is put in between only while the drone has the view (`drone.ears`), so the car's own views sound as they did; a new sound of our car needs nothing for it as long as it goes
   into the car's bus or `space.burst`, never straight to `master`. `node tools/drone-sound-test.mjs` (no page, seconds); to hear it `tools/engine-space-demo.mjs <dir> cgt --by=260`.
-- `node --import ./tools/draw-nothing.mjs tools/drone-test.mjs only=fly|walls|ways|fix|spot|reset|phone [q=city=...]` (dev server, a minute a part).
+- 0 finds a shot for itself and leaves the camera standing as 9 does (31 Dec 2026; Martin: "some very picturuesque stunning shot. moreoften thsat not try to find a long shot with high zooml far away, that gives some nice foregroudn and
+  background"; `src/scenic.js`). It knows no place by name: squares of 3 m round the car say where it could stand and what is before and behind the car, and the best few are really drawn, 192 by 108 dots, in the dark. So a new place needs nothing for it;
+  what makes a picture good is the two lines of `score`, and a change there is judged by pictures in several cities, never by the figures.
+- `node --import ./tools/draw-nothing.mjs tools/drone-test.mjs only=fly|walls|ways|fix|spot|scene|reset|phone [q=city=...]` (dev server, a minute a part).
 
 ## Moving between cities, rooms and tracks (29 Nov 2026)
 A player can leave any place by any way out: the track buttons, H, R, a map jump, the garage's DRIVE with any

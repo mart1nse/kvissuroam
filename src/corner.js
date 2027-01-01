@@ -29,6 +29,7 @@
 import { sizeTo } from './sized.js';
 import { shadowRead } from './shadowread.js';
 import * as THREE from 'three';
+import { pattern, turned, still } from './pattern.js';
 
 const REACH = 1.1;                // m round a point that shade it
 const WIDE = 4.2;                 // and of every other point where the shade is deep
@@ -94,6 +95,7 @@ uniform mat4 uSunMat, uInv;             // the camera's space to the shadow pict
 uniform int uGoers;                     // the cars that drive: how many, the camera's space to each one's own,
 uniform mat4 uGoIn[${GOERS}];
 uniform vec4 uGoBox[${GOERS}], uGoAt[${GOERS}];      // its half width, height and half length and how far its corners are from its middle, and that middle as the camera sees it (w, on stairs: how far out its tyres reach)
+uniform vec3 uPat;                      // (src/pattern.js)
 uniform float uMark;                    // 1: no shade, only where a driving car stands
 uniform vec2 uDeep;                     // how strong the wide shade is, and how light a worn edge
 in vec2 vUv;
@@ -117,7 +119,7 @@ void main() {
   float z = texelFetch(tDepth, at, 0).r;
   vec3 c = spot(at);
   if (uMark > 0.5) { wasAt(c, z, at); outColor = vec4(CLEAR, 0.0, farPut(z >= 0.99999 ? 4000.0 : -c.z, onCar)); return; }
-  float d = -c.z, n1 = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))) + uTurn);
+  float d = -c.z, n1 = ${pattern('uPat')};
   float shade = 1.0, air = 0.0, car = 0.0;
   bool under = false;
   if (d < 90.0 && d > 1.2 && z < 0.99999) {
@@ -230,7 +232,7 @@ void main() {
       if (abs(carGet(h.ba) - car) < 0.5 && (z >= 0.99999 || abs(farGet(h.ba) - was.w) < 0.08 * was.w + 0.1)) { sum += h.r * w; ws += w; }
     }
     addAir = 0.08;
-    if (ws > 0.1) { old.r = sum / ws; add = under ? 0.0 : 0.09; }
+    if (ws > 0.1) { old.r = sum / ws; add = under ? 0.0 : 0.09 - 0.04 * onCar; }
     else if (car < 0.5 && left > 0.1) { old.r = CLEAR; add = 0.09; }      // (come out from behind a car: its shade comes by and by)
     else { old.r = CLEAR; add = 0.2; }      // (come into view behind anything else: one frame's few looks, shown whole, stood as black specks round every leaf and post)
   }
@@ -243,7 +245,7 @@ void main() {
 // `was`: the lines that say where a point stood in the frame before (src/temporal.js, wasAt), and `shared` their uniforms
 export function createCorner({ phone = false, deep = false, was, shared }) {
   const u = {
-    ...shared, uMark: { value: 0 }, uDeep: { value: new THREE.Vector2(1, 0.3) }, uKeep: { value: 0 }, tOld: { value: null }, tSun: { value: null }, uTurn: { value: 0 }, uPxM: { value: 1 }, uSunOn: { value: new THREE.Vector4() }, uSunMat: { value: new THREE.Matrix4() },
+    ...shared, uMark: { value: 0 }, uDeep: { value: new THREE.Vector2(1, 0.3) }, uKeep: { value: 0 }, tOld: { value: null }, tSun: { value: null }, uTurn: { value: 0 }, uPat: { value: still() }, uPxM: { value: 1 }, uSunOn: { value: new THREE.Vector4() }, uSunMat: { value: new THREE.Matrix4() },
     uGoers: { value: 0 }, uGoIn: { value: Array.from({ length: GOERS }, () => new THREE.Matrix4()) }, uGoBox: { value: Array.from({ length: GOERS }, () => new THREE.Vector4()) }, uGoAt: { value: Array.from({ length: GOERS }, () => new THREE.Vector4()) },
   };
   const mat = new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: VERT, fragmentShader: FRAG(was), uniforms: u, defines: { POINTS: phone ? 5 : 6, ...(phone ? {} : { SHAFTS: '' }), ...(deep ? { DEEP: '' } : {}) }, depthTest: false, depthWrite: false, toneMapped: false, fog: false });
@@ -274,7 +276,7 @@ export function createCorner({ phone = false, deep = false, was, shared }) {
       api.follows = u.uKeep.value > 0;      // (`before` is the frame before's)
       last = frameNo;
       no = (no + 1) % 64;
-      u.uTurn.value = (no * 0.618034) % 1;
+      u.uTurn.value = (no * 0.618034) % 1; turned(u.uPat.value, no);
       u.uPxM.value = 0.5 * h * camera.projectionMatrix.elements[5];
       u.tOld.value = kept[now].texture;
       u.uGoers.value = goers;

@@ -263,6 +263,20 @@ uniform float uAA;         // the edges smoothed (see smoothEdge; 0: not)
 uniform float uCrisp, uAir;
 uniform sampler2D tCorner;
 #endif
+#ifdef OWN_CRISP
+uniform highp sampler2D tOwn;      // the frame's depths
+uniform float uOwn;                // the own car's sharpening on top of uCrisp (0: none)
+uniform vec2 uOwnPx;               // a pixel and a half of the frame
+uniform vec4 uOwnIn;               // the part of the screen it is in: from (xy), to (zw)
+uniform highp mat4 uOwnTo;         // the screen and its depth to the car's own space
+uniform highp vec3 uOwnLo, uOwnHi; // its box there,
+uniform highp vec4 uOwnRoad;       // and the road under it
+float ownAt(vec2 uv) {
+  highp vec4 c = uOwnTo * vec4(vec3(uv, texture2D(tOwn, uv).r) * 2.0 - 1.0, 1.0);
+  highp vec3 p = c.xyz / c.w;
+  return all(greaterThan(p, uOwnLo)) && all(lessThan(p, uOwnHi)) && dot(uOwnRoad, vec4(p, 1.0)) > 0.1 ? 1.0 : 0.0;
+}
+#endif
 uniform float uGlow, uCurve, uSat, uGreen, uVig, uGrain, uTime;
 uniform float uHalo, uPrint;     // (light bleeding warm round what is bright, and a cinema print's colours: the looks' halo, print; 0 as before)
 uniform float uFilm, uFringe;   // (film grain's shape and a lens's colour fringe at the frame's edges: the looks' film, fringe; 0 as before)
@@ -378,7 +392,16 @@ void main() {
     vec3 d = texture2D(tMap, vUv - vec2(0.0, uPx.y)).rgb, e = texture2D(tMap, vUv + vec2(0.0, uPx.y)).rgb;
     vec3 lo = min(c, min(min(a, b), min(d, e))), hi = max(c, max(max(a, b), max(d, e)));
     vec3 amp = clamp(min(lo, 1.0 - hi) / max(hi, vec3(0.001)), 0.0, 1.0);
-    c = clamp(c + (c - (a + b + d + e) * 0.25) * uCrisp * sqrt(amp), lo, hi);
+    float crisp = uCrisp;
+#ifdef OWN_CRISP
+    // (the player's own car sharper, for the detail a big screen's smaller frame takes off it: OWN_CRISP below. Only where four points a pixel and a half of
+    // the frame off are the car's as well: its outline is another pixel in every frame, and would blink between the two)
+    if (uOwn > 0.0 && all(greaterThan(vUv, uOwnIn.xy)) && all(lessThan(vUv, uOwnIn.zw))) {
+      vec2 o = uOwnPx;
+      crisp += uOwn * ownAt(vUv + o) * ownAt(vUv - o) * ownAt(vUv + vec2(o.x, -o.y)) * ownAt(vUv + vec2(-o.x, o.y));
+    }
+#endif
+    c = clamp(c + (c - (a + b + d + e) * 0.25) * crisp * sqrt(amp), lo, hi);
   }
 #endif
 #ifndef LEAN
@@ -653,6 +676,10 @@ const FRAME_MP = +((typeof location !== 'undefined' && new URLSearchParams(locat
 export const builtK = (px, mp = FRAME_MP) => (mp > 0 && px > mp * 1e6 ? Math.min(px > 5e6 ? 1.5 : 1.35, (px / (mp * 1e6)) ** 0.4) : 1);
 const BIG_FRAME = 2.6e6;          // pixels of the frame over which its edge smoothing is two samples (see fit)
 // ?dofshow=1: the frame's distances as grey (white far), to see what the lens blur goes by
+// The player's own car sharper where the frame is drawn smaller than the canvas (`builtK`): since that came it had a seventh less fine detail at 2560 x 1440 (Martin, 1 Jan
+// 2027: "have perhaps any changes in the past week or so reduced car sharpness? ... i mean my own car"). More of the finish's sharpening on the car alone, all of it at 1.35 times
+// smaller, none where the frame is whole; no pixel more is drawn. Not a phone. `?owncrisp=0` without, another figure to try one.
+const OWN_CRISP = +((typeof location !== 'undefined' && new URLSearchParams(location.search).get('owncrisp')) || 0.5) * (typeof location !== 'undefined' && /[?&]owncrisp=0(&|$)/.test(location.search) ? 0 : 1);
 const DOF_SHOW = typeof location !== 'undefined' && /[?&]dofshow=1/.test(location.search);
 // ?fxaa=0: the finish smooths no edges (smoothEdge)
 const FXAA = !(typeof location !== 'undefined' && /[?&]fxaa=0/.test(location.search));
@@ -731,7 +758,9 @@ export function createLook(renderer, { samples = 0, stretch = false, temporal = 
     uDark: { value: new THREE.Vector3(...look.dark) }, uLight: { value: new THREE.Vector3(...look.light) },
     uFlow: { value: new THREE.Vector4(0.5, 0.5, 0, 1) }, uFlowSide: { value: 1 }, uKeep: { value: new THREE.Vector4(0.5, 0.5, 0, 0) },
     uSun: { value: new THREE.Vector3(0.5, 0.5, 0) }, uShaft: { value: 0 }, uLens: { value: 0 }, uMist: { value: 0 }, uFogGrain: { value: look.fogGrain || 0 }, uFogCol: { value: new THREE.Vector3(0.88, 0.56, 0.71) }, ...(sunTint ? { uSunTint: { value: sunTint } } : {}),
-  }, { ...(DOF_SHOW ? { DOF_SHOW: '' } : {}), ...(LIGHT_PASS ? { LIGHT_SMALL: '' } : {}), ...(temporal ? { BUILT_UP: '' } : {}), ...(sunTint ? { SUN_TINT: '' } : {}), ...(rays ? { SUN_RAYS: '' } : {}) });
+  }, { ...(DOF_SHOW ? { DOF_SHOW: '' } : {}), ...(LIGHT_PASS ? { LIGHT_SMALL: '' } : {}), ...(temporal ? { BUILT_UP: '' } : {}), ...(temporal && !stretch && OWN_CRISP > 0 ? { OWN_CRISP: '' } : {}), ...(sunTint ? { SUN_TINT: '' } : {}), ...(rays ? { SUN_RAYS: '' } : {}) });
+  if (temporal && !stretch) Object.assign(fin.uniforms, { tOwn: { value: null }, uOwn: { value: 0 }, uOwnPx: { value: new THREE.Vector2() }, uOwnIn: { value: temporal.own.at }, uOwnTo: { value: temporal.own.to }, uOwnLo: { value: temporal.own.lo }, uOwnHi: { value: temporal.own.hi }, uOwnRoad: { value: temporal.own.road } });
+  let ownCrisp = OWN_CRISP;
   if (rays) fin.uniforms.uLit = { value: 0 };
   // The finish of the bottom rungs, where nothing of the glow is drawn: the grade, the light added and the stretch alone, the rest left out of the program (28 Dec 2026, "a light rich
   // page for office laptops"). The same values, the same picture: what it leaves out is at 0 there. Made with the others, behind the first bar
@@ -851,6 +880,8 @@ export function createLook(renderer, { samples = 0, stretch = false, temporal = 
     // more of the built-up picture's sharpening where the canvas itself is smaller than the screen and the browser stretches it (a computer's
     // low rungs, `canvasDpr` in src/main.js): the four reads it takes are paid for already
     get crispUp() { return crispUp; }, set crispUp(v) { crispUp = v > 0 ? Math.min(2, v) : 0; },
+    // the own car's sharpening, to compare (OWN_CRISP; 0: none)
+    get ownCrisp() { return ownCrisp; }, set ownCrisp(v) { ownCrisp = v > 0 ? Math.min(2, v) : 0; },
     // the frame drawn that much less sharp than the canvas on any device, the finish stretching it: what holds the
     // screen's refresh on a card at its limit (src/hold.js; 1: as sharp as the canvas, 1.5 at most). The frame's
     // picture and the glow's are made anew at the next frame, so this changes seldom.
@@ -968,6 +999,7 @@ export function createLook(renderer, { samples = 0, stretch = false, temporal = 
         fin.uniforms.tMap.value = done; fin.uniforms.tGlow.value = from.texture; fin.uniforms.tBright.value = dn[1].texture;
         if (built) fin.uniforms.uPx.value.set(1 / buf.x, 1 / buf.y); else fin.uniforms.uPx.value.set(1 / w, 1 / h);
         fin.uniforms.uAA.value = aa && !built && !(leanM && !glow) ? 1 : 0; fin.uniforms.uCrisp.value = built ? (look.crisp ?? 0.35) + crispUp : 0;
+        if (fin.uniforms.uOwn) { fin.uniforms.tOwn.value = built ? frame.depthTexture : null; fin.uniforms.uOwnPx.value.set(1.5 / w, 1.5 / h); fin.uniforms.uOwn.value = built && temporal.own.seen ? ownCrisp * Math.min(1, Math.max(0, (buf.x / w - 1) / 0.35)) : 0; }
         fin.uniforms.uAir.value = built && glow ? temporal.air : 0; fin.uniforms.tCorner.value = built && temporal.air > 0 ? temporal.corner.texture : null;
         fin.uniforms.uGlow.value = passes ? look.glow : 0;
         fin.uniforms.uShaft.value = passes ? look.shaft || 0 : 0; fin.uniforms.uLens.value = glow ? look.lens || 0 : 0; fin.uniforms.uMist.value = passes ? look.mist || 0 : 0;

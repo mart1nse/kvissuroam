@@ -26,6 +26,7 @@ import { letTextsGo } from './shadertexts.js';
 import { LEAVES, LIT } from './wetalpha.js';
 import { ROOM, ROOMS } from './world/rooms.js';
 import { createTemporal, sharperPictures, CARS as MOVERS } from './temporal.js';
+import { pattern, turned, still as unturned } from './pattern.js';
 import { LED_LOOK } from './fogblack.js';
 import { createSkyline } from './skyline.js';
 import { createReflect, carFacing, CAR_FACING, envFade, ENV_FADE, CAR_LIFT, CAR_ROAD, CAR_DAPPLE } from './reflect.js';
@@ -706,7 +707,7 @@ function moversPut() {
     roadUnder(moveRoad[n], g, hw, hl, wideOf(hw, wheels, spec));
     temporal.mover(g, moveLo[n], moveHi[n], moveRoad[n], beam); n++;
   };
-  if (model && car) { put(model.group, car.halfWid, car.halfLen, carLights?.beam(''), model.wheels, car.spec); if (model.group.visible) small?.goes(model.group.matrixWorld, car.halfWid + BOX_W, boxTop(car.halfLen), car.halfLen + BOX_L, moveRoad[0][5]); }
+  if (model && car) { put(model.group, car.halfWid, car.halfLen, carLights?.beam(''), model.wheels, car.spec); if (model.group.visible) temporal.own.o = model.group; if (model.group.visible) small?.goes(model.group.matrixWorld, car.halfWid + BOX_W, boxTop(car.halfLen), car.halfLen + BOX_L, moveRoad[0][5]); }
   if (skywheel) { n = skywheel.moving(temporal, n, MOVERS, small, true); }
   if (!mp) return;
   moverCars.length = 0;
@@ -1151,6 +1152,19 @@ if (SOFT_FAR) {
     THREE.UniformsLib.lights.shadeSoft = { value: SHADE_SOFT };
   }
 }
+// And the pattern those reads are turned by goes on from frame to frame wherever the picture is built up over several, its streaks another way each time (src/pattern.js):
+// it stood still on the screen, and lay as fine diagonal lines along every soft edge of a shadow.
+let shadePatNo = 0;
+const SHADE_PAT = BUILT_UP && !isTouch && params.get('turnpattern') !== '0' ? unturned() : null;
+if (SHADE_PAT) {
+  const n0 = THREE.ShaderChunk.shadowmap_pars_fragment, f = 'float interleavedGradientNoise( vec2 position ) {', l = 'return fract( 52.9829189 * fract( dot( position, vec2( 0.06711056, 0.00583715 ) ) ) );';
+  if (!n0.includes(f) || !n0.includes(l)) console.warn('the shadow\'s pattern: three\'s lines not found');
+  else {
+    THREE.ShaderChunk.shadowmap_pars_fragment = n0.replace(f, () => `uniform vec3 shadePat;\n\t\t${f}`).replace(l, () => `return ${pattern('shadePat', 'position')};`);
+    for (const k in THREE.ShaderLib) { const u = THREE.ShaderLib[k].uniforms; if (u && u.directionalLights) u.shadePat = { value: SHADE_PAT }; }
+    THREE.UniformsLib.lights.shadePat = { value: SHADE_PAT };
+  }
+}
 // (and three's own five reads, on Windows: src/shadowread.js)
 if (OWN_SLOPES) THREE.ShaderChunk.shadowmap_pars_fragment = THREE.ShaderChunk.shadowmap_pars_fragment.replace(/texture\( shadowMap, (vec3\( shadowCoord\.xy \+ vogelDiskSample\( \d, 5, phi \) \* radius, shadowCoord\.z \)) \)/g, (_, at) => shadowRead('shadowMap', at));
 const FAR_TONE = { value: (() => { const m = /[?&]fartone=([\d.]+)/.exec(location.search); return m ? Math.min(0.95, +m[1]) : 0.55; })() };
@@ -1432,7 +1446,8 @@ function placeHaze(x, z) {
   lowCloudPut();
   fogOdo();
   { const c = lights.sun.shadow.camera; FOG_SHADE.y = sunBox.reach; FOG_SHADE.z = c.far - c.near; }      // (the fog shadows' reach and depth)
-  if (SOFT_FAR) { SHADE_SOFT.x = (SHADE_SOFT.x + 0.618034) % 1; SHADE_SOFT.y = temporal?.on ? northLook.soft : 0; SHADE_SOFT.z = 1 / FOG_SHADE.z; }
+  if (SHADE_PAT) { if (temporal?.on) turned(SHADE_PAT, ++shadePatNo & 63); else Object.assign(SHADE_PAT, unturned()); }
+  if (SOFT_FAR) { SHADE_SOFT.x = SHADE_PAT ? 0 : (SHADE_SOFT.x + 0.618034) % 1; SHADE_SOFT.y = temporal?.on ? northLook.soft : 0; SHADE_SOFT.z = 1 / FOG_SHADE.z; }
   const smooth = (k) => { k = Math.min(1, Math.max(0, k)); return k * k * (3 - 2 * k); };
   const e = HAZE.town ? 0 : smooth((Math.hypot(x - HAZE.x, z - HAZE.z) - HAZE.r0) / (HAZE.r1 - HAZE.r0));
   const near = HAZE.at[0] + (HAZE.away[0] - HAZE.at[0]) * e;

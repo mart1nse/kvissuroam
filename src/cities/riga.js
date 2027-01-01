@@ -53,6 +53,7 @@ export { BIKRX_LAP, BIKRX_LAPS } from '../race/bikrxrace.js';
 export { createRxLap } from '../race/rxlap.js';
 import { shaleTop, shaleKnown } from '../world/riga/speedway.js';
 export { createSpeedway } from '../world/riga/speedway.js';         // the speedway oval beside its start straight (tools/riga/speedway/README.md)
+export { createBetween } from '../world/riga/between.js';          // the apron, fence, hut and yard between the two (tools/riga/between/README.md)
 export { createSpeedTrack } from '../race/speedlap.js';              // and its timed lap
 
 import BIK from '../race/bikernieki.json';

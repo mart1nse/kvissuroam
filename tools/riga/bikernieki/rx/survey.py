@@ -53,7 +53,7 @@ RUNS = [
 THINGS = [
     ('rxarm', 3.0, 'L', 1.6, 'on'), ('rxfinish', -6.0, 'L', 2.4, 'road'),
     ('rxsplit', 86.0, 'L', 1.4, 'on'), ('rxwrap', 128.0, 'L', 1.6, 'on'), ('rxflex', 97, 'L', 1.0, 'on'), ('rxflex', 117.5, 'L', 1.0, 'on'),
-    ('rxlight', 72, 'R', 3.0, 'on'), ('rxflag1', 150, 'L', 4.4, 'road'), ('rxflag2', 160, 'L', 4.6, 'road'), ('rxflag1', 170, 'L', 4.6, 'road'),
+    ('rxlight', 80, 'R', 4.0, 'on'), ('rxflag1', 150, 'L', 4.4, 'road'), ('rxflag2', 160, 'L', 4.6, 'road'), ('rxflag1', 170, 'L', 4.6, 'road'),
     ('rxtent', 178, 'L', 6.0, 'road'), ('rxtentw', 184, 'L', 6.0, 'road'),
     ('rxwrap', 274, 'L', 1.6, 'on'), ('rxwrap', 314.5, 'L', 1.5, 'on'), ('rxflex', 281, 'L', 1.05, 'on'), ('rxlight', 299, 'R', 3.0, 'on'),
     ('rxhut', 338, 'L', 5.0, 'road'), ('rxflag2', 330, 'L', 4.4, 'road'), ('rxwrap', 432.5, 'L', 1.5, 'on'), ('rxcage', 490, 'R', 3.2, 'road'), ('rxwire', 436, 'R', 2.4, 'on'),

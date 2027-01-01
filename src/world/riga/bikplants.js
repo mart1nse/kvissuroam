@@ -9,9 +9,9 @@ import PLAN from './bikernieki-plan.json';
 const TINT = { green: [1, 1, 1], dark: [0.62, 0.74, 0.62], lime: [1.35, 1.3, 0.7], yellow: [1.9, 1.35, 0.5], red: [1.8, 0.7, 0.6], copper: [1.5, 0.88, 0.62], dry: [1.25, 0.95, 0.8], thuja: [0.5, 0.74, 0.56] };
 const SQUARE = 110;
 
-export function* plants(group, h, { shadows = true, phone = false } = {}) {
+export function* plants(group, h, { shadows = true, phone = false, list = PLAN.plants || [] } = {}) {
   const all = new Map();
-  for (const p of PLAN.plants || []) { const k = `${Math.floor(p[1] / SQUARE)} ${Math.floor(p[2] / SQUARE)}`; let l = all.get(k); if (!l) all.set(k, (l = [])); l.push(p); }
+  for (const p of list) { const k = `${Math.floor(p[1] / SQUARE)} ${Math.floor(p[2] / SQUARE)}`; let l = all.get(k); if (!l) all.set(k, (l = [])); l.push(p); }
   for (const l of all.values()) {
     const kit = leafyPlants(group, shadows);
     if (!kit.ok) return;

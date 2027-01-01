@@ -878,8 +878,9 @@ export function createAudio() {
   // sound, not too loud though"): three quick soft brass notes rising to a held major chord, about 1.4 s. Synthesised
   // (a few oscillators made only for it, gone when it ends, nothing loaded). Game sound like the start beeps: it
   // follows the sound switch (through master), and stays under the engine.
-  function fanfare() {
-    if (!ctx || ctx.state !== 'running') return;
+  // rec: a lap record came with the win, whose chime sounds in its place (where the notifications are on)
+  function fanfare(rec = false) {
+    if (!ctx || ctx.state !== 'running' || (rec && notify)) return;
     const t0 = ctx.currentTime + 0.02, out = ctx.createGain(), lp = ctx.createBiquadFilter();
     lp.type = 'lowpass'; lp.frequency.value = 2200; lp.Q.value = 0.5;
     out.gain.value = 0.055;

@@ -935,7 +935,7 @@ export function createRaceMode({ mp, track, cars, isTouch, toast, chime, fanfare
       const ahead = r.racers.filter((x) => x.id !== mp.id && x.ms != null && x.ms < finishedMs).length;
       const pos = ahead + 1, n = r.racers.length;
       const word = pos === 1 ? (n > 1 ? 'WINNER!' : 'RACE COMPLETE') : `${pos}${['ST', 'ND', 'RD'][pos - 1] || 'TH'} OF ${n}`;
-      if (pos === 1 && n > 1 && !rec) fanfare?.();   // (a won race: a short quiet fanfare, Martin 3 Dec 2026; with a lap record that one's chime, at once)
+      if (pos === 1 && n > 1) fanfare?.(!!rec);   // (a won race: a short quiet fanfare, Martin 3 Dec 2026; with a lap record that one's chime in its place)
       // (the race is timed from lights out on the grid, a standing start; the lap timer from the line at speed, so the
       // two differ by a few seconds. Martin 30 Nov 2026, a player's race time looked stuck while their lap was quicker:
       // "show both times in the finish". A record or best below shows the lap time big already.)

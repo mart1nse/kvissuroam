@@ -3430,7 +3430,7 @@ the sources, the tools in order and the checks.
 - Its beds of loose sand and pebbles hold a car back and lie in soft waves it nods and leans over (30 Dec 2026, Martin; `src/world/riga/biksand.js`; `?biksand=0`), since 31 Dec so hard that no car gathers speed there (the drag grows with speed): by each wheel's own place (`world.verge`), on every device alike, and the ground's
   program lights the same waves, so a figure is changed there alone. A new bed is a `gravel` or `sand` area of the plan. Not the rallycross's fields nor the speedway. `node tools/bik-sand-test.mjs` (no page, seconds).
 - All of Riga steers as Rapla does, lock and quickness against a wide slide (`raplas` in `src/main.js`; Martin, 29 Dec 2026, his pick after simulated laps on both tracks).
-- Its start is 510 m before the line, under a gate of light whose sides lead to the speedway and the rallycross with the speed the car has, and a bay to the Old Town (1 Jan 2027, Martin; `src/world/riga/bikgate.js`;
+- Its start is 510 m before the line, under a gate of light whose sides lead to the speedway and the rallycross with the speed the car has, and a portal by the right wall to the Old Town (1 Jan 2027, Martin; `src/world/riga/bikgate.js`;
   `?bikgate=0`). Another portal that keeps the speed goes through `gateGo` in `src/main.js`. `node --import ./tools/draw-nothing.mjs tools/bik-gate-test.mjs`.
 - `node tools/bikernieki-test.mjs` (dev server; `only=road|walls|laps`) and `node tools/bikernieki-limits-test.mjs` (no page) after any change to the course, the walls
   or the kerbs; `node tools/bikernieki-shots.mjs <dir>` takes the views.
@@ -3467,7 +3467,7 @@ Martin, with two recordings: "build also the speedway track. go frame by frame a
 a board of its own, no races. `tools/riga/speedway/README.md` has the sources, the tools in order and the checks.
 - A track of the rallycross's kind on a name of its own: what `main.js` does for it is gathered in `src/race/speedlap.js`, what the server does goes by `isCourse(track)` (`worker/index.js`). Another small track in a
   city that has `rx` already takes the same way.
-- Its two map squares and two photo tiles are shared with the circuit: after a new bake or the circuit's `again.sh` run `ground.py` and `paint.py` there, last. Nothing of the circuit's lap changes.
+- Its two map squares and two photo tiles are shared with the circuit: after a new bake or the circuit's `again.sh` run `ground.py` and `paint.py` there, then `tools/riga/between`'s. Nothing of the circuit's lap changes.
 - Banking is the rebuilt track's (3 and 7 %, off the organisers' picture he sent), not the older laser flight's.
 - Its worn line, tyre tracks and loose shale (29 Dec 2026; Martin: "add speedway worn ideal line and gravel and sand thron out of the csar tracks"; `&swworn=0`): one field of heights by
   `blender/worn.py`, lit whole in Blender and read by the shale's own mesh (`wornShale` in `src/world/riga/speedway.js`), so no picture goes into the ground's program there. Its loose stones lie where that same
@@ -3479,6 +3479,9 @@ a board of its own, no races. `tools/riga/speedway/README.md` has the sources, t
 - What a car leaves there looks like those worn tracks (the same night; `LOOK.SHALE` in `src/skidmarks.js`, where a world says `shaleAt`), for the eye alone: laps stay alike. The two share their
   colours and light, so one is not changed without the other.
 - `node --import ./tools/draw-nothing.mjs tools/speedway-test.mjs` after any change to the ground, the fence or the lap.
+- Between it and the circuit (1 Jan 2027; Martin: "open up the barriers so you can drive between the events more freely"; `src/world/riga/between.js`, `tools/riga/between/README.md`): an apron of old slabs, fence, hut and yard, the riders' gate and the
+  service road's mouth open. `tools/riga/between/ground.py` and `paint.py` write the two shared squares and tiles LAST of all tools there, after the rallycross's; what stands there is a line in its `plan.py`, nothing in either opening. Then
+  `node --import ./tools/draw-nothing.mjs tools/between-test.mjs`.
 
 ## Ideas from Strada Passo Sera, live with each city's new look (22 Dec 2026)
 Martin, of the review of that game: "Do 1 2 5 6 7 8 ... under fin=1 so we could skip all these new updates to all cities plus the

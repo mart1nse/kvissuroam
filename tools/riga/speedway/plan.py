@@ -44,15 +44,16 @@ on = lambda s: np.array([np.interp(s % ALL, S, np.r_[F[:, k], F[:1, k]]) for k i
 way = lambda s, d=4: on(s + d) - on(s - d)
 turn = np.array([abs(math.remainder(math.atan2(*way(s + 9)) - math.atan2(*way(s - 9)), 2 * math.pi)) / 18 for s in np.arange(0, ALL)])      # (1 / its radius, m)
 bend = np.convolve(np.r_[turn[-9:], turn, turn[:9]], np.ones(19) / 19, 'valid') > .013
-gate = S[np.argmin(np.hypot(*(F - np.array(O.GATE)).T))]; OPEN = 3.6
+gate = S[np.argmin(np.hypot(*(F - np.array(O.GATE)).T))]; OPEN = 4.8      # (half the opening: two cars side by side, Martin, 1 Jan 2027: "open up the barriers so you can drive between the events more freely")
+FLARE = .8                                                              # (m its two ends bend out, so whoever rides the fence over the gap is led on, not stopped dead by its end)
 cut = [s for s in range(len(bend)) if bend[s] != bend[s - 1]]
 runs = []
 for a, b in zip(cut, cut[1:] + [cut[0] + ALL]): runs.append([a, b, bool(bend[a])])
 out = []
-for a, b, air in runs:                                                  # (the gate cut out of the run it lies in)
-    for g in (gate, gate + ALL):
-        if a < g - OPEN and g + OPEN < b: out += [[a, g - OPEN, air], [g + OPEN, b, air]]; break
-    else: out.append([a, b, air])
+for a, b, air in runs:                                                  # (the gate cut out of whatever lies there: it stands where the cushions end and the boards begin, and until 1 Jan 2027, cut only out of a single run, it was shut)
+    left = [(a, b)]
+    for g in (gate - ALL, gate, gate + ALL): left = [p for a1, b1 in left for p in ((a1, min(b1, g - OPEN)), (max(a1, g + OPEN), b1)) if p[1] - p[0] > .6]
+    out += [[a1, b1, air] for a1, b1 in left]
 no = 0
 ORDER = ['brd1', 'brd5', 'brd2', 'brd5', 'brd3', 'brd5', 'brd4', 'brd5']; AIR = ['air1', 'air2', 'air3']
 for a, b, air in out:
@@ -61,15 +62,17 @@ for a, b, air in out:
     n = max(1, round((b0 - a0) / (3 if air else 2.5)))
     cutat = [(a0 + (b0 - a0) * i / n, a0 + (b0 - a0) * (i + 1) / n, None) for i in range(n)] + ([(a, a0, 'airend'), (b0, b, 'airend')] if ends else [])
     for s0, s1, name in cutat:
-        p, q = on(s0), on(s1); d = q - p; w = np.hypot(*d); back = np.array([d[1], -d[0]]) / w; m = (p + q) / 2
+        p, q = on(s0), on(s1); away = p / 2 + q / 2 - MID; away /= np.hypot(*away)
+        for g in (gate, gate + ALL): p, q = p + away * FLARE * (abs(s0 - g - OPEN) < .1), q + away * FLARE * (abs(s1 - g + OPEN) < .1)
+        d = q - p; w = np.hypot(*d); back = np.array([d[1], -d[0]]) / w; m = (p + q) / 2
         if (m - MID) @ back < 0: back = -back
         long = 1.0 if name else 3.0 if air else 2.5
         c = m + back * (.24 if air else .06)
         bays.append([name or (AIR if air else ORDER)[no % (3 if air else len(ORDER))], *r2(*c, yaw_of(back), w / long)]); no += 1
         c = m + back * .3; solids.append([*r2(*c, yaw_of(back), w / 2 + .04, .3, 1.3), 1]); foot.append(('fence', box(*c, yaw_of(back), w / 2, .3)))
-for s, turned in ((gate - OPEN, 1), (gate + OPEN, -1)):                 # (its two leaves, standing open to the outside)
+for s, turned in ((gate - OPEN, 1), (gate + OPEN, -1)):                 # (its two leaves, folded back behind the fence)
     p = on(s); t = way(s); t /= np.hypot(*t); back = np.array([t[1], -t[0]]); back = back if (p - MID) @ back > 0 else -back
-    c = p + back * 2.1 - t * turned * .25; y = yaw_of(t); put('mgate', *c, y, 0, 1.75, .06, 1.2)
+    c = p + back * 1.35 - t * turned * 2.2; put('mgate', *c, yaw_of(back), 0, 1.75, .06, 1.2)
 
 # ---- the stands, their front edge as the air photograph has it
 for k in range(8):
@@ -99,7 +102,7 @@ p = O.at(F0 - 9, wr + 3.4); put('cabins', *p, yaw_of(U), 0, 1.3, .4, 1.3)
 for s in range(0, O.N, 12): p = O.at(s, -O.WL[s] - .35); put('cone', *p)
 
 # ---- the masts
-for x, z in ((8033, -1601.2), (8063.6, -1567.2), (8088.6, -1513.9), (8097.0, -1463.0), (8047, -1424), (7985.5, -1500), (7971.5, -1580), (8003.5, -1431.5)):
+for x, z in ((8033, -1601.2), (8063.6, -1567.2), (8088.6, -1513.9), (8097.0, -1463.0), (8047, -1424), (7985.5, -1500), (7971.5, -1580), (8011.0, -1435.1)):
     s, q = O.of(np.array([x]), np.array([z])); back = O.at(s[0], 5) - O.at(s[0], 0); d = O.FENCE.exterior.distance(shapely.Point(x, z))
     if d < 2.2 or any(n[:2] in ('st', 'te') and a.distance(shapely.Point(x, z)) < 1.3 for n, a in foot): c = O.at(s[0], O.WR[int(s[0])] + 2.2); x, z = c
     put('mast', x, z, yaw_of(back), 0, .8, .8, 19)
@@ -117,11 +120,11 @@ for a, b in ((-14.5, -5), (14.5, -5), (-14.5, 7), (14.5, 7)): put('boxes', *fiel
 
 # ---- the pits by the riders' gate, and what stands round the fence
 g = np.array(O.GATE); outw = g - O.at(g_s, 0); outw /= np.hypot(*outw); side = np.array([outw[1], -outw[0]]); side = side if side[1] > 0 else -side
-for a, b, n, t, hx, hz, tall in ((6.3, -8.5, 'van', 0, 2.9, 1.0, 2.6), (9.6, -8.5, 'van', math.pi, 2.9, 1.0, 2.6), (6.5, -17, 'tractor', .06, 2.9, 1.6, 2.6)): c = g + outw * a + side * b; put(n, *c, yaw_of(outw) + t, 0, hx, hz, tall, (-.7, 0) if n == 'tractor' else (0, 0))
+for a, b, n, t, hx, hz, tall in ((6.3, -12.6, 'van', 0, 2.9, 1.0, 2.6), (9.6, -12.6, 'van', math.pi, 2.9, 1.0, 2.6), (6.5, -19.5, 'tractor', .06, 2.9, 1.6, 2.6)): c = g + outw * a + side * b; put(n, *c, yaw_of(outw) + t, 0, hx, hz, tall, (-.7, 0) if n == 'tractor' else (0, 0))
 c = g + outw * 9 - side * 27; put('tent', *c, yaw_of(outw)); foot.append(('tent', box(*c, yaw_of(outw), 3, 3)))
 for i in range(4): p = c - side * (2.1 - i * 1.4); put(f'bike{i + 1}', *p, yaw_of(outw) + math.pi / 2 + .15, 0, 1.0, .3, 1)
 for i in range(5): p = g + outw * 4 - side * (22.8 + i * 2.05); put('barrier', *p, yaw_of(outw), 0, 1.0, .24, .8)
-for i, (x, z) in enumerate(((7958.5, -1500), (7955.8, -1509), (7953.2, -1518))): put('feather', x, z, yaw_of(outw))
+for i, (x, z) in enumerate(((7993.3, -1483.9), (7996.1, -1478.2), (8006.0, -1457.8))): put('feather', x, z, yaw_of(outw))
 s = 0
 for want, name, off, hx, hz, tall in (((7984, -1597), 'stairs', 3.2, .95, .95, 4), ):
     s = float(O.of(*np.array(want, float)[:, None])[0][0]); c = O.at(s, O.WR[int(s)] + off); put(name, *c, yaw_of(O.U[int(s)]), 0, hx, hz, tall)

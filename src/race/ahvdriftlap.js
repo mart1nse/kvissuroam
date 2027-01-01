@@ -65,7 +65,7 @@ const load = () => { try { const l = JSON.parse(localStorage.getItem(KEY)); retu
 // onMark(e, ms): 's' a slide has begun, ms after the gate, 'f' the finish, 'x' given up; onRun(run, trace, best): a run came to its finish;
 // silent(): the car is on the rallycross's way, where there is no run; lapsOff(asked): the laps' clocks stop, THRUST having been used,
 // without a word where the run was asked for
-export function createDriftRuns({ scene, world, race, rec, screenAt, sound, chime = null, racing, onMark, onRun, onEvent = null, silent = () => false, look = () => null, lapsOff = () => {}, halo = null, sign = null }) {
+export function createDriftRuns({ scene, world, race, rec, screenAt, sound, racing, onMark, onRun, onEvent = null, silent = () => false, look = () => null, lapsOff = () => {}, halo = null, sign = null }) {
   const J = driftJudge(), panel = document.querySelector('#lap'), runs = load();
   const box = document.createElement('div');
   box.className = 'lrun';
@@ -123,7 +123,6 @@ export function createDriftRuns({ scene, world, race, rec, screenAt, sound, chim
     elP.textContent = `LINE ${m.line.toFixed(0)} · ANGLE ${m.angle.toFixed(0)} · STYLE ${m.style.toFixed(0)}${m.off ? ` · −${m.off}` : ''}`;
     const record = pts > was;
     say(record ? (was ? `YOUR BEST RUN · +${fmtDrift(pts - was)}` : 'YOUR FIRST RUN') : 'RUN DONE', record ? 'good' : '');
-    if (record) chime?.('record');
     best(runs.map((r) => ({ drift: r.pts })), top, me);
     onEvent?.('finish', carId);
     onRun(run, trace, record);

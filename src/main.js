@@ -3794,7 +3794,7 @@ async function boot() {
   // Ahvenisto's drift runs, in the lap's own panel (Martin, 25 Dec 2026: "so that both drift and track are dirvable at the same time")
   if (HML && parts[CITY].createDriftRuns) {
     driftRuns = parts[CITY].createDriftRuns({
-      scene, world, race, rec: createRecorder(mp.pose), screenAt, sound: (k, n) => audio.drift(k, n), chime: (k) => audio.chime?.(k),
+      scene, world, race, rec: createRecorder(mp.pose), screenAt, sound: (k, n) => audio.drift(k, n),
       racing: () => !!raceMode?.ghost || !!raceMode?.holding, silent: () => !!ways?.on, look: seenTrack, halo: hmlTrack?.driftHalo,
       lapsOff: (asked) => { if (race.running) race.cancel(asked ? '' : 'THRUST · LAP CANCELLED', false, 'off', asked); if (rx?.counting) rx.cancel(); }, sign: hmlTrack?.forkSign,
       onMark: (e, ms) => mp.runMark(e, ms), onRun: (run, trace) => mp.sendRun(run, trace),
@@ -4039,7 +4039,7 @@ async function boot() {
   raceMode = createRaceMode({
     // (Riga's races: one lap of Biķernieki's rallycross; Martin, 27 Dec 2026: "shift the race part of bikernieki to this smaller track")
     ...(RIGA ? { course: BIKRX_LAP, laps: BIKRX_LAPS, lapBox: 'rxlap' } : {}),
-    mp, track: RIGA ? createTrack(BIKRX_LAP) : race.track, cars: CARS, isTouch, toast: (t, ms) => hud.toast(t, ms), chime: (k) => audio.chime?.(k), fanfare: () => audio.fanfare?.(),
+    mp, track: RIGA ? createTrack(BIKRX_LAP) : race.track, cars: CARS, isTouch, toast: (t, ms) => hud.toast(t, ms), chime: (k) => audio.chime?.(k), fanfare: (rec) => audio.fanfare?.(rec),
     // (put on Toomemägi's grid from the Raadi stage: the circuit's road tyres, as the TOOMEMÄGI button would)
     // (and onto the Audru circuit's grid from the rallycross, whose button puts gravel tyres on, 8 Dec 2026)
     place: (pose) => { const from = atRaadi() || (tyres === 'gravel' && rxBack()); place(pose); if (from && !atRaadi()) tyrePending = { k: 'road', t: performance.now() };

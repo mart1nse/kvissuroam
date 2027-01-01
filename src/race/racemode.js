@@ -114,15 +114,15 @@ export function createRaceMode({ mp, track, cars, isTouch, toast, chime, fanfare
     show(behindEl, !!txt);
   }
   let splashTimer = 0;
-  function showSplash(html, ms, kind) {
+  function showSplash(html, ms, kind, sound = kind === 'rec' ? 'lapRecord' : kind === 'pb' ? '' : 'join') {
     splash.innerHTML = html;
     splash.className = kind || '';
     splash.style.animationDuration = `${ms}ms`;
     void splash.offsetWidth; splash.classList.add('go');
     document.body.classList.add('racesplash');
     clearTimeout(splashTimer); splashTimer = setTimeout(() => { splash.classList.add('hidden'); document.body.classList.remove('racesplash'); }, ms);
-    // (a lap record has a chime of its own, a personal best the one of before: Martin 31 Dec 2026, "you know form the sound whats the record")
-    chime?.(kind === 'rec' ? 'lapRecord' : kind === 'pb' ? 'record' : 'join');
+    // (a lap record has a chime of its own, a personal best none: Martin 1 Jan 2027, "personal best chinme is not needed"; a race's end its two notes)
+    if (sound) chime?.(sound);
   }
   // the record line: the car, and by how much the old best fell (and whose it was)
   function recLine(lap, prev) {
@@ -935,14 +935,14 @@ export function createRaceMode({ mp, track, cars, isTouch, toast, chime, fanfare
       const ahead = r.racers.filter((x) => x.id !== mp.id && x.ms != null && x.ms < finishedMs).length;
       const pos = ahead + 1, n = r.racers.length;
       const word = pos === 1 ? (n > 1 ? 'WINNER!' : 'RACE COMPLETE') : `${pos}${['ST', 'ND', 'RD'][pos - 1] || 'TH'} OF ${n}`;
-      if (pos === 1 && n > 1) fanfare?.();   // (a won race: a short quiet fanfare, Martin 3 Dec 2026)
+      if (pos === 1 && n > 1) fanfare?.(!!rec);   // (a won race: a short quiet fanfare, Martin 3 Dec 2026; with a lap record that one's chime in its place)
       // (the race is timed from lights out on the grid, a standing start; the lap timer from the line at speed, so the
       // two differ by a few seconds. Martin 30 Nov 2026, a player's race time looked stuck while their lap was quicker:
       // "show both times in the finish". A record or best below shows the lap time big already.)
       const lapLine = rec || pb ? '' : `<div class="k lt">${LAPS > 1 ? 'LAST LAP' : 'LAP FROM THE LINE'} ${fmtTime(lap.ms / 1000)}</div>`;
       showSplash(`<div class="k">RACE OVER · YOU FINISHED</div><div class="p">P${pos}</div><div class="t">RACE ${fmtTime(finishedMs / 1000)} <em>${word}</em></div>${cut ? `<div class="k lt">INCL. +${cut} S ${RAPLA || HML || HEL || RIGA ? 'TRACK LIMITS' : 'CORNER CUTS'}</div>` : ''}${lapLine}${
         rec ? `<div class="k rk">NEW LAP RECORD</div><div class="p tm rtm">${fmtTime(lap.ms / 1000)}</div>`
-          : pb ? `<div class="k rk pk">NEW PERSONAL BEST</div><div class="p tm rtm">${fmtTime(lap.ms / 1000)}</div>${gap ? `<div class="t gap">${gap}</div>` : ''}` : ''}`, rec || pb ? 5600 : 4800, rec ? 'rec' : pb ? 'pb' : '');
+          : pb ? `<div class="k rk pk">NEW PERSONAL BEST</div><div class="p tm rtm">${fmtTime(lap.ms / 1000)}</div>${gap ? `<div class="t gap">${gap}</div>` : ''}` : ''}`, rec || pb ? 5600 : 4800, rec ? 'rec' : pb ? 'pb' : '', rec ? 'lapRecord' : 'join');
     },
     // out of the race: kind 'off' (off the track), 'cut' (a short cut), 'jump' (a reset), 'car', 'start', 'map';
     // why: the words for it, when they say more (the velodrome's: SHORT CUT, WRONG WAY ...)

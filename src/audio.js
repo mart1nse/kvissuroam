@@ -56,7 +56,6 @@ export function createAudio() {
   let skid = 0, spinS = 0, lastLanded = 0, lastKerb = 0, noiseBuf = null, lastBoost = 0, lastPsh = 0, boostSince = -1, airArmed = false, wasShift = false;
   let muted = false, fifthOn = false, ev = false, turbo = false, background = false;
   let notify = true;   // the chimes (someone joins or leaves, a lap record, a race call): OPTIONS > SOUND > NOTIFICATIONS
-  let fanEnd = 0;      // when the last fanfare has rung out (s of ctx): a record's chime waits for it
   let bus = null, space = null, ears = 0, rush = null;
   let synth = null, synthGain = null, synthCfg = null, carId = null, punch = null, growl = 0, room = 0, roomGear = 0, roomDown = 0;
   let noiseSrc = null, workletReady = false, squeal = null, gravel = null, looseS = 0;
@@ -832,12 +831,12 @@ export function createAudio() {
     });
   }
 
-  // the chimes (src/audio-chimes.js): 'join', 'leave', 'record' (your personal best, or somebody else's record), 'lapRecord' (a
-  // record of your own) and 'kudos'. Won a race with it: the record's comes after the fanfare, not through it.
+  // the chimes (src/audio-chimes.js): 'join', 'leave', 'record' (somebody else's lap record), 'lapRecord' (one of your own, at once:
+  // a race won with it has no fanfare) and 'kudos'. A personal best has none.
   function chime(kind) {
     if (!notify || !ctx || ctx.state !== 'running') return;
     if (kind === 'kudos') airy();
-    else if (kind === 'lapRecord') recordChime(ctx, master, Math.max(ctx.currentTime + 0.01, fanEnd));
+    else if (kind === 'lapRecord') recordChime(ctx, master, ctx.currentTime + 0.01);
     else noteChime(ctx, master, ctx.currentTime + 0.01, kind);
   }
 
@@ -882,7 +881,6 @@ export function createAudio() {
   function fanfare() {
     if (!ctx || ctx.state !== 'running') return;
     const t0 = ctx.currentTime + 0.02, out = ctx.createGain(), lp = ctx.createBiquadFilter();
-    fanEnd = t0 + 1.35;
     lp.type = 'lowpass'; lp.frequency.value = 2200; lp.Q.value = 0.5;
     out.gain.value = 0.055;
     lp.connect(out); out.connect(master);

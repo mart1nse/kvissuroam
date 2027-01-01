@@ -1,4 +1,4 @@
-// A lap record's chime beside the personal best's (src/audio-chimes.js): how loud each is, how long, and that the page asks for the right one.
+// Your own lap record's chime beside the one for somebody else's (src/audio-chimes.js): how loud, how long, that it begins at once, and who asks for which.
 //   node tools/record-chime-test.mjs [out=<dir>]     (no dev server, a few seconds; out: also writes both as .wav)
 import { createRequire } from 'module';
 import fs from 'fs';
@@ -10,7 +10,7 @@ const src = fs.readFileSync(new URL('../src/audio-chimes.js', import.meta.url), 
 const browser = await chromium.launch(), page = await browser.newPage();
 const play = (kind) => page.evaluate(async ([code, kind]) => {
   const m = await import(URL.createObjectURL(new Blob([code], { type: 'text/javascript' })));
-  const ctx = new OfflineAudioContext(1, 44100 * 4, 44100), master = ctx.createGain();
+  const ctx = new OfflineAudioContext(1, 44100 * 6, 44100), master = ctx.createGain();
   master.gain.value = 0.5; master.connect(ctx.destination);      // (as audio.js's master)
   if (kind === 'lapRecord') m.recordChime(ctx, master, 0.05); else m.noteChime(ctx, master, 0.05, kind);
   return [...(await ctx.startRendering()).getChannelData(0)];
@@ -24,14 +24,16 @@ const wav = (a, file) => {
   a.forEach((v, i) => b.writeInt16LE(Math.round(Math.max(-1, Math.min(1, v)) * 32767), 44 + i * 2));
   fs.writeFileSync(file, b);
 };
-const pb = await play('record'), rec = await play('lapRecord');
+const theirs = await play('record'), rec = await play('lapRecord');
 await browser.close();
 const say = (a) => `peak ${peak(a).toFixed(3)}, ${lasts(a).toFixed(2)} s`;
-check('a personal best is short', lasts(pb) < 0.9 && peak(pb) > 0.05, say(pb));
-check('a lap record rings longer', lasts(rec) > 1.3 && lasts(rec) < 3.5, say(rec));
-check('and is about as loud, not a shout', peak(rec) > 0.8 * peak(pb) && peak(rec) < 1.8 * peak(pb));
+check("somebody else's record is short", lasts(theirs) < 0.9 && peak(theirs) > 0.05, say(theirs));
+const first = rec.findIndex((v) => Math.abs(v) > 0.01) / 44100 - 0.05;
+check('your own rings longer', lasts(rec) > 3 && lasts(rec) < 5, say(rec));
+check('and is heard at once', first < 0.03, `${(first * 1000).toFixed(0)} ms`);
+check('and is about as loud, not a shout', peak(rec) > 0.8 * peak(theirs) && peak(rec) < 1.8 * peak(theirs));
 const read = (f) => fs.readFileSync(new URL(`../src/${f}`, import.meta.url), 'utf8');
-check('the banners ask for the right one', read('race/racemode.js').includes("kind === 'rec' ? 'lapRecord' : kind === 'pb' ? 'record'"));
-check("no lap's record asks for the personal best's", !/info\??\.record\) audio\.chime\?\.\('record'\)/.test(read('main.js') + read('race/speedlap.js')));
-if (out) { fs.mkdirSync(out, { recursive: true }); wav(pb, `${out}/personal-best.wav`); wav(rec, `${out}/lap-record.wav`); }
+check('the banners ask for the right one', read('race/racemode.js').includes("kind === 'rec' ? 'lapRecord' : kind === 'pb' ? '' : 'join'"));
+check("no lap's record asks for the short one", !/info\??\.record\) audio\.chime\?\.\('record'\)/.test(read('main.js') + read('race/speedlap.js')));
+if (out) { fs.mkdirSync(out, { recursive: true }); wav(theirs, `${out}/others-record.wav`); wav(rec, `${out}/lap-record.wav`); }
 process.exit(bad ? 1 : 0);

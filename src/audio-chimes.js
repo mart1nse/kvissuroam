@@ -1,8 +1,8 @@
 // The game's short chimes, a few oscillators each, made only for it and gone when it ends (nothing loaded). Files of their own so that
 // tools/record-chime-test.mjs can play them into a file. `at`: when, in seconds of ctx; `out`: the node they go into (audio.js's master).
 
-// someone joining (E5 B5, rising) or leaving (G5 C5, falling, softer and lower); 'record', C6 E6 G6 C7, is your own personal best,
-// or somebody else's lap record
+// someone joining (E5 B5, rising) or leaving (G5 C5, falling, softer and lower); 'record', C6 E6 G6 C7, is somebody
+// else's lap record (your own personal best too until 1 Jan 2027, Martin: "personal best chinme is not needed")
 export function noteChime(ctx, out, at, kind) {
   const record = kind === 'record', join = kind === 'join' || record;
   const notes = record ? [1046.5, 1318.5, 1568, 2093] : join ? [659.25, 987.77] : [783.99, 523.25];
@@ -22,16 +22,25 @@ export function noteChime(ctx, out, at, kind) {
 }
 
 // A lap record of your own (Martin 31 Dec 2026: "perhaps use another chime if is a geenral lap record which makes it more special and you
-// know form the sound whats the record", then "maybe somethigb ethereal 7th or 9th chord like"): where the personal best is one quick run
-// of single notes, this is two wide ninth chords rolled upwards like glass, F major 9 opening into C major 9, over a soft pad that swells
-// under the second, its last notes coming back twice as an echo. Some 3 s, hardly louder than the other. (The thumbs up has a ninth
-// chord too, src/audio.js airy: that one is a single swell without a stroke.)
-const F9 = [349.23, 440, 523.25, 659.25, 783.99], C9 = [392, 493.88, 587.33, 659.25, 987.77, 1174.66, 1567.98];
-const PAD = [261.63, 392, 493.88, 587.33];
+// know form the sound whats the record", "maybe somethigb ethereal 7th or 9th chord like"; 1 Jan 2027: "play the lap record chime fright away
+// ... make the lap record one. abit longer and elaborate"): three wide ninth chords rolled upwards like glass, F major 9, A minor 9 and C major
+// 9, each higher than the last over a soft pad that goes along with them, and from the top of the third a small run of its own that rings
+// out in echoes. Some 4 s, the first note at once. (The thumbs up has a ninth chord too, src/audio.js airy: a single swell without a stroke.)
+const ROLLS = [
+  { at: 0, step: 0.05, len: 0.95, notes: [349.23, 440, 523.25, 659.25, 783.99] },
+  { at: 0.5, step: 0.055, len: 1.05, notes: [440, 523.25, 659.25, 783.99, 987.77] },
+  { at: 1.02, step: 0.07, len: 2.3, notes: [392, 493.88, 587.33, 659.25, 987.77, 1174.66] },
+];
+const PADS = [
+  { at: 0, rise: 0.25, len: 1.1, notes: [174.61, 261.63, 440] },
+  { at: 0.5, rise: 0.25, len: 1.2, notes: [220, 329.63, 493.88] },
+  { at: 1, rise: 0.4, len: 3.4, notes: [130.81, 261.63, 392, 493.88, 587.33] },
+];
+const RUN = [[1.56, 1318.51], [1.7, 1567.98], [1.84, 1975.53], [2.12, 1567.98], [2.3, 2349.32]];   // (s, Hz: E G B, G, D over C major 9)
 export function recordChime(ctx, out, at) {
   const sum = ctx.createGain(), lp = ctx.createBiquadFilter();
   lp.type = 'lowpass'; lp.frequency.value = 5200; lp.Q.value = 0.3;
-  sum.gain.value = 0.068; sum.connect(lp); lp.connect(out);
+  sum.gain.value = 0.076; sum.connect(lp); lp.connect(out);
   const tone = (f, t, level, rise, len, cents = 0) => {
     const o = ctx.createOscillator(), g = ctx.createGain();
     o.type = 'sine'; o.frequency.value = f; o.detune.value = cents;
@@ -43,11 +52,10 @@ export function recordChime(ctx, out, at) {
   };
   // (a glass struck softly: the note and, a moment only, its octave)
   const glass = (f, t, level, len) => { tone(f, t, level, 0.01, len); tone(f * 2, t, level * 0.3, 0.006, len * 0.4); };
-  F9.forEach((f, i) => glass(f, at + i * 0.055, 0.7, 0.75));
-  C9.forEach((f, i) => {
-    const t = at + 0.48 + i * 0.075, level = 0.75 - i * 0.05;
-    glass(f, t, level, 1.9);
-    if (i > 3) for (const [dt, k] of [[0.3, 0.35], [0.6, 0.14]]) tone(f, t + dt, level * k, 0.02, 1.1);
-  });
-  for (const f of PAD) for (const cents of [-5, 5]) tone(f, at + 0.4, 0.26, 0.45, 2.7, cents);
+  for (const r of ROLLS) r.notes.forEach((f, i) => glass(f, at + r.at + i * r.step, 0.72 - i * 0.05, r.len));
+  for (const [s, f] of RUN) {
+    glass(f, at + s, 0.42, 1.5);
+    for (const [dt, k] of [[0.34, 0.4], [0.68, 0.18]]) tone(f, at + s + dt, 0.42 * k, 0.02, 1.3);
+  }
+  for (const p of PADS) for (const f of p.notes) for (const cents of [-5, 5]) tone(f, at + p.at, 0.24, p.rise, p.len, cents);
 }

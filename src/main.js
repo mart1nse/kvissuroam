@@ -3794,7 +3794,7 @@ async function boot() {
   // Ahvenisto's drift runs, in the lap's own panel (Martin, 25 Dec 2026: "so that both drift and track are dirvable at the same time")
   if (HML && parts[CITY].createDriftRuns) {
     driftRuns = parts[CITY].createDriftRuns({
-      scene, world, race, rec: createRecorder(mp.pose), screenAt, sound: (k, n) => audio.drift(k, n), chime: (k) => audio.chime?.(k),
+      scene, world, race, rec: createRecorder(mp.pose), screenAt, sound: (k, n) => audio.drift(k, n),
       racing: () => !!raceMode?.ghost || !!raceMode?.holding, silent: () => !!ways?.on, look: seenTrack, halo: hmlTrack?.driftHalo,
       lapsOff: (asked) => { if (race.running) race.cancel(asked ? '' : 'THRUST · LAP CANCELLED', false, 'off', asked); if (rx?.counting) rx.cancel(); }, sign: hmlTrack?.forkSign,
       onMark: (e, ms) => mp.runMark(e, ms), onRun: (run, trace) => mp.sendRun(run, trace),

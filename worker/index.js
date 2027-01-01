@@ -1473,7 +1473,9 @@ export class Lobby extends DurableObject {
   board() {
     if (!this.cache) {
       try { this.cache = JSON.parse(this.meta('board')); } catch { this.cache = null; }
-      if (this.cache?.v !== BOARD_V || this.cache.track !== TRACK) { this.cache = this.rebuildBoard(); this.saveBoard(); }
+      // (and one kept from before a track was added has no part for it: until 1 Jan 2027 every speedway lap in Riga failed on that, and the
+      // laps behind it in the browser's queue with it)
+      if (this.cache?.v !== BOARD_V || this.cache.track !== TRACK || [...Object.keys(STAGES), DRAG_TRACK].some((t) => !this.cache[t])) { this.cache = this.rebuildBoard(); this.saveBoard(); }
     }
     const day = tartuDay();
     if (this.cache.day !== day) {                                 // past midnight in Tartu
@@ -2344,6 +2346,11 @@ export class Lobby extends DurableObject {
     try { body = JSON.parse(text); } catch { return json({ error: 'bad json' }, 400); }
     const car = cleanCar(body?.car, this.city), track = cleanTrack(body?.track), ms = Math.round(Number(body?.ms));
     const tk = await this.readTicket(body?.k);
+    const good = car && tk && ms > 0 && typeof body?.z === 'string';
+    return this.judgeReplay(car, track, ms, good ? tk.sid : null, () => Uint8Array.from(atob(body.z), (c) => c.charCodeAt(0)));
+  }
+  // a stored lap's drive, judged, and the lap put on the board when it holds. packed(): its gzipped bytes; sid: the lap's ticket, null when what was sent is no replay
+  async judgeReplay(car, track, ms, sid, packed) {
     // a refusal is kept (the last 50) so a record without a replay can be told why: GET /api/replay?refused=1
     // (told: what the page hears, when the list should say more than the sender is told)
     const refuse = (why, name = '', n = 0, told = why) => {
@@ -2351,8 +2358,8 @@ export class Lobby extends DurableObject {
       this.sql.exec('DELETE FROM replay_refused WHERE id <= (SELECT MAX(id) FROM replay_refused) - 50');
       return json({ error: told === 'invalid' || told === 'no such lap' || told === 'not the record' ? told : `replay refused: ${told}` }, 400);
     };
-    if (!car || !tk || !(ms > 0) || typeof body?.z !== 'string') return refuse('invalid');
-    const lap = this.sql.exec('SELECT id, name, at, day, pen, hold, splits, cp, inp, ty FROM laps WHERE sid = ? AND car = ? AND ms = ? AND track = ? LIMIT 1', tk.sid, car, ms, track).toArray()[0];
+    if (!sid) return refuse('invalid');
+    const lap = this.sql.exec('SELECT id, name, at, day, pen, hold, splits, cp, inp, ty FROM laps WHERE sid = ? AND car = ? AND ms = ? AND track = ? LIMIT 1', sid, car, ms, track).toArray()[0];
     if (!lap) return refuse('no such lap');
     if (lap.hold === 2) return refuse('not the record', lap.name);     // (taken off the board for good)
     // the best of the laps on the board (a held lap is not on it yet)
@@ -2363,7 +2370,7 @@ export class Lobby extends DurableObject {
     if (!lap.hold && had && had.ms <= ms) return json({ ok: true });  // (that record's replay came already)
     let bytes, why, told, launch = 0;
     try {
-      bytes = Uint8Array.from(atob(body.z), (c) => c.charCodeAt(0));
+      bytes = packed();
       const drive = {}, where = {};
       why = checkTrace(await gunzip(bytes, 2000000), track, ms - (lap.pen || 0) * 1000, drive, this.gates);
       // the seconds for its hard crashes into walls must be in its time (the page adds them; one that left them out)
@@ -2420,7 +2427,7 @@ export class Lobby extends DurableObject {
         lap.splits = null; lap.cp = null;
       }
       // the lap by the server's own clock (a stage run: from its green light, without its penalty seconds)
-      if (!why) { const c = this.lapClock(tk.sid, ms - (lap.pen || 0) * 1000, drive, this.lineOf(car, track, lap.pen || 0)); if (c) { why = c; told = c.split(':')[0]; } }
+      if (!why) { const c = this.lapClock(sid, ms - (lap.pen || 0) * 1000, drive, this.lineOf(car, track, lap.pen || 0)); if (c) { why = c; told = c.split(':')[0]; } }
     } catch { why = 'unreadable'; }
     if (why) return refuse(why, lap.name, bytes?.length || 0, told);
     // (the lap as it is now: this waited for the unpacking and perhaps the car's limits, and the same replay sent
@@ -2641,7 +2648,12 @@ export class Lobby extends DurableObject {
         const hold = this.wouldLead(row) ? 1 : null;
         this.sql.exec('INSERT INTO laps (track, name, car, ms, at, day, splits, cp, sid, inp, ty, pen, hold) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
           track, name, car, ms, row.at, row.day, good ? JSON.stringify(sp) : null, row.cp, tk.sid, row.inp, row.ty, row.pen, hold);
-        if (hold) { heldOut(car, ms, track); continue; }
+        if (hold) {
+          // (a lap sent late, its page long gone: its drive may be here already, logged for the worn line. It is judged as one the page sends)
+          const d = isCourse(track) ? this.sql.exec('SELECT data FROM lap_lines WHERE track = ? AND car = ? AND ms = ? AND part IS NULL LIMIT 1', track, car, ms).toArray()[0] : null;
+          if (!d || !(await this.judgeReplay(car, track, ms, tk.sid, () => new Uint8Array(d.data))).ok) heldOut(car, ms, track);
+          continue;
+        }
         this.addToBoard(row);
         added.push({ name, car, ms, track });
       }

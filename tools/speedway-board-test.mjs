@@ -29,6 +29,8 @@ const room = new Lobby({ id: idOf('riga'), storage: { sql, setAlarm: () => Promi
 check(room.city === 'riga', "Riga's room knows its city", room.city);
 // (the server's lap clock left out, as in tools/rx-replay-test.mjs: this robot drives its lap in seconds; the clock is every track's own test)
 room.lapClock = () => '';
+// (the board as Riga's room had it until 1 Jan 2027: kept from before the speedway, with no part for it. Each speedway lap failed on that)
+{ const old = room.rebuildBoard(); delete old.speed; room.cache = old; room.saveBoard(); room.cache = null; }
 
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const posted = [], replays = [], lines = [], answers = [], ctx = await b.newContext({ viewport: { width: 1280, height: 720 } });
@@ -89,6 +91,11 @@ check(replays.length >= 1 && rep.length >= 1 && rep.every((a) => /replay 200/.te
 for (let t = 0; t < 40 && !lines[0]?.got; t++) await p.waitForTimeout(500);
 check(lines.length >= 1 && lines.every((x) => x.track === 'speed' && x.got === 200) && !lines[0].part && lines[0].ms === laps[0].ms, "the lap's drive is logged for the worn line", lines.map((x) => `${x.track} ${x.ms} ${x.part || ''} ${x.got}`).join(' | ') || 'none sent');
 if (l) {
+  // the same lap sent again by a later visit that has no drive of it any more: the one logged for the worn line stands for it
+  for (const t of ['laps', 'replays', 'top_drives']) sql.exec(`DELETE FROM ${t}`);
+  room.rpIndex = null; room.cache = room.rebuildBoard();
+  const late = JSON.parse((await ask('/api/lap?city=riga', 'POST', JSON.stringify({ laps: [{ ...l, ago: 30000 }] }), '10.1.2.8'))[1]);
+  check(!late.hold && late.board?.speed?.allTime?.[0]?.ms === l.ms && late.board?.rp?.speed?.[l.car] === l.ms, 'a lap sent late is on the board by its logged drive', JSON.stringify({ hold: late.hold, best: late.board?.speed?.allTime?.[0] }));
   const now = new Date().toISOString();
   sql.exec('DELETE FROM laps');
   sql.exec('INSERT INTO laps (id, track, name, car, ms, at, day, splits, cp, inp, ty) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', 901, 'speed', 'Robot', l.car, l.ms, now, now.slice(0, 10), JSON.stringify(l.splits), l.cp || '', 'kb', l.ty || 'road');

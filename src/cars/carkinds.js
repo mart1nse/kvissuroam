@@ -20,9 +20,12 @@ import { oneGo } from '../still.js';
 // so on phones (with it a see-through car's pieces are drawn another way, COVER_FADE in src/net/multiplayer.js)
 export const CAR_KINDS = { samples: 4, get share() { return !(this.samples > 1); } };
 
-// a solid car material in the form its see-through self can share, or left as it is
+// a solid car material in the form its see-through self can share, or left as it is. Its opacity is a hair over 1 then: nothing shows of it, and the program,
+// which cannot tell it from a see-through one, knows by it that it may write how far off the car is for the lens blur (`SOLID` in main.js's fog lines; until
+// 1 Jan 2027 every car stood there as right at the camera, and was soft through the drone's long lens)
+export const SOLID = 1.001;
 export function solidKind(m) {
-  if (CAR_KINDS.share && m && m.transparent !== true && m.alphaToCoverage !== true && m.blending === THREE.NormalBlending) m.blending = THREE.NoBlending;
+  if (CAR_KINDS.share && m && m.transparent !== true && m.alphaToCoverage !== true && m.blending === THREE.NormalBlending) { m.blending = THREE.NoBlending; if (m.opacity === 1) m.opacity = SOLID; }
   return m;
 }
 
@@ -33,7 +36,7 @@ export function fadeKind(m, on) {
     m.alphaToCoverage = on;
   } else {
     m.transparent = on; oneGo(m);              // (in one go at once: src/still.js)
-    if (!on) solidKind(m); else if (m.blending === THREE.NoBlending) m.blending = THREE.NormalBlending;
+    if (!on) solidKind(m); else if (m.blending === THREE.NoBlending) { m.blending = THREE.NormalBlending; if (m.opacity === SOLID) m.opacity = 1; }
   }
   m.needsUpdate = true;
 }

@@ -163,6 +163,7 @@ import { setPaintScale } from './world/paintscale.js';
 import { createSpectate } from './spectate.js';
 import { createSideCam } from './sidecam.js';
 import { createDrone, T0 as SCENE_T0 } from './drone.js';
+import { longLens, asSeen } from './longlens.js';
 import { createProbe } from './scenic.js';
 import { createCarCams } from './carcams.js';
 import { createIdlePark, alwaysJudged, REST_S } from './idlepark.js';
@@ -713,7 +714,7 @@ function moversPut() {
   // `carOf`, asked here from 22 to 25 Dec 2026, knows the players' alone, so a replay's car was laid into the kept picture as if it
   // stood still: blotches on its paint, torn edges, a doubled number plate. Martin, 25 Dec 2026: "rapla focus replay looking like this")
   const l = mp.bodies(), c = camera.position, who = watch?.id;
-  for (let i = 0; i < l.length; i++) { const o = l[i], far = Math.hypot(o.x - c.x, o.z - c.z); o.camD = o.id === who ? 0 : far; if (far < 60) moverCars.push(o); }
+  for (let i = 0; i < l.length; i++) { const o = l[i], far = asSeen(o.x, (o.y ?? 0) + 0.7, o.z, Math.hypot(o.x - c.x, o.z - c.z)); o.camD = o.id === who ? 0 : far; if (far < 60) moverCars.push(o); }
   // (what a car's lamps light goes with its place here, the nearest `most`: the last one's light is gone by the time another comes as near)
   const most = carLights ? carLights.most : 3;
   if (moverCars.length > most) moverCars.sort(byCamD);
@@ -1231,6 +1232,8 @@ if (HAZE) {
   #else
   if ( fogDof.x > 0.0 ) gl_FragColor.a = fogDof.y / ( vFogDepth + fogDof.y );
   #endif
+  #elif defined( STANDARD )
+  if ( fogDof.x > 0.0 && opacity > 1.0005 ) gl_FragColor.a = fogDof.y / ( vFogDepth + fogDof.y );   // (a solid car's: SOLID in src/cars/carkinds.js)
   #endif`);
   // The trees' shadows through the fog (the look's `fshadow`, FOG SHADOWS; Martin, 16 Dec 2026, of foggy Toomemägi: "tree
   // shadows in the foggy roads ... should they also play a bit with how the light falls in a more visible way? like cast
@@ -6717,6 +6720,7 @@ drone = isTouch ? null : createDrone({ root: $('#hud'), canvas: renderer.domElem
   open: () => around(car) === world, shot: () => mode === 'drive' && !readyOn && !driveBarUp && !dropping && !respawning && !flyIn && !watch?.active && !carTaken(),
   // (0: anywhere but in a race's or a run's own hands; a lap that is driven is not braked for a key pressed by mistake)
   scene: sceneMay, sun: () => sunWay, sees: () => Math.min(hazeEnd, quality.far), marks: () => SPOTS.map((s) => ({ x: s.to[0], z: s.to[1] })), probe: (s, far) => (sceneProbe ||= createProbe(renderer, SCENE_T0, sceneDraw, () => model?.group))(s, far),
+  cars: () => mp?.bodies(), parked: () => parked?.bodies,          // (what its long lens may be sharp at)
   started: () => { sideCam.off(); if (!onLap()) return; race?.cancel('LAP CANCELLED'); rx?.teleported(); velo?.teleported(); speedLap?.teleported(); driftRuns?.off(); },
   landed: () => { camSnap = true; },
   // (from far off the parked cars, litter, fences and fine forms near the car had gone and came back before one's eyes for a second; Martin, 29 Dec 2026:
@@ -7675,6 +7679,7 @@ function frame(ts) {
   plumes.update(mode === 'drive' && !watch?.active ? car : null, mp.remotes(), camera.position, dt);
   // (a spectator sends no position: the others do not see the parked car meanwhile)
   const n0 = performance.now();
+  if (drone) longLens(camera, drone.on, SCENE_T0);          // (cars have their whole look from further off through the drone's long lens)
   mp.update(car, dt, mode === 'drive' && !watch?.active);
   tower?.lift.show(mp.remotes(), car);      // (the others' cars up the TV tower's lift get a platform under them)
   raketti?.show(mp.remotes(), car);

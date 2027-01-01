@@ -2205,6 +2205,10 @@ Martin: "drone flight ... pressing D makes the cam go up ... the controls contro
 - 0 finds a shot for itself and leaves the camera standing as 9 does (31 Dec 2026; Martin: "some very picturuesque stunning shot. moreoften thsat not try to find a long shot with high zooml far away, that gives some nice foregroudn and
   background"; `src/scenic.js`). It knows no place by name: squares of 3 m round the car say where it could stand and what is before and behind the car, and the best few are really drawn, 192 by 108 dots, in the dark. So a new place needs nothing for it;
   what makes a picture good is the two lines of `score`, and a change there is judged by pictures in several cities, never by the figures.
+- Through its long lens a car is as near as it looks (1 Jan 2027; Martin: "make the cars have theyr correct look earlier instead of the boxy one. but only in this drone look", "shift focus to car being in ther frame. even if it is
+  not my own"; `src/longlens.js`; `?longlens=0`): what picks a car's form by how far off it is asks `asSeen(x, y, z, d)`, which every other view answers with `d`; a new kind of car form does too. It is sharp at a driven car in the
+  picture, anybody's (`sharpen` in `src/drone.js`). And a solid car's paint tells the lens blur where it stands by an opacity a hair over 1 (`SOLID` in `src/cars/carkinds.js`): without it every car was soft there, in focus or not.
+  `node tools/long-lens-test.mjs [city=] [shots=<dir>]` (dev server, two minutes).
 - `node --import ./tools/draw-nothing.mjs tools/drone-test.mjs only=fly|walls|ways|fix|spot|scene|reset|phone [q=city=...]` (dev server, a minute a part).
 
 ## Moving between cities, rooms and tracks (29 Nov 2026)

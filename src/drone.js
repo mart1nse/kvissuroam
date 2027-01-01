@@ -42,7 +42,7 @@ const BLUR = 0.95, BLUR_FROM = 1.4, BLUR_ALL = 4, SEES = 400;
 const FIX_FAR = 150, SWING = 1.7, WAY = 0.6, CLOSER = 4, WIDER = 0.9, RISES = [0, 0.12, 0.25, 0.4, 0.6], FIX_WIDE = 0.5;
 // The camera left standing: from nearer than this the way back to the car is a cut with the car driven on; from further off it waits, dark, until what stands near the car is there (m).
 // What is fine near the view is laid round a point before it, as far off as the lens and what it looks at ask, this much at most (m)
-const CUT = 200, AHEAD = 200, NOBODY = { x: 1e9, y: 0, z: 1e9 };
+const CUT = 200, AHEAD = 200;
 const EARS = !/[?&]dronesound=0/.test(globalThis.location?.search || '');
 const LOW_TILT = -1.45, HIGH_TILT = 0.35;
 
@@ -69,7 +69,7 @@ export function createDrone(o) {
   let x = 0, y = 0, z = 0, yaw = 0, tilt = TILT, vx = 0, vz = 0, vy = 0, vYaw = 0, ground = 0;
   let world = null, body = null, shown = 0, pad = null;
   let lens = 1, lensTo = 1;                  // as it stands, and as the wheel asks
-  let sight = 40, sightTo = 40, sightIn = 0;      // how far off it is sharp, where that goes to, and the frames until it is looked for again
+  let sight = 40, sightTo = 40, sightIn = 0, laidIn = 0;      // how far off it is sharp, where that goes to, and the frames until it is looked for again (and until what is laid round the picture is)
   // the fixed shot, as it was taken: from the car, along its way and across it, over it, which way it looks against that way, its tilt, lens and distance; and as it stands now
   let shot = null, head = 0, wayX = 0, wayZ = 0, far = 0, rise = 0, lift = 0, wantFar = 0, wantRise = 0, seenIn = 0, roof = 0;
   let spot = null, ahead0 = 0, stood = false, freeCar = false;      // the camera left standing last: its place and look; how far before it `body` is; leaving it, and with the car driven meanwhile
@@ -117,13 +117,10 @@ export function createDrone(o) {
     return h < world.wallTop(px, pz, h) + 0.7;
   }
 
-  // How far it is to what stands in the middle of its picture: the car if it is there, else the first house or ground along the way (m)
-  function looksAt(car) {
+  // How far it is to the first house or ground in the middle of its picture (m); a car there is `sharpen`'s
+  function looksAt() {
     const c = Math.cos(tilt), dx = Math.sin(yaw) * c, dy = Math.sin(tilt), dz = -Math.cos(yaw) * c;
-    const ox = car.x - x, oy = car.y + 0.7 - y, oz = car.z - z, along = ox * dx + oy * dy + oz * dz;
-    const off = ox * ox + oy * oy + oz * oz - along * along, wide = 2.5 + 0.03 * along * Math.min(1, CALM / lens);
     for (let d = 3; d < SEES; d *= 1.07) {
-      if (along > 0 && d >= along && off < wide * wide) return along;
       const px = x + dx * d, py = y + dy * d, pz = z + dz * d;
       if (py < world.heightAt(px, pz) || (world.ready(px, pz) && stands(px, pz, py))) return d;
     }
@@ -218,21 +215,54 @@ export function createDrone(o) {
     stand(car); mix = 1;
     o.note('THE DRONE STAYS HERE, DRIVE · 9 MOVES IT AGAIN · 8 LETS IT FOLLOW · 0 A SCENIC SHOT · 7 BACK TO YOUR CAR');
   }
-  // (0's shots are sharp at the car, wherever it drives in the picture: how far off it is, 0 out of the picture)
-  function onCar(car) {
-    const dx = car.x - x, dz = car.z - z, d = Math.sqrt(dx * dx + dz * dz), on = dx * Math.sin(yaw) - dz * Math.cos(yaw);
-    return on > 3 && Math.abs(dx * Math.cos(yaw) + dz * Math.sin(yaw)) < on * T0 / lens * 2.2 ? d : 0;
+  // What a long lens is sharp at (Martin, 1 Jan 2027: "shift focus to car being in ther frame. even if it is not my own"): a car that is driven, anywhere in the
+  // picture, ours or somebody's, the one nearer its middle, ours and the one it is at already a little before the rest; else a parked one right in the middle;
+  // else what stands there. None that a house or a hill hides. Looked for every eighth frame, and followed in each.
+  let sharp = null;
+  const picks = [];
+  const farOff = (c) => Math.sqrt((c.x - x) ** 2 + (c.y + 0.7 - y) ** 2 + (c.z - z) ** 2);
+  // (how far from the picture's middle, 1 its edge; 9 out of it, or too small there to matter)
+  function offMiddle(c, t, aspect) {
+    const dx = c.x - x, dy = c.y + 0.7 - y, dz = c.z - z, sy = Math.sin(yaw), cy = Math.cos(yaw), st = Math.sin(tilt), ct = Math.cos(tilt);
+    const on = (dx * sy - dz * cy) * ct + dy * st;
+    if (on < 3 || 1.4 < on * t * 0.02) return 9;
+    const a = Math.abs(dx * cy + dz * sy) / (on * t * aspect), b = Math.abs(dy * ct - (dx * sy - dz * cy) * st) / (on * t);
+    return a > 1 || b > 1 ? 9 : Math.max(a, b);
+  }
+  function inSight(c) {
+    const all = farOff(c), dx = (c.x - x) / all, dy = (c.y + 0.7 - y) / all, dz = (c.z - z) / all;
+    for (let d = 3; d < all - 3; d = Math.min(d * 1.07, d + 6)) {
+      const px = x + dx * d, py = y + dy * d, pz = z + dz * d;
+      if (py < world.heightAt(px, pz) || (world.ready(px, pz) && stands(px, pz, py))) return false;
+    }
+    return true;
+  }
+  function sharpest(car, camera) {
+    const t = Math.tan(camera.fov * Math.PI / 360), was = sharp;
+    picks.length = 0;
+    const see = (c, off) => { if (off < 9) picks.push({ c, off: off - (c === was ? 0.2 : 0) }); };
+    see(car, offMiddle(car, t, camera.aspect) - 0.35);
+    for (const c of o.cars?.() || []) see(c, offMiddle(c, t, camera.aspect));
+    for (const c of o.parked?.() || []) { const off = offMiddle(c, t, camera.aspect); if (off < 0.3) see(c, off + 2); }
+    picks.sort((a, b) => a.off - b.off);
+    for (let i = 0; i < picks.length && i < 4; i++) if (inSight(picks[i].c)) return picks[i].c;
+    return null;
+  }
+  function sharpen(car, camera) {
+    if (lens <= BLUR_FROM) { sharp = null; return; }
+    if (--sightIn <= 0) { sightIn = 8; sharp = sharpest(car, camera); if (!sharp) sightTo = looksAt(); }
+    if (sharp) sightTo = farOff(sharp);
   }
   function stand(car) {
     free(); panel(false);
     ({ x, y, z, yaw, tilt } = spot);
     pad = null; dragId = -1; shown = 0; vx = vy = vz = vYaw = 0; stood = freeCar = false;
-    body = standIn(car); state = 'spot'; ahead0 = 0; sightIn = 0;
+    body = standIn(car); state = 'spot'; ahead0 = 0; sightIn = laidIn = 0;
     before();
   }
   // What it looks at stands still: the point the fine things are laid round is set once, and again only as the lens has made it another
   function before() {
-    let d = Math.min(AHEAD, 40 * Math.pow(Math.max(1, lens), 0.8), Math.max(6, looksAt(NOBODY) * Math.cos(tilt)));
+    let d = Math.min(AHEAD, 40 * Math.pow(Math.max(1, lens), 0.8), Math.max(6, looksAt() * Math.cos(tilt)));
     while (d > 5 && !world.ready(x + Math.sin(yaw) * d, z - Math.cos(yaw) * d)) d /= 2;
     if (Math.abs(d - ahead0) < 0.3 * ahead0) return;
     ahead0 = d;
@@ -469,6 +499,7 @@ export function createDrone(o) {
     // the long lens's blur just now, and how far off it is sharp
     get tele() { return state === '' || state === 'back' || (state === 'cut' && !there) ? 0 : BLUR * smooth(mix) * smooth(Math.min(1, Math.max(0, (lens - BLUR_FROM) / (BLUR_ALL - BLUR_FROM)))); },
     get sight() { return sight; },
+    get sharp() { return sharp; },             // (the car it is sharp at, null: none)
     // m from the car (0 while it is not flying)
     get away() { return shown; },
     get pose() { return { state, lens, x, y, z, yaw, tilt, ground, vx, vy, vz }; },      // (for tests)
@@ -519,10 +550,10 @@ export function createDrone(o) {
       }
       if (state === 'spot' || (state === 'off' && stood) || (state === 'dark' && stood)) {
         lens *= Math.pow(lensTo / lens, 1 - Math.exp(-LENS_EASE * rawDt));
-        if (--sightIn <= 0) {
-          sightIn = 8;
+        sharpen(car, camera);
+        if (--laidIn <= 0) {
+          laidIn = 8;
           if (state === 'spot') { spot.lens = lensTo; if (Math.abs(lens / lensTo - 1) < 0.02) before(); }
-          if (lens > BLUR_FROM) sightTo = looksAt(car);
         }
         sight *= Math.pow(sightTo / sight, 1 - Math.exp(-5 * rawDt));
         if (state === 'spot') { body.car0x = car.x; body.car0z = car.z; mix = Math.min(1, mix + rawDt / GLIDE); }
@@ -537,8 +568,7 @@ export function createDrone(o) {
         hang(dt, car, topY);
         lens *= Math.pow(lensTo / lens, 1 - Math.exp(-LENS_EASE * rawDt));
         shot.lens = lensTo;
-        if (scene && lens > BLUR_FROM) sightTo = onCar(car) || (--sightIn <= 0 ? (sightIn = 8, looksAt(car)) : sightTo);
-        else if (lens > BLUR_FROM && --sightIn <= 0) { sightIn = 8; sightTo = looksAt(car); }
+        sharpen(car, camera);
         sight *= Math.pow(sightTo / sight, 1 - Math.exp(-5 * rawDt));
         mix = state === 'fix' ? Math.min(1, mix + rawDt / GLIDE) : mix - rawDt / GLIDE;
         if (mix <= 0 && state === 'off') { done(); return false; }
@@ -553,7 +583,7 @@ export function createDrone(o) {
       shown = Math.sqrt(ax * ax + az * az);
       setText(elH, String(Math.max(0, Math.round(y - ground))));
       lens *= Math.pow(lensTo / lens, 1 - Math.exp(-LENS_EASE * rawDt));
-      if (lens > BLUR_FROM && --sightIn <= 0) { sightIn = 8; sightTo = looksAt(car); }
+      sharpen(car, camera);
       sight *= Math.pow(sightTo / sight, 1 - Math.exp(-5 * rawDt));
       setText(elZ, lens.toFixed(lens < 9.95 ? 1 : 0));
       setText(elD, String(Math.round(shown)));

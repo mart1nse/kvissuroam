@@ -79,7 +79,8 @@ if (!ONLY || ONLY === 'page') {
         if (was - car.vx > 1) o.hits.push([Math.round(car.x), Math.round(car.z), +was.toFixed(1), +car.vx.toFixed(1)]); was = car.vx; if (car.vx < 2) o.slow++;
         each?.(i);
       } };
-    go(way, 4, 11, (i) => { if (i === 60) o.sets.before = B.info().sets; if (i === 128) { o.sets.loop = B.info().sets; clean('run'); } });
+    // (7 m/s: from some 8.5 its tail comes round on the loop's bed, as it is meant to, and this robot cannot catch it)
+    go(way, 4, 7, (i) => { if (i === 60) o.sets.before = B.info().sets; if (i === 128) { o.sets.loop = B.info().sets; clean('run'); } });
     for (let k = 0; k < 120; k++) { car.x = P[100][0]; car.z = P[100][1]; car.time += dt; tick(); }
     o.sets.after = B.info().sets;
     // a slide laid through it place by place: the run as the page keeps it

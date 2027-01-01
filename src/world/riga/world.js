@@ -8,6 +8,7 @@ import { quaysWorld } from '../hel/quays.js';
 import { riverWorld } from './river.js';
 import { bikWorld } from './bikernieki.js';
 import { speedWorld } from './speedway.js';
+import { betweenWorld } from './between.js';
 
 export function rigaWorld(world) {
   marksWorld(world);                 // (what a car meets at the landmarks made in Blender)
@@ -15,6 +16,7 @@ export function rigaWorld(world) {
   riverWorld(world);                 // (their parapet and steps down to the water)
   bikWorld(world);                   // (the circuit in the forest: bikernieki.js)
   speedWorld(world);                 // (the speedway oval beside its start straight: speedway.js)
+  betweenWorld(world);               // (the apron between the two: between.js)
   // the lawns' picture, 0.1 s of painting in one go: behind the loading bar, not when the first sight with a bed or a lawn comes near
   jobs.add(function* () { yield 'frame'; grassTex(); }, 'the lawns\' picture');
 }

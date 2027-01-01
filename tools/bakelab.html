@@ -25,7 +25,7 @@ if (q.get('ads')) { const t = await new THREE.TextureLoader().loadAsync(q.get('a
 // (&pic=<part>:<picture>: any other part of a place's own)
 if (q.get('pic')) { const [part, file] = q.get('pic').split(':'), t = await new THREE.TextureLoader().loadAsync(file); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; ownPicture(part, t); ownPicture(`${part}lit`, t); }
 // (Biķernieki's one picture of turf and of gear, src/world/riga/bikturf.js)
-if ((q.get('name') || '').includes('bik')) { const T = await import('../src/world/riga/bikturf.js'); await run(T.askTurf(false)); await run(T.askGear(false)); }
+if (/bik|between/.test(q.get('name') || '')) { const T = await import('../src/world/riga/bikturf.js'); await run(T.askTurf(false)); await run(T.askGear(false)); }
 const M = {};
 for (const f of (q.get('name') || 'velodrome').split(',')) Object.assign(M, await run(bakedModels(f)));
 const want = q.get('models')?.split(',') || Object.keys(M);

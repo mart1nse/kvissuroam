@@ -21,7 +21,7 @@ STEP = 4.0
 NONE = 9.0                                     # (no painted edge on that side: a wall, or open tarmac)
 # ---- by eye, on the ground laid flat (map metres): the way driven through the loop, its left edge, its right one, the loop's wall
 p = lambda *l: np.array([[7820 + a / 9, -1700 + b / 9] for a, b in l])
-MID = p((302, 470), (346, 560), (380, 700), (390, 850), (385, 925), (377, 1000), (362, 1100), (343, 1200), (325, 1300), (318, 1360), (325, 1430), (355, 1490), (410, 1535), (490, 1553), (580, 1545), (650, 1510), (695, 1455), (710, 1390), (710, 1323), (705, 1230), (692, 1130), (668, 1010))
+MID = p((302, 470), (340, 560), (363, 700), (371, 850), (371, 925), (368, 1000), (359, 1100), (343, 1200), (325, 1300), (318, 1360), (325, 1430), (355, 1490), (410, 1535), (490, 1553), (580, 1545), (650, 1510), (695, 1455), (710, 1390), (710, 1323), (705, 1230), (692, 1130), (668, 1010))
 LEFT = p((372, 470), (440, 590), (458, 680), (455, 850), (445, 925), (428, 1060), (412, 1130), (388, 1300), (380, 1350), (385, 1395), (480, 1412), (660, 1412), (660, 1323), (628, 1200), (590, 1100))
 RIGHT = p((232, 470), (268, 560), (300, 700), (325, 850), (322, 1000), (305, 1080), (302, 1150), (285, 1220), (258, 1330))
 WALL = p((255, 1340), (258, 1390), (268, 1440), (292, 1495), (330, 1540), (368, 1570), (410, 1595), (455, 1607), (500, 1612), (550, 1610), (600, 1600), (652, 1570), (700, 1530), (730, 1482), (750, 1430), (758, 1400), (761, 1350))
@@ -93,11 +93,18 @@ for i in range(N):
     l, r = hit(mid[i], -RIGHTWARD[i], edgeL), hit(mid[i], RIGHTWARD[i], edgeR)
     edge.append([l if l is not None and l < 12 else NONE, r if r is not None and r < 12 else NONE])
 edge = np.array(edge)
-# the rallycross's corner stands in the road on the left just past the fork, a red and white kerb with grass behind it (the event of 2026 had tarmac there
-# and a white block at its tip). The rallycross keeps its grass, so the drift course's left border is that kerb's back: m along the course, m to the left
-TIP = np.array([(388.0, 7.5), (392.0, 6.0), (395.0, 2.9), (397.0, 2.2), (400.0, 2.7), (404.0, 5.1), (408.0, 6.5)])
-for i in np.nonzero((S > TIP[0, 0]) & (S < TIP[-1, 0]))[0]:
-    edge[i, 0] = min(edge[i, 0], np.interp(S[i], TIP[:, 0], TIP[:, 1]))
+# the rallycross's corner stands in the road on the left at the fork, a red and white kerb with grass behind it (the event of 2026 had tarmac there and a
+# white block at its tip). The rallycross keeps it, so the drift course's left border is that track's own there: along the kerb's road side, and on into the
+# loop where the kerb turns away (it went round the kerb's back at first, with a kink; Martin, 2 Jan 2027: "what's this kink here")
+CORNER = np.array(json.load(open(f'{F.ROOT}/src/race/bikrx.json'))['R'])
+CORNER = CORNER[(CORNER[:, 0] > 7845) & (CORNER[:, 0] < 7885) & (CORNER[:, 1] > -1700) & (CORNER[:, 1] < -1588)]
+for i in np.nonzero((S > 340) & (S < 412))[0]:
+    k = hit(mid[i], -RIGHTWARD[i], CORNER)
+    if k is not None:
+        w = np.clip((S[i] - 345) / 42, 0, 1)
+        edge[i, 0] = min(edge[i, 0], k + 3.5 * (1 - w * w * (3 - 2 * w)))            # (from the circuit's border in to it, evenly)
+for i in np.nonzero((S > 395) & (S < 428))[0]:                # (and off that kerb straight on, not round its corner)
+    edge[i, 0] = min(edge[i, 0], 2.5 + 0.17 * (S[i] - 397))
 fin, _ = sof(np.array([7898.8, -1553.0]))
 start, _ = sof(F.at([SCORE], [0.0])[0])
 must, _ = sof(F.at([MUST], [0.0])[0])
@@ -126,7 +133,7 @@ zones = {
     1: strip(edgeL, sm(3172), sm(3255), 1.7, -1),
     2: strip(edgeR, sm(3300), sm(3322), 1.3, 1),
     4: strip(edgeR, sm(3415), sof(F.at([3465.0], [F.W[1732] / 2])[0])[0], 1.4, 1),
-    5: strip(np.array([spot(s, -np.interp(s, TIP[:, 0], TIP[:, 1])) for s in np.arange(390.0, 407.0, 0.5)]), 394.5, 402.5, 2.6, -1, 1.0, 0.0),       # along that kerb
+    5: strip(CORNER, 393.0, 401.0, 2.3, -1, 1.0, 0.1),       # along that kerb
     6: strip(loop, sof(np.array([7850.0, -1548.0]))[0], sof(np.array([7898.8, -1547.0]))[0], 1.9, 1, 1.0, 0.35),
 }
 a = F.at([3368.0], [-F.W[1684] / 2 + 1.3])[0]
@@ -138,7 +145,11 @@ off = next(i for i in range(N) if S[i] > sm(3400) and out[i] > 0.5)
 r2 = lambda l: [[round(float(v), 2) for v in e] for e in l]
 # the ground a car on a run is on: its road and some metres, the loop out to its wall
 lane = [spot(S[i], -min(edge[i][0], 7) - 1) for i in range(0, N, 2)] + [spot(S[i], min(edge[i][1], 9.5) + 1) for i in range(N - 1, -1, -2)]
-d = {'mid': r2(mid), 'edge': r2(edge), 'marks': [round(float(v), 1) for v in (start, must, fin, fin)], 'fork': round(float(S[off]), 1), 'zones': [[n, zones[n]] if n in zones else [n, inner] for n in range(1, 7)],
+# the tarmac of the event's square and loop: the map's photo is ten years older, with a strip of lawn between the loop and the start straight that the course
+# ran over. From the rallycross's road round inside the loop's wall to the circuit's border; its inner side goes where old concrete lies already
+PAD = [(7860, -1612), (7864, -1602), (7865, -1592), (7866.5, -1582), (7864, -1574), (7862.6, -1562), (7865.5, -1560), (7871, -1556), (7875, -1546), (7891.7, -1545.5), (7891.7, -1552), (7896, -1552), (7903, -1549)]
+PAD = np.r_[PAD, [WALL[-1] + [0.6, 0]], WALL[::-1] + 0.9 * (WALL[::-1] - [7876, -1550]) / np.hypot(*(WALL[::-1] - [7876, -1550]).T)[:, None], p((244, 1220), (262, 1080), (275, 1000), (285, 850), (285, 790))]
+d = {'pad': r2(PAD), 'mid': r2(mid), 'edge': r2(edge), 'marks': [round(float(v), 1) for v in (start, must, fin, fin)], 'fork': round(float(S[off]), 1), 'zones': [[n, zones[n]] if n in zones else [n, inner] for n in range(1, 7)],
      'loop': r2(smooth(even(loop, 1.0), 4)), 'finish': r2(p((660, 1323), (760, 1323))), 'line': r2(F.at([SCORE, SCORE], [-F.W[1582] / 2, F.W[1582] / 2])), 'left': r2(even(LEFT, 2)), 'right': r2(even(RIGHT, 2)), 'lane': r2(lane)}
 json.dump(d, open(OUT, 'w'), separators=(',', ':'))
 print('long', round(S[-1], 1), 'marks', d['marks'], 'fork', d['fork'], 'points', N, 'bytes', os.path.getsize(OUT))

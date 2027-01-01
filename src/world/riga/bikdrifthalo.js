@@ -49,7 +49,7 @@ export function driftEdges(circuit) {
       s = e;
     }
     // (a step between two borders is led over some metres)
-    for (let r = 0; r < 3; r++) for (let s = 1, p = Q[0]; s < len - 1; s++) { const v = (p + Q[s] * 2 + Q[s + 1]) / 4; p = Q[s]; Q[s] = v; }
+    for (let r = 0; r < 14; r++) for (let s = 1, p = Q[0]; s < len - 1; s++) { const v = (p + Q[s] * 2 + Q[s + 1]) / 4; p = Q[s]; Q[s] = v; }
   }
   const side = (k) => pts.map(([x, z], s) => [x + N[s][0] * W[k][s] * (k ? 1 : -1), z + N[s][1] * W[k][s] * (k ? 1 : -1)]);
   return { pts, L: side(0), R: side(1), shy };

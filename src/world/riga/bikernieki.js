@@ -30,7 +30,7 @@ import { bikGives } from './bikbays.js';
 import { bikSwitch, createBikSwitch } from './bikswitch.js';
 import { createBikGives } from './bikgive.js';
 import { createSand, SAND_FEEL } from './biksand.js';
-import { SURFACE } from '../data.js';
+import { SURFACE, surfaceArea } from '../data.js';
 import PLAN from './bikernieki-plan.json';
 import { FIRM } from './bikloose.js';
 import ALL from './bikplan.js';                        // (with what stands beside the rallycross track)
@@ -48,8 +48,12 @@ const LAID = { fresh: [140, 122, 68], old: [160, 131, 44], pink: [164, 138, 44],
 // (a mend of pale grey-green concrete, as along many an inside kerb: a survey patch with a dark under 0, the paler the further under)
 const mint = (dark) => `rgb(${Math.round(Math.min(192, 172 - 28 * dark))},102,68)`;
 const tone = ([l, w, k], dark = 0) => `rgb(${Math.round(l * (1 - 0.35 * dark))},${w},${k})`;
+const LOOP = [140, 122, 68];
+surfaceArea(DRIFT_COURSE.pad, SURFACE.PAVED);
 export function bikWorld(world) {
   const v = world.vectors, areas = (v.areas ||= []), over = (v.overPaint ||= []), tones = (v.toneOver ||= []);
+  // (the drift course's square and loop, tarmac since 2026: before, a wheel was on the map's old lawn there; under both tracks' own)
+  areas.push({ t: 1, outer: DRIFT_COURSE.pad, holes: [] }); over.push({ outer: DRIFT_COURSE.pad, cover: '#f00' }); tones.push({ outer: DRIFT_COURSE.pad, tone: tone(LOOP) });
   rxGround(v);                                                      // (the rallycross track's tarmac, under the circuit's own where they share it)
   const course = { outer: L, holes: [R.slice().reverse()] };       // (driven clockwise: its left border is the outer one)
   PLAN.areas.paved.forEach((outer, i) => { areas.push({ t: 1, outer, holes: [] }); over.push({ outer, cover: '#f00' }); tones.push({ outer, tone: tone(TONE[PLAN.tones[i]] || TONE.old) }); });
@@ -73,12 +77,12 @@ export function bikWorld(world) {
   }
   // (none of the map's own lines on it: the white ones here are the plan's)
   const was = v.markSkip;
-  v.markSkip = (x, z, level) => (inBox(x, z) && (find(x, z).out < 0.7 || onRing(HARD, x, z))) || (was ? was(x, z, level) : false);
+  v.markSkip = (x, z, level) => (inBox(x, z) && (find(x, z).out < 0.7 || onRing(HARD, x, z))) || inRing(DRIFT_COURSE.pad, x, z) || (was ? was(x, z, level) : false);
   v.markSkip.baked = true;
-  world.addClearing({ bushes: true, test: (x, z) => inBox(x, z) && (find(x, z).out < 1.2 || onRing(HARD, x, z)) });
+  world.addClearing({ bushes: true, test: (x, z) => inBox(x, z) && (find(x, z).out < 1.2 || onRing(HARD, x, z) || inRing(DRIFT_COURSE.pad, x, z)) });
   const paved = HARD.slice(0, PLAN.areas.paved.length);             // (where the pit lane, a link road or the paddock joins the track the map answers)
-  exactEdge(world, CIRCUIT, kerbRuns(), (x, z) => onRing(paved, x, z));
-  rxWorld(world, (x, z) => find(x, z).out < 0.02 || onRing(paved, x, z));
+  exactEdge(world, CIRCUIT, kerbRuns(), (x, z) => onRing(paved, x, z) || inRing(DRIFT_COURSE.pad, x, z));
+  rxWorld(world, (x, z) => find(x, z).out < 0.02 || onRing(paved, x, z) || inRing(DRIFT_COURSE.pad, x, z));
   // (loose sand and pebbles hold a wheel and lie in soft waves: biksand.js; the wide old fields the rallycross's loop runs through are grass by now)
   if (SAND_FEEL) world.verge = createSand([...PLAN.areas.gravel, ...PLAN.areas.sand.filter((r) => !RALLY.pts.some(([x, z]) => inRing(r, x, z)))], (x, z) => world.surfaceAt(x, z) === SURFACE.GRAVEL);
   kerbBumps(world);

@@ -55,7 +55,7 @@ const PLACES = [
 ];
 export function rigaSpots({ lap, rx = null, oval = null }) {
   const ahead = (p, d) => [p.x + Math.sin(p.yaw) * d, p.z - Math.cos(p.yaw) * d];
-  const list = [...(lap ? [{ id: 'bikernieki', name: 'Biķernieki', sub: 'the forest circuit · on the start straight', x: lap.x, z: lap.z, to: ahead(lap, 40), go: 'toome' }] : []),
+  const list = [...(lap ? [{ id: 'bikernieki', name: 'Biķernieki', sub: 'the forest circuit · a gate to the other tracks', x: lap.x, z: lap.z, to: ahead(lap, 40), go: 'toome' }] : []),
     ...(rx ? [{ id: 'bikrx', name: 'Biķernieki rallycross', sub: 'the short track inside the circuit · online races', x: rx.x, z: rx.z, to: ahead(rx, 40), go: 'rx' }] : []),
     ...(oval ? [{ id: 'speedway', name: 'Speedway', sub: 'the shale oval at Biķernieki · before its tapes', x: oval.x, z: oval.z, to: ahead(oval, 40), go: 'speed' }] : []), ...PLACES];
   return list.map((s) => ({ ...s, yaw: Math.atan2(s.to[0] - s.x, -(s.to[1] - s.z)), img: `${import.meta.env.BASE_URL}spots/${s.id}.webp` }));

@@ -7,7 +7,7 @@ import { courseWay } from './startlane.js';
 import { beforeLine, createStartGates } from './gatezone.js';
 import { SPEED_TRACK, SPEED_RX } from './speedwayrules.js';
 
-const { P, N, WL, WR, NX, NZ, CPS, FINISH_I, SPAWN_I, inBox, where, spawnPose } = SPEED_RX;
+const { P, N, WL, WR, NX, NZ, CPS, FINISH_I, inBox, where, spawnPose } = SPEED_RX;
 const HOME_MS = 5000;             // H goes back to the oval while the car is on it, and this long after
 // inside the fence: on its shale or the grass, not on the circuit's straight beside it
 const F = P.map(([x, z], i) => [x - NX[i] * (WR[i] + 0.5), z - NZ[i] * (WR[i] + 0.5)]);
@@ -52,8 +52,8 @@ export function createSpeedTrack({ race, mp, raceMode, audio, stats, driving, ca
     get running() { return lap.running; },
     get on() { return lap.on; },
     here,
-    // the way from its spawn to its line, where a car just put there passes through the others, and the last 60 m before the line, where one that stands is in nobody's way
-    way: courseWay(SPEED_RX, SPAWN_I), gate: createStartGates([beforeLine(P, FINISH_I, Math.max(WL[FINISH_I], WR[FINISH_I]), 60)]),
+    // the way from its spawn (or the straight before it, where the gate's portal comes out) to its line, where a car just put there passes through the others, and the last 60 m before the line, where one that stands is in nobody's way
+    way: courseWay(SPEED_RX, 208), gate: createStartGates([beforeLine(P, FINISH_I, Math.max(WL[FINISH_I], WR[FINISH_I]), 60)]),
     // metres to its middle line, 0 on it (the board's nearest track)
     away: (x, z) => (here(x, z) ? 0 : where(x, z).d),
     // H: is the car on it, or was it just now

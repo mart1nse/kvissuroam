@@ -17,7 +17,7 @@ const TRACKS = {
   audru: [lap('audru'), HIGH['parnu:toome'], 200], audrurx: [lap('audrurx'), HIGH['parnu:rx'], 200],
   kart: [lap('rapla'), HIGH['rapla:toome'], 200], sm: [lap('raplasm'), HIGH['rapla:rx'], 200],
   ahvenisto: [lap('ahvenisto'), HIGH['hameenlinna:toome'], 200], ahvrx: [lap('ahvrx'), HIGH['hameenlinna:rx'], 200], ahvdrift: [J('world/hml/ahvenisto-drift').mid, null, 200],
-  thunder: [lap('thunder'), null, 260], bikernieki: [lap('bikernieki'), HIGH['riga:toome'], 260], bikrx: [lap('bikrx'), HIGH['riga:rx'], 200], speedway: [lap('speedway'), null, 200],
+  thunder: [lap('thunder'), null, 260], bikernieki: [lap('bikernieki'), HIGH['riga:toome'], 260], bikrx: [lap('bikrx'), HIGH['riga:rx'], 200], speedway: [lap('speedway'), null, 200], bikdrift: [J('world/riga/bikernieki-drift').mid, null, 200],
 };
 const EVEN = 0.0032, FINE = 2000;          // (how far the evening reaches, as a share of the outline's size; steps of the course worked on)
 
@@ -45,5 +45,5 @@ export function jump(pts, loop) {
   return `${(d.reduce((a, b) => a + b, 0) / d.length).toFixed(1).padStart(5)} mean ${Math.max(...d).toFixed(0).padStart(4)} worst`;
 }
 const out = { ...old };
-for (const id in TRACKS) { const loop = id !== 'raadi'; out[id] = { loop, pts: shape(TRACKS[id], loop) }; console.log(id.padEnd(11), 'was', jump(old[id].pts, loop), '  now', jump(out[id].pts, loop)); }
+for (const id in TRACKS) { const loop = id !== 'raadi' && id !== 'bikdrift'; out[id] = { loop, pts: shape(TRACKS[id], loop) }; console.log(id.padEnd(11), 'was', old[id] ? jump(old[id].pts, loop) : '(new)', '  now', jump(out[id].pts, loop)); }
 if (process.argv[2] !== 'check') writeFileSync(OUT, JSON.stringify(out));

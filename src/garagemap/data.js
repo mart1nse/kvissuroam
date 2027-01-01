@@ -36,6 +36,7 @@ const LIST = {
   thunder: { name: 'HELSINKI THUNDER', short: 'THUNDER', city: 'helsinki', gid: 'toome', km: 3.0, about: '1997 street circuit', s: 6 },
   malmi: { name: 'MALMI DRAG', city: 'helsinki', gid: 'drag', km: .2, about: 'Drag strip', s: 2 },
   bikernieki: { name: 'BIKERNIEKI', city: 'riga', gid: 'toome', km: 3.7, about: 'Forest circuit', s: 6 },
+  bikdrift: { name: 'BIKERNIEKI DRIFT', city: 'riga', gid: 'toome', drift: true, km: .47, about: 'Into the stadium loop', s: 3, place: 'BIKERNIEKI' },
   bikrx: { name: 'BIKERNIEKI RALLYCROSS', city: 'riga', gid: 'rx', km: 1.28, about: 'Online races, 1 lap', s: 3, place: 'BIKERNIEKI' },
   speedway: { name: 'BIKERNIEKI SPEEDWAY', short: 'SPEEDWAY', city: 'riga', gid: 'speed', km: .38, about: 'Shale oval', s: 2 },
 };
@@ -47,7 +48,7 @@ export const KIND = {
   shale: ['Shale oval', 'M7 4H13A6 6 0 0 1 13 16H7A6 6 0 0 1 7 4ZM8 8H12A2 2 0 0 1 12 12H8A2 2 0 0 1 8 8Z'], oval: ['Banked oval', 'M7 4H13A6 6 0 0 1 13 16H7A6 6 0 0 1 7 4ZM8 8H12A2 2 0 0 1 12 12H8A2 2 0 0 1 8 8Z'], rx: ['Rallycross', 'M10 3H12A6.5 6.5 0 0 1 12 16H9M10 3H8M5 4.2L4 5.2M2.6 7.6L2.3 9.2M2.6 11.8L3.4 13.4M5 15.2L6.6 16'],
   kart: ['Kart and drift', 'M3 6V9M17 6V9M3 13V17M17 13V17M3 7.5H17M3 15H17M7 7.5L8 3H12L13 7.5M7 15V11H13V15'], sm: ['Gravel loop', 'M2 16C6 16 7 9 10 9C13 9 14 16 18 16M7 5.2A2 2 0 1 0 7 5.1M13 5.2A2 2 0 1 0 13 5.1M7 5.1L10 2.6L13 5.1'], drift: ['Drift', 'M3 17C4 11 7 8 12 7M7.6 17C8.4 13 10.4 11.4 13.6 10.8M11.4 3.6L17.4 5.8L16 11.6L10.6 9.4Z'],
 };
-export const KIND_OF = { toome: 'street', raadi: 'rally', drag: 'drag', pirita: 'street', velo: 'oval', audru: 'circuit', audrurx: 'rx', kart: 'kart', sm: 'sm', thunder: 'street', malmi: 'drag', ahvenisto: 'circuit', ahvrx: 'rx', ahvdrift: 'drift', bikernieki: 'circuit', bikrx: 'rx', speedway: 'shale' };
+export const KIND_OF = { toome: 'street', raadi: 'rally', drag: 'drag', pirita: 'street', velo: 'oval', audru: 'circuit', audrurx: 'rx', kart: 'kart', sm: 'sm', thunder: 'street', malmi: 'drag', ahvenisto: 'circuit', ahvrx: 'rx', ahvdrift: 'drift', bikdrift: 'drift', bikernieki: 'circuit', bikrx: 'rx', speedway: 'shale' };
 for (const id in T) { const t = T[id]; t.id = id; t.cc = CITY[t.city].cc; t.c = CITY[t.city].c; t.short ||= t.name; Object.assign(t, SHAPES[id]); }
 export const ALL = ROUTE.flatMap((c) => Object.keys(T).filter((id) => T[id].city === c));
 export const inCity = (c) => ALL.filter((id) => T[id].city === c);

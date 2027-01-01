@@ -62,8 +62,10 @@ function rise(on, now, dt) {
   if (RX_RISE.up !== to) RX_RISE.up = to ? Math.min(1, RX_RISE.up + dt * 2) : Math.max(0, RX_RISE.up - dt * 2);
   return on;
 }
-export function rxWay(x, z, dt) {
+// (not: round the drift loop, whose end runs down the start straight the rallycross's own way: src/race/bikdriftlap.js)
+export function rxWay(x, z, dt, not = false) {
   const back = who !== null, stayed = drives(OURS, x, z, dt);
+  if (not) { OURS.along = 0; OURS.on = false; }
   who = null;
   return rise(OURS.on, back || !stayed, dt);
 }

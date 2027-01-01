@@ -420,7 +420,7 @@ export function createBoard({ mp, race, cars, order, stage, onTrack, onWatch = n
     const nf = (n) => String(n).replace(/\B(?=(\d{3})+$)/g, '\u2009');
     const pts = (r) => (watch ? `<b class="rp" data-rp="drift|${r.id}">${nf(r.pts)}</b>` : `<b>${nf(r.pts)}</b>`);
     const rows = (D || []).map((r, i) => `<tr class="${r.name.toLowerCase() === me ? 'me' : ''}"><td class="rk">${i + 1}</td><th>${escapeHtml(r.name)}</th><td>${ic(r)}${pts(r)}</td><td class="jg">${fmtRun(r.judges)}</td><td>${rxTyres(r)}${escapeHtml(cars[r.car]?.short || r.car)}</td><td class="when">${day(r.at)}</td></tr>`).join('');
-    return `<h3>${DRIFT_ICON}DRIFT RUNS <small>THE DRIFT LAYOUT IN THE STADIUM, NINE CLIPPING ZONES</small></h3>
+    return `<h3>${DRIFT_ICON}DRIFT RUNS <small>${RIGA ? 'DOWN THE START STRAIGHT INTO THE LOOP, SIX CLIPPING ZONES' : 'THE DRIFT LAYOUT IN THE STADIUM, NINE CLIPPING ZONES'}</small></h3>
         ${D ? (rows ? `<table class="jumps drifts"><thead><tr><th></th><th>DRIVER</th><th>POINTS</th><th>JUDGES</th><th>CAR</th><th>WHEN</th></tr></thead><tbody>${rows}</tbody></table>` : '<p class="small">No runs yet: DRIFT puts the car in the start box, and the slide begins by the cone.</p>') : '<p class="small">Loading…</p>'}
         <p class="small">the ${RUN_TOP} best runs, a driver's best in each car · points for angle, speed and filled zones, times the combo · JUDGES: line 60, angle 20, style 20, as at a real event</p>
         ${own ? `<p class="today dr">YOUR BEST ${nf(own.pts)} · JUDGES ${fmtRun(jud)}</p>` : ''}`;
@@ -564,7 +564,7 @@ export function createBoard({ mp, race, cars, order, stage, onTrack, onWatch = n
   // Rapla's drift scores, a tab of their own between KART and SUPERMOTO (Martin 19 Dec 2026: "in rapla results page the
   // tabs should be KART DRIFT SUPERMOTO"; under KART's table before)
   function renderDrift(ic, day) {
-    panel.innerHTML = `<button class="bclose" data-board="close" aria-label="Back">✕</button><h2>${RUNS_ON ? 'AHVENISTO' : DRIFT_ON === 'rx' ? RX_CARD.name : 'KART'} · DRIFT</h2>
+    panel.innerHTML = `<button class="bclose" data-board="close" aria-label="Back">✕</button><h2>${RUNS_ON ? (RIGA ? 'BIKERNIEKI' : 'AHVENISTO') : DRIFT_ON === 'rx' ? RX_CARD.name : 'KART'} · DRIFT</h2>
       <div class="boards"><div class="bcol">${RUNS_ON ? runBody(mp.drifts, ic, day, !!onWatch, driftRuns()) : driftBody(mp.drifts, ic, day, !!onWatch, DRIFT_ON === 'rx' ? lap2('rx')?.laps || [] : race.laps)}</div></div>
       <div class="row"><button class="neon" data-board="close">BACK</button></div>`;
     if (!mp.drifts) mp.loadDrifts?.();

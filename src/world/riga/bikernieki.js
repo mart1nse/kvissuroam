@@ -20,10 +20,14 @@ import { rxGround, rxLines, rxWorld } from './bikrx.js';
 import { kerbBumps, kerbHeight, kerbMeshes, KERBS, kerbRuns } from './bikkerbs.js';
 import { lines } from './biklines.js';
 import { sides } from './biksides.js';
+import { DRIFT_LINES, driftRubber } from '../driftrubber.js';
+import DRIFT_COURSE from './bikernieki-drift.json';
 import { plants } from './bikplants.js';
 import { bikStacks, createBikTyres } from './biktyres.js';
+import { RX_RISE } from './bikrxrise.js';
 import { createBikMarbles } from './bikmarbles.js';
 import { bikGives } from './bikbays.js';
+import { bikSwitch, createBikSwitch } from './bikswitch.js';
 import { createBikGives } from './bikgive.js';
 import { createSand, SAND_FEEL } from './biksand.js';
 import { SURFACE } from '../data.js';
@@ -81,6 +85,7 @@ export function bikWorld(world) {
   world.addSolids(FIRM.map(([x, z, yaw, hx, hz, tall]) => ({ x, z, yaw, hx, hz, tall })));
   bikStacks(world);
   bikGives(world);
+  bikSwitch(world);
 }
 
 export function createBikernieki(scene, world, { shadows = true, phone = false, sun = null } = {}) {
@@ -105,6 +110,7 @@ export function createBikernieki(scene, world, { shadows = true, phone = false, 
   const by = (out) => out > -0.6 && out < 3, kerbNear = (x, z) => (by(find(x, z).out) || by(RXT.find(x, z).out) ? kerbHeight(x, z) : 0);
   const bare = (x, z) => h(x, z) - kerbNear(x, z);
   const gives = createBikGives(world, { phone, shadows }), tyres = createBikTyres(world, { phone, shadows });
+  const moving = createBikSwitch(scene, world, { mend: tyres.mendOne });
   let built = false, done = false;
   function* build() {
     askBake('bikernieki-ground');
@@ -115,8 +121,10 @@ export function createBikernieki(scene, world, { shadows = true, phone = false, 
     yield* rxLines(on, h, { phone });
     yield* wornBed(on, world, h, { phone });
     yield* kerbMeshes(on, bare, { phone });
+    // (the drift course's black: tools/riga/bikernieki/drift/rubber.py)
+    if (DRIFT_LINES) yield* driftRubber(on, { mid: DRIFT_COURSE.mid, long: 560, wide: 20, name: 'bikernieki drift lines', top: bare });
     yield* on.flush();
-    yield* sides(on, bare, { phone, shadows, own: [tyres, gives], world });
+    yield* sides(on, bare, { phone, shadows, own: [tyres, gives], world, sets: moving.groups });
     yield* on.flush();
     yield* plants(on, bare, { phone, shadows });
     // the verges' own blades from the tarmac or a kerb's back out, mown short; none on what is paved, gravel or bare
@@ -144,11 +152,13 @@ export function createBikernieki(scene, world, { shadows = true, phone = false, 
   const marbles = worn && createBikMarbles(group, world, { phone, sun });          // (it asks the worn lines where nothing lies)
   return {
     group,
+    get rxOn() { return RX_RISE.on; },            // (our car is on the rallycross's way)
     // once a frame: round whom the loose rubber is drawn, our own car or null, the others'
     drive(round, own, dt, others) { if (marbles && round && near(round)) marbles.drive(round, own, dt, others); },
-    info: () => ({ built, done, marbles: marbles?.info(), runs: ALL.runs.length, things: ALL.things.length, solids: ALL.solids.length, tyres: tyres.info(), gives: gives.info() }),
-    tick(car, dt, sound, own) { tyres.tick(car, dt, sound, own); gives.tick(dt); },
-    look: tyres.look,
+    info: () => ({ built, done, marbles: marbles?.info(), runs: ALL.runs.length, things: ALL.things.length, solids: ALL.solids.length, tyres: tyres.info(), gives: gives.info(), sets: moving.info() }),
+    // (is: { lap, run }, what of its walls stands now: bikswitch.js)
+    tick(car, dt, sound, own, is) { tyres.tick(car, dt, sound, own, is.run); if (done) moving.step(dt, car, own, is); gives.tick(dt); },
+    look(at, dt, own) { tyres.look(at, dt); if (done) moving.step(dt, at, own, { lap: !at.lap || at.lap === 'toomemagi', run: at.lap === 'driftrun', met: false }); },
     mend: tyres.mend,
     update(car) {
       if (worn && car && near(car)) { worn.update(car); if (RXT.inBox(car.x, car.z, NEAR)) wornRx.update(car); if (done && worn.loaded() && (wornRx.loaded() || !RXT.inBox(car.x, car.z, NEAR))) marbles?.update(car); }

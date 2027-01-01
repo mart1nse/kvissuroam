@@ -9,7 +9,7 @@ sides; two straight pairs out of the start boxes; the grey tarmac beside it near
 air photo laid out straight along the course (BAND below, m to the right of the course's middle); every streak in it is made here.
 
 One picture, grey, laid out along the course: a column is LONG / W m of the way (from `mid`'s first point), a row WIDE / H m across it, 0 no
-rubber, 255 as black as it gets. src/world/hml/driftrubber.js lays it on the road and has the same figures.
+rubber, 255 as black as it gets. src/world/driftrubber.js lays it on the road and has the same figures.
 """
 import json, os, sys
 import numpy as np

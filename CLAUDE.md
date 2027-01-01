@@ -2302,7 +2302,7 @@ build, no relaxed budgets. `tools/fin/README.md` has the data, the frame, the to
   crash, a spin or the whole car over 1 m past the white line loses them; nothing ends a run but its finish), a board of its own in Hämeenlinna's room
   (`worker/driftruns.js`). The timed lap knows nothing of a run, nor a run of the lap. The event's things are lists in `src/world/hml/driftday.js` and Blender units, its cars
   the parked ones. The black of the slides on the road is a picture baked along the course (`tools/fin/ahvenisto-drift-rubber.py`, after `ahvenisto-drift.py`; `driftrubber.js`),
-  always there, and its edges, the sign over the fork and the lit zones (`drifthalo.js`, `forksign.js`, `src/race/ahvzonelights.js`) are light alone: what they show when is told in
+  always there, and its edges, the sign over the fork and the lit zones (`drifthalo.js`, `forksign.js`, `src/race/driftzonelights.js`) are light alone: what they show when is told in
   one place, the end of `update` in `src/race/ahvdriftlap.js`. And walls that give a little (`world.softWalls`, `src/cars/softwall.js`), there alone and never on a timed lap: another place that wants them says so by
   that one switch. A Rocket may use THRUST on a run and earns nothing while it blows (27 Dec; the sample's own flag, read by page and server alike). `node tools/ahvenisto-run-test.mjs`.
 - Its tyre walls under cloth give and keep the dent until the garage (26 Dec 2026; Martin: "make bumping into these kinds of walls soft and make them transform"; `src/world/hml/softcovers.js`;
@@ -3461,6 +3461,14 @@ pale part: "still some kind of gravel. something very flat and firm it seems". 1
 - Tyres rub off on that bed, they do not dig (29 Dec 2026; Martin: "fain black rubber tire marks + then some tracks ... the landing of the jump"): what is worn in is `rx/marks.py`, a car's own marks `LOOK.FIRM`
   (`src/skidmarks.js`) where a world says `firmBed`. Another firm bed says the same and brings the picture (`bikrxmarks.js`).
   A car's own marks go from the bed's dust brown to black with how hard the tyre slides and how much rubber is worn in there (the same evening; `firmOf`, by `world.rubberAt`).
+
+## Biķernieki's drift course, behind `?riga=1` (1 Jan 2027)
+Martin: "review the dirft masters 2026 layout and check would it be possible to add also drift track here ... the drift track shoudl be open by defaul ... creativity needed on how to and when change the track
+frunitture to be event specific". The Riga round's course of July 2026, 475 m, six zones, a run board of Riga's room's own; `tools/riga/bikernieki/README.md`, "The drift course", has the tools in order.
+- Walls that belong to one of its tracks come up or go down by the way one drives (`src/world/riga/bikswitch.js`), never by a mode: a run of bays with a `set` in `bikplan.js`. Nothing of it may change a lap of the circuit or
+  the rallycross.
+- A drift course is figures over one judge, one box and one set of lights, every city's (`src/race/driftrun.js`, `driftlap.js`, `driftzonelights.js`; its worn lines `src/world/driftrubber.js`): Ahvenisto's rules live there too
+  and real records stand on them, so a wish for one course is a figure it hands over, never a change in those files. After any change there `tools/ahvenisto-run-test.mjs` and `tools/bikernieki-drift-test.mjs`.
 
 ## The Biķernieki speedway, behind `?riga=1` (27 Dec 2026)
 Martin, with two recordings: "build also the speedway track. go frame by frame and all in blender". The shale oval beside the circuit's start straight, 383 m, track `speed` of Riga's room: laps and

@@ -18,7 +18,7 @@ const LAST = { ee: 'toome', fi: 'thunder', lv: 'bikernieki' }, SPOT = {};      /
 const fig = (k, v) => `<span class="fig"><small>${k}</small><b>${v}</b></span>`;
 const best = (t) => { const r = HOOK.rec(t); return r ? time(t, r.ms) : ''; };
 // a new track has no times yet: say so once
-const figs = (t) => { const r = HOOK.rec(t), m = HOOK.mine(t); return t.drift ? '<span class="fig nw"><small>DRIFT POINTS</small><b>Nine zones, one combo</b></span>' : r ? fig('RECORD', time(t, r.ms)) + (m ? fig('YOU', time(t, m.ms)) : '') : '<span class="fig nw"><small>NO TIMES YET</small><b>First lap is yours</b></span>'; };
+const figs = (t) => { const r = HOOK.rec(t), m = HOOK.mine(t); return t.drift ? `<span class="fig nw"><small>DRIFT POINTS</small><b>${t.city === 'riga' ? 'Six' : 'Nine'} zones, one combo</b></span>` : r ? fig('RECORD', time(t, r.ms)) + (m ? fig('YOU', time(t, m.ms)) : '') : '<span class="fig nw"><small>NO TIMES YET</small><b>First lap is yours</b></span>'; };
 const who = (t) => { const r = !t.drift && HOOK.rec(t); return r?.name ? `<small class="who">${esc(r.name)}${r.car ? ` · ${esc(r.car)}` : ''}</small>` : ''; };
 const LASTT = {};         // the track last picked in each city
 const cityPic = (c, on) => `<button class="pp ${on ? 'on' : ''}" data-town="${c}" style="--c:${CITY[c].c}" aria-pressed="${on}">${pic(`pc-${c}`)}<span class="ps"></span><span class="pt"><b>${CITY[c].name}</b><span class="po">${live(c)}<span class="rcr" data-racing="${c}"></span></span></span></button>`;

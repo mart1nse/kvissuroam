@@ -153,3 +153,28 @@ the rallycross 154 m, ahead of its last hairpin (`SPAWN` in `rx/course.py`; it f
 
 `src/world/riga/bikmarbles.js` lays loose rubber outside the driven line of the circuit and of the rallycross's tarmac, by the code of the Estonian laps (`src/world/ee/lapbits.js`: how much is `MUCH`, how
 black `SOOT`). For the eye alone; `?lapbits=0` without. It reads the lines' own files, so nothing runs after a new line.
+
+## The drift course (1 Jan 2027)
+
+Martin: "review the dirft masters 2026 layout and check would it be possible to add also drift track here ... create it in maximum relaism in blender ... regular circuit track spawn i think works for drift
+too, with always the drift scorin starting rom the score line ... the drift track shoudl be open by defaul". The course of the Riga round of July 2026: from the score line before the circuit's last right hander
+(lap m 3165) down the tarmac the rallycross comes up, round the loop below the stands and up onto the start straight, against the circuit's way. 475 m, six zones, three changes of side.
+
+Where it comes from: the round's published briefing (the zones, what the judges want of each) and judging rules (line 60, angle 20, style 20), its track map, his three recordings of 2026 and one of 2023, street
+photographs. All for looking at only. The names on walls, arch and balloon are invented; no people.
+
+| What | Made by | Read by |
+|---|---|---|
+| the way, its borders, zones, fork | `drift/course.py` | `src/world/riga/bikernieki-drift.json` |
+| what stands beside it, a car's boxes | `drift/plan.py` (after course.py, plan.py, rx/plan.py) | `src/world/riga/bikdrift-plan.json` |
+| its shapes | `blender/drift.py` | `public/data/riga/bake/bikdrift.bin` |
+| the black lines worn in | `drift/rubber.py` | `public/data/riga/drift-rubber.webp`, `src/world/driftrubber.js` |
+
+- Nobody says which track is meant (`src/world/riga/bikswitch.js`): three sets of walls come up out of the ground or go into it by the way one drives. By itself the drift course is open. The rallycross's pieces
+  across it stand for a car on the rallycross's way alone; the pit wall is whole while a circuit lap is timed or a rallycross one driven; the loop's wall across the start straight stands while a drift run has
+  turned into the loop with no lap on. What is half up stops nobody, and nothing comes up within 3.4 m of the car. A wall that is to come and go is a `set` of its run in `bikplan.js`.
+- The rallycross's grass tip with its kerb (drift s 388 to 408) is tarmac and a block at the event; the rallycross keeps it, so the left border runs along that kerb and zone 5 with it.
+- The judge is Ahvenisto's, made general (`src/race/driftrun.js`, `driftlap.js`, `driftzonelights.js`): a course is its figures, `bikdriftrun.js`. Raise `RUN_V` there with any figure or after course.py moves a zone.
+  Here alone a zone also pays for how near its border the rear wheel runs (`CLOSE`, `J.close`): on Ahvenisto's board all good runs fill every zone alike, and the event's judges ask for just that.
+- It starts from the circuit's own start: whoever slides over the score line has a run, whoever drives on has a lap. The DRIFT button and the garage's card open the run's box at once.
+- `node --import ./tools/draw-nothing.mjs tools/bikernieki-drift-test.mjs [only=rules|page]` (`page`: dev server, 20 s) after any change to the course, the walls or the rules.

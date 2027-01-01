@@ -17,7 +17,7 @@ const CELL = 8, key = (c, r) => c * 65536 + r;
 export function addSnags(world, list) {
   const S = world.snags || (world.snags = { grid: new Map(), list: [] });
   for (const s of list) {
-    const x = s.x + s.nx * SNAG_OUT, z = s.z + s.nz * SNAG_OUT, k = key(Math.floor(x / CELL), Math.floor(z / CELL)), q = { x, z, nx: s.nx, nz: s.nz, take: s.take || TAKE, spin: s.spin || SPIN, hit: 0 };
+    const x = s.x + s.nx * SNAG_OUT, z = s.z + s.nz * SNAG_OUT, k = key(Math.floor(x / CELL), Math.floor(z / CELL)), q = { x, z, nx: s.nx, nz: s.nz, take: s.take || TAKE, spin: s.spin || SPIN, hit: 0, off: false };
     S.list.push(q); s.snag = q;
     if (S.grid.has(k)) S.grid.get(k).push(q); else S.grid.set(k, [q]);
   }
@@ -47,7 +47,7 @@ export function snagStep(car, world, fx, fz, rx, rz, hl, hw) {
     if (a === undefined) continue;
     for (let i = 0; i < a.length; i++) {
       const q = a[i], dx = q.x - car.x, dz = q.z - car.z, pu = dx * fx + dz * fz, pv = dx * rx + dz * rz;
-      if (Math.abs(pu) < hl && Math.abs(pv) < hw) { hit = q; u = pu; v = pv; }
+      if (Math.abs(pu) < hl && Math.abs(pv) < hw && !q.off) { hit = q; u = pu; v = pv; }
     }
   }
   if (hit === null) { car.snag = null; return; }

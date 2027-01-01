@@ -1,5 +1,5 @@
 // The rubber worn into the start of Malmi's drag strip (Martin, 26 Dec 2026: "Perhaps add some worn in tyre marks to the start"), made and laid as the
-// black on Ahvenisto's drift course is, which he likes (src/world/hml/driftrubber.js): broad soft streaks over each other, blackest from where the driven wheels
+// black on Ahvenisto's drift course is, which he likes (src/world/driftrubber.js): broad soft streaks over each other, blackest from where the driven wheels
 // stand to some 20 m past the line, fraying up both lanes, and the tyres warmed behind it. One grey picture of both lanes laid out straight
 // (tools/hel/malmi-rubber.py; 18 KB, 0.7 MB on the card), on one piece that lies on the runway and darkens what is there, so the tarmac
 // keeps its stones, its light and its shadows, and the painted lines wear with it. One layer however many starts lie in it. Only to look

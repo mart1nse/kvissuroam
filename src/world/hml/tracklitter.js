@@ -10,11 +10,11 @@
 // turn ... but can be a lot less dramatic"): one uneven ridge just past where the cars go, a few bits on out to the road's edge, none on the inside. And the
 // dust a wheel raises grows with the way from the line ("less intense near the ideal line and use the same intensity when going more far away").
 // And the drift course's own (he, the same evening: "also more marble on the drift parts and the first [corner] near the drift line"): both sides of the black
-// that src/world/hml/driftrubber.js lays there have a heap of it, the side the tails hang out to most, round the paddock's loop too, where no lap goes.
+// that src/world/driftrubber.js lays there have a heap of it, the side the tails hang out to most, round the paddock's loop too, where no lap goes.
 import { jobs } from '../../jobs.js';
 import { createLitter, LITTER, BITS } from '../../race/litter.js';
 import { bends, apexes } from './tarmac.js';
-import { DRIFT_LINES } from './driftrubber.js';
+import { DRIFT_LINES } from '../driftrubber.js';
 import DRIFT from './ahvenisto-drift.json';
 import { gravelUnder } from './rallycross.js';
 import RUBBER from './drift-rubber.json';

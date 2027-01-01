@@ -35,7 +35,8 @@ import { softCovers, backSolids } from './softcovers.js';
 import { tickTyreWalls, mendTyreWalls } from '../../cars/tyrewall.js';
 import BRIDGE from './ahvenisto-bridge.json';
 import { DRIFT_RUNS, driftSolids, driftPaint, driftFence, driftCone, driftTone, nearCone } from './drift.js';
-import { DRIFT_LINES, driftRubber } from './driftrubber.js';
+import { DRIFT_LINES, driftRubber } from '../driftrubber.js';
+import DRIFT_COURSE from './ahvenisto-drift.json';
 import { driftHalo } from './drifthalo.js';
 import { FORK_SIGN, START_FORK, createForkSign } from './forksign.js';
 import { buildGantry } from './gantry.js';
@@ -1040,7 +1041,7 @@ export function createAhvenisto(scene, world, { shadows = true, phone = false, s
     }
     if (fork) yield* fork.build(on);
     if (startSign) yield* startSign.build(on);
-    if (DRIFT_LINES) yield* driftRubber(on, { top: floor, P, both: sharedDepth });
+    if (DRIFT_LINES) yield* driftRubber(on, { mid: DRIFT_COURSE.mid, long: 860, name: 'ahvenisto drift lines', top: floor, P, both: sharedDepth });
     yield* on.flush();
     yield* rallycrossWear(on, world, haze);
     yield* rallycrossTrail(on, world, haze);

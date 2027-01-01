@@ -1,10 +1,10 @@
 // The garage of three countries (GARAGE_MAP in src/city.js, src/garagemap/): what is picked there is where DRIVE goes.
 // Run with the dev server on 5198, nothing drawn:
-//   node --import ./tools/draw-nothing.mjs tools/garage-map-test.mjs [port=5198] [only=picks,race,mark,place,trip,other,malmi,riga,phone,still,plain]
+//   node --import ./tools/draw-nothing.mjs tools/garage-map-test.mjs [port=5198] [only=picks,race,mark,place,trip,other,malmi,riga,bikdrift,phone,still,plain]
 import { createRequire } from 'node:module';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const arg = (k, d) => (process.argv.find((a) => a.startsWith(k + '=')) || '').slice(k.length + 1) || d;
-const base = `http://127.0.0.1:${arg('port', '5198')}`, only = arg('only', 'picks,race,mark,place,trip,other,malmi,riga,phone,still,plain').split(',');
+const base = `http://127.0.0.1:${arg('port', '5198')}`, only = arg('only', 'picks,race,mark,place,trip,other,malmi,riga,bikdrift,phone,still,plain').split(',');
 const browser = await chromium.launch();
 let bad = 0;
 const fail = (m) => { bad++; console.log('  FAIL', m); }, ok = (yes, m) => (yes ? console.log('  ok  ', m) : fail(m));
@@ -155,6 +155,19 @@ if (only.includes('other')) {
   ok(await until(p, () => window.__game?.mode === 'drive', null, 200000), `and drives: ${await where(p)}`);
   await p.waitForTimeout(1500);
   ok(await p.evaluate(() => Math.hypot(__game.car.x, __game.car.z) < 400), `on the drift course: ${await where(p)}`);
+  await p.context().close();
+}
+if (only.includes('bikdrift')) {
+  console.log('Biķernieki\'s drift course: from another city, and back to the circuit');
+  const spawn = near(7894.8, -1932.1, 30), p = await page('city=rapla&fin=1&riga=1');
+  await p.click('#gmap [data-l=lv]'); await p.click('#gmap [data-track=bikdrift]');
+  ok(await p.evaluate(() => /Six zones/.test(document.querySelector('#gmap').textContent)), 'its card says six zones'); await p.click('#drive');
+  ok(await p.waitForURL(/city=riga/, { waitUntil: 'commit', timeout: 60000 }).then(() => true, () => false), 'the page goes to Riga');
+  ok(await drives(p, spawn), `and stands at the circuit's start: ${await where(p)}`);
+  ok(await until(p, () => __game.driftRuns().armed && document.querySelector('#lap').classList.contains('run'), null, 8000), 'with the run\'s box open');
+  await p.keyboard.press('h'); ok(await until(p, () => __game.driftRuns().armed, null, 8000), 'H stays on the drift run');
+  await p.keyboard.press('g'); await until(p, () => __game.mode === 'menu'); await p.click('#gmap [data-track=bikernieki]'); await p.click('#drive');
+  ok(await until(p, () => __game.mode === 'drive' && !__game.driftRuns().armed), 'the circuit picked after it: a lap, no run asked for');
   await p.context().close();
 }
 if (only.includes('malmi')) {

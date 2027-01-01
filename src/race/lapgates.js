@@ -25,9 +25,10 @@ import { thunderLimits } from './thunderlimits.js';
 import { bikLimits } from './biklimits.js';
 import { trackLimits } from './raplalimits.js';
 const CROSS_CLEAR = 16;    // m: no Ahvenisto gate this near the other road where the lap crosses itself
-// Biķernieki: metres past the limit a gate reaches on a bend's inside too (Martin, 1 Jan 2027, of a lap cancelled for running wide beside the bend at 1,170 m, where no ground is
-// drawn: ".5s alreayd is quite a hefty fine"): the barriers there stand 4 to 10 m out, so whoever slides up to one has the seconds alone. Further in is a short cut still.
-const BIK_IN = 12;
+// Biķernieki's and Ahvenisto's circuits: metres past the limit a gate reaches on a bend's inside too (Martin, 1 Jan 2027, of laps cancelled for running a little wide: ".5s alreayd is
+// quite a hefty fine", and the same day of 8 m: "the 8m change on bikernieki circuit and ahvenisto circuit. the others are short ones anyway"). Of 65 laps players lost so at Ahvenisto
+// 49 count with it, and none of those had won more than its seconds. Further in is a short cut still.
+const WIDE_IN = 8;
 const AHV_OWN = 1.5;       // m past the ground Martin gave each part (ahvrelax.js, bikrelax.js) its gates always reach
 
 export const WIDE = 50;             // metres beyond the road a gate reaches
@@ -142,11 +143,11 @@ export function* lapGatesSteps(track, gates) {
   // (Rapla's kart track has its own, a gate every 10 m: raplagates.js)
   // (and the Ahvenisto circuit, Martin 21 Dec 2026: "the usual gates", with its own limits and its crossing left alone)
   if (track.name === 'Rapla') { yield* raplaGatesSteps(track, gates); return; }
-  if (track.name === 'Ahvenisto') { yield* raplaGatesSteps(track, gates, ahvLimits(track), CROSS_CLEAR, AHV_OWN); return; }
+  if (track.name === 'Ahvenisto') { yield* raplaGatesSteps(track, gates, ahvLimits(track), CROSS_CLEAR, AHV_OWN, undefined, WIDE_IN); return; }
   if (track.name === 'Helsinki Thunder') { yield* raplaGatesSteps(track, gates, thunderLimits(track)); return; }
   // (Biķernieki's rallycross, where Riga's races are: as far out as its own lap allows before it is lost, rxrules.js FAR_OUT)
   if (track.name === 'Bikernieki RX') { yield* raplaGatesSteps(track, gates, trackLimits(track, { free: 0.5 }), 0, -Infinity, 20); return; }
-  if (track.name === 'Bikernieki') { yield* raplaGatesSteps(track, gates, bikLimits(track), 0, AHV_OWN, undefined, BIK_IN); return; }
+  if (track.name === 'Bikernieki') { yield* raplaGatesSteps(track, gates, bikLimits(track), 0, AHV_OWN, undefined, WIDE_IN); return; }
   const P = track.pts, HW = track.hw, N = P.length, CP = track.checkpoints;
   const bendStep = BEND_STEP[track.name] || GATE_STEP, dense = bendStep < GATE_STEP;
   const corners = (CORNERS[track.name]?.() || []).map((c) => ({ ...c, L: limitOf(c, P, HW), s: -Infinity }));

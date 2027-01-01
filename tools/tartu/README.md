@@ -546,3 +546,15 @@ Known: every outline and height (the laser flight of 2024), roofs, lines and col
 which boards hang where (their words are made up, no sponsor's name), the scoreboard's figures. No people.
 The garden lists of the town (`tools/prn/town`) had fences and plants on the grounds: `CITY=tartu python tools/prn/yards.py clear` takes out what stands in a hand-made place (`GROUNDS` in `handmade.py` is an outline for one), without making the rest anew.
 `CITY=tartu node tools/hel/marks-test.mjs only=tamme`, route `tamme` (0 hitches over 25 ms on a computer and a phone, a phone 462 MB at most).
+
+### Its fences give way (1 Jan 2027)
+
+Martin: "let al the fencings be breakable. also the side" football pitch's ones. 327 lengths: the railing round the track, the high mesh round the side pitch, the tennis and practice courts'
+fences and nets, the hammer and discus cages, the boards beside the track, the bars and gate leaves along Kungla. Each falls whole with its own shape, bent over by the car, and lies flat; the
+car loses 2 to 4 m/s. Goals, gate piers, and the railings of the stand, the terrace and the ramps stay firm.
+
+- A recipe writes a length as `[x0, z0, x1, z1, y0, y1, height, kg, width]` into `plan.json`'s `bays` (`bay` in `tammekit.py`).
+- `node tools/loose/fences.mjs tartu` (a second) after every bake finds which triangles of the bake are each length's and writes `src/world/tartu/loose.json`. A bake newer than that file has
+  its lengths as plain walls, and the game says so in the console ("baked anew").
+- `length` in `src/world/tln/remasterkit.js` hands each to `world.giveWay`; `press` in `src/world/props.js` lays it down (`lies: true`).
+- `node --import ./tools/draw-nothing.mjs tools/loose/fence-test.mjs city=tartu [each=18] [touch]` drives through a share of them; `CITY=tartu node tools/hel/marks-test.mjs only=tamme` the rest.

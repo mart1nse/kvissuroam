@@ -84,8 +84,8 @@ const STEP = 1500 * 3, AROUND = [[0, 0], [110, 110], [-110, 110], [110, -110], [
 // never by a figure of its own: let go at 1.3 km and built within 2.2 km, two of Tartu's were fetched, built and let go again every ten seconds on every
 // phone, in the garage too, from 26 to 28 Dec 2026.
 // near(): a phone short of memory says how far from the car they are worth anything to it, by its own haze; their file is asked for only 250 m before
-// that, as it lies there unpacked till then. loose, firm: the city's loose.json, and what makes such a thing solid after all. keep(car): nothing is let go meanwhile, a lap, or each lap would build it again)
-export function layAreas(AREAS, scene, world, { shadows = true, phone = !shadows, near = null, keep = null, dir = '', stride = 1, loose = null, firm = null, before = null } = {}) {
+// that, as it lies there unpacked till then. loose, firm: the city's loose.json, and what makes such a thing solid after all; bays(place): the lengths of its fences, `f` there. keep(car): nothing is let go meanwhile, a lap, or each lap would build it again)
+export function layAreas(AREAS, scene, world, { shadows = true, phone = !shadows, near = null, keep = null, dir = '', stride = 1, loose = null, firm = null, bays = null, before = null } = {}) {
   const bare = [];                                  // (no shop sign of the map's own where a model has its house's: x0, z0, x1, z1)
   for (const A of Object.values(AREAS)) { for (const b of A.blocks || []) block(world, b); bare.push(...(A.signs || [])); }
   if (bare.length) { const prev = world.signSkip; world.signSkip = (x, z) => bare.some((b) => x > b[0] && x < b[2] && z > b[1] && z < b[3]) || (prev ? prev(x, z) : false); }
@@ -113,7 +113,7 @@ export function layAreas(AREAS, scene, world, { shadows = true, phone = !shadows
       }
     }
     if (give) {
-      if (cut.old || cut.size < Object.keys(give.m).length) { console.warn(`${A.name}: baked anew since tools/loose/plan.mjs, its posts stand firm`); if (!A.firm) { A.firm = true; for (const e of give.e) firm(A.name, e); } } else world.giveWay(`place ${A.name}`, give.e.map((e, i) => given(A, e, i, cut)));
+      if (cut.old || cut.size < Object.keys(give.m).length) { console.warn(`${A.name}: baked anew since tools/loose/plan.mjs, its posts stand firm`); if (!A.firm) { A.firm = true; if (give.f) firm(A.name, give); for (const e of give.e || []) firm(A.name, e); } } else world.giveWay(`place ${A.name}`, [...(give.e || []).map((e, i) => given(A, e, i, cut)), ...(give.f || []).map((t, i) => length(bays(A.name)[i], t, `f:${A.name}_${i}`, cut, Object.keys(give.m)))]);
     }
     A.done = true; A.ms = Math.round(performance.now() - t0);
   }
@@ -123,6 +123,15 @@ export function layAreas(AREAS, scene, world, { shadows = true, phone = !shadows
     const x = A.at[0] + a, y = A.at[1] + b, z = A.at[2] + c, w = Math.max(q[3] - q[0], q[5] - q[2]), h = q[4] - b;
     return { id: `p:${A.name}_${i}`, x, y, z, up: true, mass: kg, reach: Math.max(0.08, r[0][2]), span: r.length > 1 ? r : undefined, stands: [Math.max(0.1, r[0][2]), h], long: h > 3 && h > 3 * w ? h : 0,
       ...cutOut(Object.entries(t).map(([k, l]) => [cut.get(k), l.map((n) => n * 3)]), x, y, z, [q[0] - a, q[1] - b, q[2] - c, q[3] - a, q[4] - b, q[5] - c]) };
+  }
+
+  // (a length of a fence, `bays` of plan.json; t: for each of the place's pieces in turn its triangles there, as runs)
+  function length([x0, z0, x1, z1, y0, y1, h, kg, wide], t, id, cut, pieces) {
+    const L = Math.hypot(x1 - x0, z1 - z0), c = (x1 - x0) / L, s = (z1 - z0) / L, x = (x0 + x1) / 2, z = (z0 + z1) / 2, y = Math.min(y0, y1), n = Math.ceil(L / 0.9), e = 0.06;
+    const hx = Math.abs(x1 - x0) / 2 + e, hz = Math.abs(z1 - z0) / 2 + e, H = Math.max(y0, y1) - y + h, a = (y0 - y), b = (y1 - y);
+    return { id, x, y, z, cs: c, sn: -s, mass: kg, reach: 0.12, lies: true, span: Array.from({ length: n + 1 }, (_, i) => [(i / n - 0.5) * L, 0, 0.1]),
+      feel: [[-L / 2, a, -e], [-L / 2, a, e], [L / 2, b, -e], [L / 2, b, e], [-L / 2, a + h, -e], [-L / 2, a + h, e], [L / 2, b + h, -e], [L / 2, b + h, e], [0, (a + b) / 2, 0], [0, (a + b + h) / 2, 0], [0, (a + b) / 2 + h, 0]],
+      ...cutOut(pieces.flatMap((k, i) => (t[i] ? [[cut.get(k), t[i].map((v) => v * 3)]] : [])), x, y, z, [-hx, 0, -hz, hx, H, hz]) };
   }
 
   function* leave(A) {

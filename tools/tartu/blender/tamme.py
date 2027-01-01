@@ -295,9 +295,9 @@ S.slab([W(-48.8, -2.5), W(-45, -2.5), W(-45, 1.7), W(-48.8, 1.7)], YF); S.wall(W
 FW = 20.2; line = lambda u: FW + 0.0 * u
 gate = [(6.4, 10.4), (14.4, 18.4)]
 P = [(-150, 0), (6.0, 0), (10.8, 0), (14.0, 0), (18.8, 0), (36.0, 0)]
-tb = lambda pts: barfence(t, pts, 1.9, BLACK, 2.6, g)
+barbay = lambda p, r, y, z, h: S.plan.setdefault('bays', []).append([round(v, 2) for v in (*W(*p), *W(*r), y, z, h)] + [55, 0.15])
+tb = lambda pts: barfence(t, pts, 1.9, BLACK, 2.6, g, lambda p, r, y, z, h: barbay(p, r, y, z, h))
 for a, b in ((-60, 5.7), (11.1, 13.7), (19.1, 34)): tb([(a, FW), (b, FW)])
-for a, b in ((-60, 5.7), (11.1, 13.7), (19.1, 34)): S.wall(W(a, FW), W(b, FW), top=34.5, both=True)
 for a, b in gate:
     for u in (a - 0.35, b + 0.35):
         y = g(u, FW); t.box('concrete', u - 0.28, u + 0.28, FW - 0.28, FW + 0.28, y - 0.2, y + 2.1, dim(CONC, 1.08)); t.box('concrete', u - 0.33, u + 0.33, FW - 0.33, FW + 0.33, y + 2.1, y + 2.18, CONC, ''); S.post(*W(u, FW), 0.36, y + 2.1)
@@ -306,7 +306,7 @@ for a, b in gate:
         for p in (0.03, L): t.box('paint', u - 0.03, u + 0.03, FW - p - 0.03, FW - p + 0.03, y + 0.08, y + 1.95, BLACK, '')
         for h in (0.12, 1.75): t.bar('paint', (u, FW - 0.03, y + h), (u, FW - L, y + h), 0.045, 0.05, BLACK)
         t.bar('metal', (u, FW - 0.05, y + 0.15), (u, FW - L, y + 1.72), 0.04, 0.04, BLACK); sheet(t, 'bars', (u, FW - 0.05), (u, FW - L), y + 0.12, y + 1.95, BLACK)
-        S.wall(W(u, FW), W(u, FW - L), top=y + 1.9, both=True)
+        barbay((u, FW), (u, FW - L), y, y, 1.9)
 # lamps on tall thin masts before the stand, the WC's sign, a bin and a cycle rack in the yard
 for u, v in ((-34.0, 11.8), (-8.2, 13.6), (27.4, 13.6)):
     y = g(u, v); t.tube('paint', [(u, v, y - 0.2), (u, v, y + 8.0)], 0.06, ZINC, 8); t.lathe('paint', u, v, [(0.12, y - 0.1), (0.12, y + 0.5), (0.06, y + 0.55)], ZINC, 8, False); t.lathe('paint', u, v, [(0.05, y + 8.0), (0.24, y + 8.05), (0.27, y + 8.16), (0.1, y + 8.3)], STEEL, 10); t.lathe('lamp', u, v, [(0.2, y + 8.02), (0.23, y + 8.05)], 0xffe9c4, 10, False); S.post(*W(u, v), 0.1, y + 8)

@@ -82,9 +82,10 @@ for u0, u1 in ((-152.0, -141.0), (-134.6, -123.6)):
     c, m = (u0 + u1) / 2, -48.0; lay(F, 'sport', box(u0, m - 11.9, u1, m + 11.9), 0xa8583f, up=0.042, cell=4.0, tone=0.02, kind=COURT)
     for pts in ([(c - 5.485, m - 11.885), (c + 5.485, m - 11.885), (c + 5.485, m + 11.885), (c - 5.485, m + 11.885), (c - 5.485, m - 11.885)], [(c - 4.115, m - 11.885), (c - 4.115, m + 11.885)], [(c + 4.115, m - 11.885), (c + 4.115, m + 11.885)], [(c - 4.115, m - 6.4), (c + 4.115, m - 6.4)], [(c - 4.115, m + 6.4), (c + 4.115, m + 6.4)], [(c, m - 6.4), (c, m + 6.4)]): mark(F, pts, 0.05, LINE, up=0.056)
     y = G(c, m)
-    for s in (-1, 1): F.lathe('metal', c + s * 6.4, m, [(0.05, y), (0.05, y + 1.1), (0, y + 1.12)], 0x2f4a3c, 9); S.post(*X(c + s * 6.4, m), 0.08, y + 1.1)
-    sheet(F, 'twine', (c - 6.35, m), (c + 6.35, m), y + 0.06, y + 0.98, 0x3a3d40); F.bar('sheet', (c - 6.35, m, y + 1.0), (c, m, y + 0.93), 0.03, 0.09, WHITE); F.bar('sheet', (c, m, y + 0.93), (c + 6.35, m, y + 1.0), 0.03, 0.09, WHITE); F.bar('sheet', (c, m, y + 0.05), (c, m, y + 0.93), 0.05, 0.02, WHITE)
-    S.wall(X(c - 6.35, m), X(c + 6.35, m), top=y + 1.0, both=True)
+    for s in (-1, 1): F.lathe('metal', c + s * 6.4, m, [(0.05, y), (0.05, y + 1.1), (0, y + 1.12)], 0x2f4a3c, 9)
+    for s in (-6.35, 0): sheet(F, 'twine', (c + s, m), (c + s + 6.35, m), y + 0.06, y + 0.98, 0x3a3d40)
+    F.bar('sheet', (c - 6.35, m, y + 1.0), (c, m, y + 0.93), 0.03, 0.09, WHITE); F.bar('sheet', (c, m, y + 0.93), (c + 6.35, m, y + 1.0), 0.03, 0.09, WHITE); F.bar('sheet', (c, m, y + 0.05), (c, m, y + 0.93), 0.05, 0.02, WHITE)
+    for s in (-6.4, 0): bay(S, (c + s, m), (c + s + 6.4, m), y, y, 1.1, 20)
 wire(F, [(-131.6, TN[3]), (TN[0], TN[3]), (TN[0], TN[2]), (TN[1], TN[2]), (TN[1], TN[3]), (-128.2, TN[3])], 3.4, 0x3f5648, 0x35463c, 3.2, solid=S)
 u, w = -137.8, -48; y = G(u, w); T = F.turn((u, w), 90)           # the umpire's chair
 for a in (-0.3, 0.3):
@@ -108,8 +109,8 @@ bars_ = [(-70, -79.4), (-30, -73.6)]; wire(F, bars_, 1.2, 0x5f7a66, 0x6c8a74, 3.
 goal(S, F, -93, -108, -90, wide=5.0, high=2.0, deep=1.4, top=0.6); goal(S, F, -47.5, -87, 0, wide=5.0, high=2.0, deep=1.4, top=0.6)
 u, w = -149, -80; y = G(u, w); lay(F, 'concrete', Polygon(arc(u, w, 1.25, 0, 360, 24)[:-1]), CONC, up=0.04, cell=3.0); mark(F, arc(u, w, 1.28, 0, 360, 24), 0.06, WHITE, up=0.05)
 C = [(u + 3.6 * math.cos(math.radians(t)), w + 3.6 * math.sin(math.radians(t))) for t in (55, 100, 140, 180, 220, 260, 305)]
-for a in C: F.tube('metal', [(*a, y - 0.1), (*a, y + 4.3)], 0.045, 0x6c8a74, 7); S.post(*X(*a), 0.1, y + 4)
-for a, b in zip(C, C[1:]): sheet(F, 'netting', a, b, y + 0.1, y + 4.1, 0x5f9a80); F.bar('metal', (*a, y + 4.15), (*b, y + 4.15), 0.04, 0.04, 0x6c8a74); S.wall(X(*a), X(*b), top=y + 1.0, both=True)
+for a in C: F.tube('metal', [(*a, y - 0.1), (*a, y + 4.3)], 0.045, 0x6c8a74, 7)
+for a, b in zip(C, C[1:]): sheet(F, 'netting', a, b, y + 0.1, y + 4.1, 0x5f9a80); F.bar('metal', (*a, y + 4.15), (*b, y + 4.15), 0.04, 0.04, 0x6c8a74); bay(S, a, b, y, y, 4.2, 40)
 
 S.clear(*[X(*p) for p in rect(-157, -126, 38, 73.5)]); S.clear(*[X(*p) for p in rect(TN[0] - 1, TN[1] + 1, TN[2] - 4.6, TN[3] + 1)]); S.clear(*[X(*p) for p in rect(-156, -127, -28, -18)]); S.clear(*[X(*p) for p in rect(-156, -149, 13, 18.5)]); S.clear(*[X(*p) for p in rect(-71, -49, -86, -79)]); S.clear(*[X(*p) for p in rect(-153, -145, -84, -76)])
 

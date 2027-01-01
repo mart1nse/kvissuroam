@@ -2,13 +2,14 @@
 ["along the home straight", 985.4, 4463.1, 904.9, 4366.2, {"over": 1}],
 ["over the pitch", 937.8, 4371.4, 1013.2, 4399.6, {"over": 1}],
 ["a goal's net stops it", 962.7, 4370.1, 930.8, 4331.7, {"stop": 38}],
-["the rail round the bend stops it", 1039.4, 4462.4, 1004.4, 4442.1, {"stop": 12}],
+["through the rail round the bend", 1039.4, 4462.4, 1004.4, 4442.1, {"over": 1}],
 ["a flood light's mast stops it", 962.1, 4448.6, 987.7, 4479.4, {"stop": 31}],
-["the stand's building stops it from the terrace side", 918.3, 4448.1, 929.8, 4438.6, {"stop": 14}],
+["up the ramp from Kungla and through the stand", 918.3, 4448.1, 937.6, 4432.1, {"over": 1}],
+["the stand's building stops it", 893.5, 4420.5, 905.3, 4410.7, {"stop": 13}],
 ["the front seats stop it", 951.1, 4418.8, 924.2, 4441.1, {"stop": 32}],
 ["round the stand's end from the street to the track", 949.2, 4485.3, 974.1, 4462.1, {"over": 1}],
 ["the high-jump mats stop it", 953.7, 4332.1, 937.8, 4312.8, {"stop": 14}],
 ["along the ring road behind the far bend", 1014.7, 4484.3, 1043.9, 4467.8, {"over": 1}],
-["the artificial pitch's net stops it", 1043.0, 4469.8, 1066.6, 4498.3, {"stop": 10}],
+["through the artificial pitch's high fence", 1038.0, 4463.8, 1054.0, 4483.1, {"over": 1}],
 ["over the lawn on the north side", 1021.2, 4321.5, 1044.4, 4354.2, {"over": 1}]
 ]

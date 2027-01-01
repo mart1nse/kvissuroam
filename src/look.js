@@ -760,7 +760,7 @@ export function createLook(renderer, { samples = 0, stretch = false, temporal = 
     uSun: { value: new THREE.Vector3(0.5, 0.5, 0) }, uShaft: { value: 0 }, uLens: { value: 0 }, uMist: { value: 0 }, uFogGrain: { value: look.fogGrain || 0 }, uFogCol: { value: new THREE.Vector3(0.88, 0.56, 0.71) }, ...(sunTint ? { uSunTint: { value: sunTint } } : {}),
   }, { ...(DOF_SHOW ? { DOF_SHOW: '' } : {}), ...(LIGHT_PASS ? { LIGHT_SMALL: '' } : {}), ...(temporal ? { BUILT_UP: '' } : {}), ...(temporal && !stretch && OWN_CRISP > 0 ? { OWN_CRISP: '' } : {}), ...(sunTint ? { SUN_TINT: '' } : {}), ...(rays ? { SUN_RAYS: '' } : {}) });
   if (temporal && !stretch) Object.assign(fin.uniforms, { tOwn: { value: null }, uOwn: { value: 0 }, uOwnPx: { value: new THREE.Vector2() }, uOwnIn: { value: temporal.own.at }, uOwnTo: { value: temporal.own.to }, uOwnLo: { value: temporal.own.lo }, uOwnHi: { value: temporal.own.hi }, uOwnRoad: { value: temporal.own.road } });
-  let ownCrisp = OWN_CRISP;
+  let ownCrisp = OWN_CRISP, whole = 0;
   if (rays) fin.uniforms.uLit = { value: 0 };
   // The finish of the bottom rungs, where nothing of the glow is drawn: the grade, the light added and the stretch alone, the rest left out of the program (28 Dec 2026, "a light rich
   // page for office laptops"). The same values, the same picture: what it leaves out is at 0 there. Made with the others, behind the first bar
@@ -793,7 +793,7 @@ export function createLook(renderer, { samples = 0, stretch = false, temporal = 
     renderer.getDrawingBufferSize(buf);
     temporal?.size(buf.x, buf.y);
     // (a phone's canvas is stretched already, `up`; what the steps of the sharpness take off comes on top, half the canvas's width at the least by the two)
-    const s = up * shrink / scale, k = temporal?.on && !stretch ? Math.max(s, Math.min(2, s * builtK(buf.x * buf.y))) : s, fw = Math.max(4, Math.round(buf.x / k)), fh = Math.max(4, Math.round(buf.y / k));
+    const s = up * shrink / scale, k = temporal?.on && !stretch ? Math.max(s, Math.min(2, s * (1 + (builtK(buf.x * buf.y) - 1) * (1 - whole)))) : s, fw = Math.max(4, Math.round(buf.x / k)), fh = Math.max(4, Math.round(buf.y / k));
     if (fw === w && fh === h) return;
     w = fw; h = fh;
     // (a big frame takes two samples of edge smoothing, not four: at 2560 x 1440 the four held 117 MB on the card and
@@ -880,6 +880,8 @@ export function createLook(renderer, { samples = 0, stretch = false, temporal = 
     // more of the built-up picture's sharpening where the canvas itself is smaller than the screen and the browser stretches it (a computer's
     // low rungs, `canvasDpr` in src/main.js): the four reads it takes are paid for already
     get crispUp() { return crispUp; }, set crispUp(v) { crispUp = v > 0 ? Math.min(2, v) : 0; },
+    // how much of the way the frame is drawn from `builtK`'s size to the canvas's own (src/wholeframe.js; 1: whole)
+    get whole() { return whole; }, set whole(v) { whole = Math.min(1, Math.max(0, v || 0)); },
     // the own car's sharpening, to compare (OWN_CRISP; 0: none)
     get ownCrisp() { return ownCrisp; }, set ownCrisp(v) { ownCrisp = v > 0 ? Math.min(2, v) : 0; },
     // the frame drawn that much less sharp than the canvas on any device, the finish stretching it: what holds the

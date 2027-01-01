@@ -556,6 +556,8 @@ enough to make that happen at DRIVE.
   frames is whole from fewer pixels a frame, so a canvas over 1.6 megapixels is drawn 1.1 (1080p) to 1.5 times (4K) smaller each way: 19 to 56 % fewer pixels, some 5 % of the finest detail.
   On the player's own car that showed (1 Jan 2027, Martin: "have perhaps any changes in the past week or so reduced car sharpness? ... i mean my own car": a seventh of its fine detail at 1440p), so the finish sharpens that car alone by as
   much as the frame is smaller (`OWN_CRISP` in `src/look.js`, found by the frame's depths in the car's own box, `own` in `src/temporal.js`; `?owncrisp=0`): no pixel more, some 1 % of a frame, the detail of before.
+  And where the card has the time the frame grows to the canvas's own size (the same day; "would like full quality on max perf machines, but would like mac like things to be good too"; `src/wholeframe.js`; `?wholeframe=0` never, `1`
+  always): computers whose timer can be believed, never a Mac, on AUTO and HIGH; the first late frames take it back, and what held is kept in the browser for the card. `node tools/wholeframe-test.mjs`.
 - A dither that a pass's steps begin by never stands still on the screen (the same day; Martin, of the car's rear panel: "these diagonal lines. I have seen those in quite a few other places too"): three.js's usual noise has streaks up to
   the right, and what is kept over the frames draws them. `pattern` of `src/pattern.js` lays them another of four ways each frame (`?turnpattern=0`); the corner shade, the lamps' light, the sun's rays, the wet mirror, the built up picture
   and the sun's soft shadow edges take it. A new pass of that kind does too.

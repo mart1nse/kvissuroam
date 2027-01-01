@@ -734,6 +734,23 @@ export class Lobby extends DurableObject {
       this.setMeta('cleanup-fin-launch', '1');
       this.dtop = null;
     }
+    // One-off (Martin, 1 Jan 2027, of Riga, still hidden: "you can add all the times you find without veryfing at this point. we will anyway
+    // flash it before launch"): every lap waiting for its drive there goes on the board, and every speedway lap that was logged for the worn
+    // line while the room could not keep one (until that day), under the name its finish was seen with. No ticket is kept with those: one
+    // would bar the earlier laps still waiting in the same browser. To be wiped at Riga's launch, as the other cities' were.
+    if (this.city === 'riga' && !this.meta('riga-unchecked')) {
+      this.sql.exec('UPDATE laps SET hold = NULL WHERE hold = 1');
+      for (const d of this.sql.exec('SELECT at, car, ms FROM lap_lines WHERE track = ? AND part IS NULL ORDER BY id', SPEED_TRACK).toArray()) {
+        if (this.sql.exec('SELECT 1 FROM laps WHERE track = ? AND car = ? AND ms = ?', SPEED_TRACK, d.car, d.ms).toArray().length) continue;
+        const t = Date.parse(d.at);
+        const who = this.sql.exec('SELECT name, ms FROM lapseen WHERE car = ? AND name IS NOT NULL AND ms <= ? AND (? - ms) % 1000 = 0 AND at BETWEEN ? AND ? ORDER BY ABS(at - ?) LIMIT 1', d.car, d.ms, d.ms, t - 120000, t + 120000, t).toArray()[0];
+        const name = cleanName(who?.name);
+        if (!name) continue;
+        this.sql.exec('INSERT INTO laps (track, name, car, ms, at, day, ty, pen) VALUES (?, ?, ?, ?, ?, ?, ?, ?)', SPEED_TRACK, name, d.car, d.ms, d.at, tartuDay(new Date(t)), 'gravel', Math.round((d.ms - who.ms) / 1000) || null);
+      }
+      this.sql.exec("DELETE FROM meta WHERE k = 'board'");
+      this.setMeta('riga-unchecked', '1');
+    }
     // One-off (Martin, 3 Dec 2026, "why dnf? i won"): honest quarter miles refused as "fast" after the strip opened,
     // read by the room's clock while the room stood still (src/race/dragrules.js SEEN_LAG). Each such time from the
     // launch on goes on the board as it was refused (its ET; reaction, splits and control not kept with a refusal),
@@ -2651,8 +2668,11 @@ export class Lobby extends DurableObject {
         if (hold) {
           // (a lap sent late, its page long gone: its drive may be here already, logged for the worn line. It is judged as one the page sends)
           const d = isCourse(track) ? this.sql.exec('SELECT data FROM lap_lines WHERE track = ? AND car = ? AND ms = ? AND part IS NULL LIMIT 1', track, car, ms).toArray()[0] : null;
-          if (!d || !(await this.judgeReplay(car, track, ms, tk.sid, () => new Uint8Array(d.data))).ok) heldOut(car, ms, track);
-          continue;
+          if (!d || !(await this.judgeReplay(car, track, ms, tk.sid, () => new Uint8Array(d.data))).ok) {
+            // (in Riga, until its launch, one that comes this late stands without its drive: see 'riga-unchecked')
+            if (this.city !== 'riga' || !(ago > 600000)) { heldOut(car, ms, track); continue; }
+            this.sql.exec('UPDATE laps SET hold = NULL WHERE sid = ? AND car = ? AND ms = ? AND track = ?', tk.sid, car, ms, track);
+          } else continue;
         }
         this.addToBoard(row);
         added.push({ name, car, ms, track });

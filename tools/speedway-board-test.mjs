@@ -97,7 +97,21 @@ if (l) {
   const late = JSON.parse((await ask('/api/lap?city=riga', 'POST', JSON.stringify({ laps: [{ ...l, ago: 30000 }] }), '10.1.2.8'))[1]);
   check(!late.hold && late.board?.speed?.allTime?.[0]?.ms === l.ms && late.board?.rp?.speed?.[l.car] === l.ms, 'a lap sent late is on the board by its logged drive', JSON.stringify({ hold: late.hold, best: late.board?.speed?.allTime?.[0] }));
   const now = new Date().toISOString();
+  // and before Riga's launch nothing waits there: a late one without any drive stands, and so do the laps that were waiting and the logged ones
+  sql.exec('CREATE TEMP TABLE kept AS SELECT * FROM replays');        // (the record's drive, for the watching below)
+  for (const t of ['laps', 'replays', 'top_drives', 'lapseen']) sql.exec(`DELETE FROM ${t}`);
+  room.rpIndex = null; room.cache = room.rebuildBoard();
+  const bare = JSON.parse((await ask('/api/lap?city=riga', 'POST', JSON.stringify({ laps: [{ ...l, ms: l.ms - 7, ago: 700000, k: await (async (s) => `${s}.${await room.sign(s)}`)(`${(Date.now() - 3600000).toString(36)}.0123456789abcdee`) }] }), '10.1.2.9'))[1]);
+  check(!bare.hold && bare.board?.speed?.allTime?.[0]?.ms === l.ms - 7, 'a late lap with no drive is on the board too', JSON.stringify(bare).slice(0, 160));
+  sql.exec('UPDATE laps SET hold = 1');
+  sql.exec('INSERT INTO lapseen (sid, ms, took, at, car, name) VALUES (?, ?, ?, ?, ?, ?)', 'x', l.ms - 2000, l.ms - 2000, Date.now(), l.car, 'Seen');
+  sql.exec("DELETE FROM meta WHERE k = 'riga-unchecked'");
+  new Lobby(room.ctx, room.env); room.cache = null;
+  const all = db.prepare('SELECT name, ms, pen, hold FROM laps ORDER BY ms').all();
+  check(all.length === 2 && all.every((x) => x.hold === null) && all[1].name === 'Seen' && all[1].ms === l.ms && all[1].pen === 2 && room.board().speed.laps === 2, 'the waiting and the logged laps are put on the board once', JSON.stringify(all));
   sql.exec('DELETE FROM laps');
+  sql.exec('INSERT INTO replays SELECT * FROM kept');
+  room.rpIndex = null;
   sql.exec('INSERT INTO laps (id, track, name, car, ms, at, day, splits, cp, inp, ty) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', 901, 'speed', 'Robot', l.car, l.ms, now, now.slice(0, 10), JSON.stringify(l.splits), l.cp || '', 'kb', l.ty || 'road');
   room.cache = room.rebuildBoard(); room.saveBoard();
   const bd = JSON.parse((await ask('/api/board?city=riga', 'GET', undefined, '10.1.2.3'))[1]);

@@ -40,19 +40,22 @@ float starHash(vec2 p) { vec3 q = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.097
 // (one scatter: how many cells to the dome's half, how many of them hold a star, a dot's size on the dome and from the dome to the
 // screen's dots, so that a star is round at the picture's sides too, how far its light goes out round it, and which way the cells lie: each
 // scatter askew to the others and to the screen. A star stands anywhere in its cell, right up to the edge, so the four cells nearest a point are
-// asked: kept near the middles, as they were for a morning, the thick ones stood in rows like a woven mesh. Martin, 30 Dec 2026: "need a bit of randomness")
+// asked: kept near the middles, as they were for a morning, the thick ones stood in rows like a woven mesh. Martin, 30 Dec 2026: "need a bit of randomness".
+// And only those of the four its light can reach from: most dots ask one. A big star is a small disc with an edge of half a dot and a faint glow close
+// round it: each was a wide soft blot, its middle burnt out. Martin, 1 Jan 2027: "the larger stars especialy are a bit soft ... should not be heavier")
 vec3 starGrid(vec2 q, float n, float full, float px, mat2 dots, float halo, vec2 way) {
   float w = px * n; if (w > 0.5) return vec3(0.0);
   mat2 turn = mat2(way.x, way.y, -way.y, way.x);
-  vec2 p = turn * q * n, first = floor(p - 0.5); vec3 all = vec3(0.0);
+  vec2 p = turn * q * n, reach = vec2(min(0.5, w * (halo > 0.0 ? 5.5 : 2.3))), first = floor(p - reach), last = floor(p + reach); vec3 all = vec3(0.0);
   for (int i = 0; i < 4; i++) {
-    vec2 cell = first + vec2(i & 1, i >> 1); float r = starHash(cell + n);
+    vec2 cell = first + vec2(i & 1, i >> 1); if (cell.x > last.x || cell.y > last.y) continue;
+    float r = starHash(cell + n);
     if (r > full) continue;
     vec2 to = p - cell - vec2(starHash(cell.yx + 11.0 + n), starHash(cell + 5.0 + n)); float far = dot(to, to);
-    if (far > 0.25) continue;
+    if (far > reach.x * reach.x) continue;
     float k = r / full, own = fract(k * 57.31), big = own * own; big *= big;
-    float d = length(dots * (to * turn)) / n, core = 0.74 + 0.78 * big * clamp(6e-4 / px, 0.35, 1.0);                                  // (in dots of the screen)
-    float lit = exp(-d * d / (core * core)) * (0.16 + 0.40 * own * own + 1.7 * big) + halo * big * 0.42 / (1.0 + 0.30 * d * d) * smoothstep(0.21, 0.05, sqrt(far));
+    float d = length(dots * (to * turn)) / n, core = 0.74 + (0.16 + 0.34 * halo) * big * clamp(6e-4 / px, 0.35, 1.0), e = d * d / (core * core);      // (in dots of the screen)
+    float lit = exp(-mix(e, e * e, min(1.0, 2.5 * big))) * (0.16 + 0.40 * own * own + 1.7 * big) + halo * big * 0.34 / (1.0 + 0.9 * d * d) * smoothstep(1.0, 0.3, far / (reach.x * reach.x));
     vec3 hue = mix(mix(vec3(0.66, 0.82, 1.0), vec3(1.0), smoothstep(0.35, 0.7, k)), vec3(1.0, 0.80, 0.60), smoothstep(0.80, 0.97, k));
     all += hue * lit * (0.80 + 0.20 * sin(uTime * (1.3 + 2.4 * own) + r * 900.0));
   }

@@ -55,7 +55,7 @@ Four walkers' tunnels go under the track (m 178 by the main stand, 1324, 2456 an
 ## In the game
 - `src/world/riga/bikernieki.js` sets it down: `bikWorld` before the squares load (tarmac, beds, solids, the exact edge, kerbs a wheel feels), `createBikernieki` what is drawn, in the
   work queue as the car comes within 500 m. `biktrack.js` the lap's own measure, `bikkerbs.js` kerbs, `biklines.js` the white lines, `biksides.js` runs and things.
-- Rules: `src/race/biklimits.js` (all four wheels 0.3 m past the line of `src/race/bikrelax.js`, or past the white line where it has none: +2 s, a metre further +5 s, 1.5 m more on the outside of a bend; a hidden gate every 10 m, 12 m past that on a bend's inside too, so sliding wide up to a barrier costs the seconds alone), the same in the room (`worker/follow.js`).
+- Rules: `src/race/biklimits.js` (all four wheels 0.3 m past the line of `src/race/bikrelax.js`, or past the white line where it has none: +2 s, a metre further +5 s, 1.5 m more on the outside of a bend; a hidden gate every 10 m, 8 m past that on a bend's inside, so sliding a little wide costs the seconds alone), the same in the room (`worker/follow.js`).
   Searched on 27 Dec 2026: none of 164,000 short cuts inside the limits saves over 8 m, no ride along a wall beats the road, and the room holds a lap to where it saw the car (`node tools/lap-cheat-test.mjs`).
 - A run in a squares' pieces: fine bays near the car, a tenth of the triangles past that, which also cast the shadows. The far squares are not in the page as it is built, so the
   heights beside the lap are a small file of its own (`bake/bikernieki-ground.bin`, step 5).

@@ -3411,7 +3411,7 @@ the sources, the tools in order and the checks.
 - Ground beside the lap that costs nothing, mostly out to behind the fences (30 Dec 2026, Martin's yellow lines on a picture from above): `src/race/bikrelax.js`, read by the page, the races, the server and the hidden gates as Ahvenisto's
   `ahvrelax.js`. All four wheels 0.3 m past it cost there, on the rallycross two are enough (his word, the same day; `two` in `bikrxrules.js`).
   A line is changed there alone, then `node tools/bikernieki-limits-test.mjs` (`page` for the page's lap timer) and `node tools/race/pace-geometric.mjs bikernieki`.
-  Where he drew none, running wide up to the barriers costs the seconds and not the lap (1 Jan 2027; "5s already is quite a hefty fine"; `BIK_IN` in `src/race/lapgates.js`), and a real short cut is told where it is made (`leftOut` there).
+  Where he drew none, running up to 8 m past the limit inside a bend costs the seconds and not the lap, at Ahvenisto's circuit too (1 Jan 2027; "5s already is quite a hefty fine"; `WIDE_IN` in `src/race/lapgates.js`), and a real short cut is told where it is made (`leftOut` there).
 - What stands beside it is the survey (`survey/sec*.json`, by metres along the lap and metres off its middle) and a unit of `blender/*.py`; `plan.py` makes the game's
   list and a car's boxes of them. A wrong wall, thing or kerb is mended there, never in `src/world/riga/`. Bushes are lines in `plants.json`.
 - What stands beside both tracks is worn and painted by one picture made in Blender (30 Dec 2026; Martin: "aim for the same realism as was with th erx inner corner tires and grass"; `blender/gear.py`, laid on

@@ -10,6 +10,8 @@
 // All of it is put in between when such a camera is first used and taken out again after, so the car's own views sound to the last
 // figure as they did. Nothing of an engine's own sound is here.
 const C = 343, NEAR = 8, TOP = 1.6;            // m at which it is as loud as in the car's own views, and how much louder at most nearer
+const SHORT = 30;                              // m: past this it grows quieter more slowly than in life (1 Jan 2027, Martin, of the long shots on 0: "turn abit the volume up when the car gets
+                                               // more far away"): some 4 dB louder at 100 m, 6 at 200, 8 at 400; nearer as it was
 const GONE = 900, LAST = 350;                  // m: no more heard, and the way over which it goes there
 const JUMP = 25;                               // m in one frame: a cut, not a flight; no note is bent for it
 const HOUSE = 9;                               // m over the ground under which a house stands before the car
@@ -70,7 +72,7 @@ export function createEar(ctx, ways) {
     // (which house stands between changes slowly: ten times a second is enough)
     if (k > 0 && (t > look || t < look - 1)) { look = t + 0.1; hid = behind(world, car, p.x, p.y, p.z, d); }
     const h = hid * k, ahead = -(dx * Math.sin(car.yaw) - dz * Math.cos(car.yaw)) / d;       // 1: the camera stands before its nose
-    const near = Math.min(TOP, Math.pow(NEAR / d, 0.8)) * Math.max(0, Math.min(1, (GONE - d) / LAST));
+    const near = Math.min(TOP, Math.pow(NEAR / Math.min(d, SHORT), 0.8) * Math.pow(SHORT / Math.max(d, SHORT), 0.45)) * Math.max(0, Math.min(1, (GONE - d) / LAST));
     const level = (1 + (near * (1 - 0.18 * ahead) - 1) * k) * (1 - 0.72 * h);
     const top = ctx.sampleRate / 2, clear = (900 + 17000 * Math.min(1, 24 / d)) * (1 - 0.2 * ahead);
     const air = Math.min(top, top * Math.pow(clear / top, k) * Math.pow(0.16, h));

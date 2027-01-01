@@ -120,7 +120,7 @@ for a, b in ((-14.5, -5), (14.5, -5), (-14.5, 7), (14.5, 7)): put('boxes', *fiel
 
 # ---- the pits by the riders' gate, and what stands round the fence
 g = np.array(O.GATE); outw = g - O.at(g_s, 0); outw /= np.hypot(*outw); side = np.array([outw[1], -outw[0]]); side = side if side[1] > 0 else -side
-for a, b, n, t, hx, hz, tall in ((6.3, -12.6, 'van', 0, 2.9, 1.0, 2.6), (9.6, -12.6, 'van', math.pi, 2.9, 1.0, 2.6), (6.5, -19.5, 'tractor', .06, 2.9, 1.6, 2.6)): c = g + outw * a + side * b; put(n, *c, yaw_of(outw) + t, 0, hx, hz, tall, (-.7, 0) if n == 'tractor' else (0, 0))
+for a, b, n, t, hx, hz, tall in ((6.3, -12.6, 'van', 0, 2.9, 1.0, 2.6), (9.6, -12.6, 'vanopen', math.pi, 3.25, 1.0, 2.6), (6.5, -19.5, 'tractor', .06, 2.9, 1.6, 2.6)): c = g + outw * a + side * b; put(n, *c, yaw_of(outw) + t, 0, hx, hz, tall, {'tractor': (-.7, 0), 'vanopen': (-.37, 0)}.get(n) if n in ('tractor', 'vanopen') else (0, 0))
 c = g + outw * 9 - side * 27; put('tent', *c, yaw_of(outw)); foot.append(('tent', box(*c, yaw_of(outw), 3, 3)))
 for i in range(4): p = c - side * (2.1 - i * 1.4); put(f'bike{i + 1}', *p, yaw_of(outw) + math.pi / 2 + .15, 0, 1.0, .3, 1)
 for i in range(5): p = g + outw * 4 - side * (22.8 + i * 2.05); put('barrier', *p, yaw_of(outw), 0, 1.0, .24, .8)

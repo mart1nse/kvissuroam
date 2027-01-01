@@ -1,6 +1,6 @@
-// The gate at Biķernieki's start (Martin, 1 Jan 2027: speedway left, rallycross right, a bay to the Old Town, "keep the speed you are driving through the portal in the next spawn"; src/world/riga/bikgate.js).
+// The gate at Biķernieki's start (Martin, 1 Jan 2027: speedway left, rallycross right, the Old Town through the wall on the right, "keep the speed you are driving through the portal in the next spawn"; src/world/riga/bikgate.js).
 // On a dev server, a minute or two; the game's own frames, whole cars driven through each part:
-//   node --import ./tools/draw-nothing.mjs tools/bik-gate-test.mjs [port=5198] [touch] [only=sides|lap|bay]       (the three side by side: under a minute)
+//   node --import ./tools/draw-nothing.mjs tools/bik-gate-test.mjs [port=5198] [touch] [only=sides|lap|city]       (the three side by side: under a minute)
 import { createRequire } from 'module';
 import { readFileSync } from 'node:fs';
 const { chromium, devices } = createRequire(import.meta.url)('playwright');
@@ -26,13 +26,13 @@ const home = async () => {
 await p.waitForFunction(() => __game.bikGate()?.done, null, { timeout: 180000 });
 await home();
 const car = () => p.evaluate(() => { const c = __game.car; return { x: c.x, z: c.z, yaw: c.yaw, v: c.vx, gear: c.gear, id: c.spec.id }; });
-const s = at(LAP.spawn * 2, 0), c0 = await car();
-check('the circuit starts 510 m before its line', LAP.spawn === 1572 && Math.hypot(c0.x - s.x, c0.z - s.z) < 2, `${Math.hypot(c0.x - s.x, c0.z - s.z).toFixed(1)} m off`);
+const s = { x: 7894.83, z: -1932.1, yaw: 3.0155 }, c0 = await car();
+check('a car is put where the 911 stood in the picture', LAP.spawn === 1572 && Math.abs(c0.yaw - s.yaw) < 0.03 && Math.hypot(c0.x - s.x, c0.z - s.z) < 0.3, `${Math.hypot(c0.x - s.x, c0.z - s.z).toFixed(2)} m off`);
 
 // (under DRIVE's loading bar a car takes no gas: asked until it does)
 for (let k = 0, on = false; k < 60 && !on; k++) { await p.keyboard.down('ArrowUp'); await p.waitForTimeout(400); on = await p.evaluate(() => __game.car.throttle > 0.5); await p.keyboard.up('ArrowUp'); await p.waitForTimeout(400); }
 // driven from m metres along at q, v metres a second, the gas held; what the car was as it left the gate and first moved again
-const through = async (q, v) => {
+const through = async (q, v, from = at(3146, q)) => {
   await home();
   await p.evaluate(({ a, v }) => {
     const g = __game, c = g.car; c.x = a.x; c.z = a.z; c.yaw = a.yaw; c.y = g.world.heightAt(a.x, a.z); c.vx = v; c.gear = v > 30 ? 4 : 2;
@@ -45,13 +45,13 @@ const through = async (q, v) => {
       T.run = requestAnimationFrame(look);
     };
     look();
-  }, { a: at(3146, q), v });
+  }, { a: from, v });
   await p.keyboard.down('ArrowUp');
   await p.waitForFunction(() => __T.far || performance.now() - __T.t0 > 9000, null, { timeout: 60000 });
   await p.keyboard.up('ArrowUp');
   return p.evaluate(() => { cancelAnimationFrame(__T.run); return __T; });
 };
-if (doing('sides')) for (const [name, q, f, i] of [['speedway', -5.5, 'speedway.json', 212], ['rallycross', 5, 'bikrx.json', 990]]) for (const v of [8, 40]) {
+if (doing('sides')) for (const [name, q, f, i] of [['speedway', -5.5, 'speedway.json', 212], ['rallycross', 4.9, 'bikrx.json', 990]]) for (const v of [8, 40]) {
   const t = await through(q, v), E = json(f).pts[i];
   check(`${name}: out on its straight at ${Math.round(v * 3.6)} km/h`, !!t.at && Math.hypot(t.at.x - E[0], t.at.z - E[1]) < 5, JSON.stringify(t.at));
   check(`${name}: the speed and the gear kept`, !!t.far && Math.abs(t.far.v - t.last) < 2.5 && Math.abs(t.far.gear - t.lastGear) <= 1, t.far ? `${t.last.toFixed(1)} in, ${t.far.v.toFixed(1)} m/s out, ${Math.round(t.far.wait)} ms of waiting` : 'never');
@@ -80,26 +80,13 @@ if (doing('lap')) {
   const c = await car();
   check('on a timed lap and just after one it is not there', timed && gone && Math.hypot(c.x - s.x, c.z - s.z) < 90, `timed ${timed}, gone ${gone}, ${Math.round(Math.hypot(c.x - s.x, c.z - s.z))} m from the start`);
 }
-// driven into the bay from the start by on and off keys, stopped, and off to the Old Town
-if (doing('bay')) for (const id of ['w201', 'bus']) {
-  if (id !== 'w201' && !(await p.evaluate((i) => { try { __game.setCar(i); return __game.car.spec.id === i; } catch { return false; } }, id))) { console.log(`     (no ${id})`); continue; }
-  await home();
-  const r = await p.evaluate(({ T }) => {
-    const g = __game, c = g.car; let k = 0;
-    for (; k < 900; k++) {
-      const dx = T.x - c.x, dz = T.z - c.z, d = dx * Math.sin(c.yaw) - dz * Math.cos(c.yaw); let e = Math.atan2(dx, -dz) - c.yaw; while (e > Math.PI) e -= 2 * Math.PI; while (e < -Math.PI) e += 2 * Math.PI;
-      if (d < c.halfLen + 0.5 + Math.max(0, c.vx) ** 2 / 12) break;
-      g.sim(1 / 60, { up: c.vx < 4 ? 1 : 0, down: 0, steer: e > 0.04 ? 1 : e < -0.04 ? -1 : 0 });
-    }
-    for (let j = 0; j < 120 && Math.abs(c.vx) > 0.4; j++, k++) g.sim(1 / 60, { up: 0, down: 1, steer: 0 });
-    c.vx = 0;
-    return { s: k / 60, x: c.x, z: c.z };
-  }, { T: at(3155, 6.1) });
-  await p.waitForTimeout(400);
-  const ok = await p.waitForFunction(() => Math.hypot(__game.car.x - 472, __game.car.z - 450) < 90, null, { timeout: 30000 }).then(() => true, () => false);
+// through the portal before the wall on the right: from the start, steeply, along the wall, slow and fast; it stands in the Old Town then, still
+if (doing('city')) for (const [id, from, to, v] of [['w201', s, at(3153.5, 6.7), 6], ['w201', at(3143, 2), at(3153.5, 6.7), 30], ['w201', at(3149, 0), at(3152, 7), 7], ['w201', at(3143, 6), at(3155, 6.6), 15], ['bus', at(3140, 1), at(3153.5, 6.7), 6]]) {
+  if (id !== (await car()).id) await p.evaluate((i) => __game.setCar(i), id);
+  const t = await through(0, v, { x: from.x, z: from.z, yaw: Math.atan2(to.x - from.x, -(to.z - from.z)) });
   await p.waitForTimeout(1500);
   const c = await car();
-  check(`${c.id}: stops in the bay and stands in the Old Town`, ok && Math.abs(c.v) < 0.5, `${r.s.toFixed(1)} s to get in, now ${Math.round(c.x)},${Math.round(c.z)}`);
+  check(`${id} at ${Math.round(v * 3.6)} km/h: through to the Old Town, standing there`, !!t.at && Math.hypot(t.at.x - 472, t.at.z - 450) < 90 && Math.abs(c.v) < 3, `${JSON.stringify(t.at)}, ${c.v.toFixed(1)} m/s`);
 }
 check('no page errors', errs.size === 0, [...errs].slice(0, 3).join(' | '));
 await b.close();

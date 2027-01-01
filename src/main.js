@@ -3537,8 +3537,9 @@ async function boot() {
   // switch from any other city directly, from garage etc etc, should bw spawned in this one general place"; the grid
   // until then, src/world/rpl/home.js. The KART button too since that evening, he: "Kart also to spawn in regular place
   // so you can start s flying lap w momentum already")
-  circuitPose = { x: sp.x + Math.cos(sp.yaw) * 1.5, z: sp.z + Math.sin(sp.yaw) * 1.5, yaw: sp.yaw };
-  world.meta.start = TALLINN ? { x: veloStart.x, z: veloStart.z, heading: veloStart.yaw } : PARNU ? { x: AUDRU_HOME.x, z: AUDRU_HOME.z, heading: AUDRU_HOME.yaw } : RAPLA ? { x: RAPLA_HOME.x, z: RAPLA_HOME.z, heading: RAPLA_HOME.yaw } : { x: circuitPose.x, z: circuitPose.z, heading: sp.yaw };
+  // (at Biķernieki where Martin's car stood in his picture, before the gate: src/world/riga/bikgate.js)
+  circuitPose = RIGA ? parts.riga.BIK_START : { x: sp.x + Math.cos(sp.yaw) * 1.5, z: sp.z + Math.sin(sp.yaw) * 1.5, yaw: sp.yaw };
+  world.meta.start = TALLINN ? { x: veloStart.x, z: veloStart.z, heading: veloStart.yaw } : PARNU ? { x: AUDRU_HOME.x, z: AUDRU_HOME.z, heading: AUDRU_HOME.yaw } : RAPLA ? { x: RAPLA_HOME.x, z: RAPLA_HOME.z, heading: RAPLA_HOME.yaw } : { x: circuitPose.x, z: circuitPose.z, heading: circuitPose.yaw };
   const s0 = world.meta.start;
   const loads = [world.loadAround(s0.x, s0.z, 200)];
   if (resume?.pose) loads.push(world.loadAround(resume.pose.x, resume.pose.z, 200));

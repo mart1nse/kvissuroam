@@ -139,10 +139,11 @@ car mirror (`PHONE_KEEPS`). `node tools/bik-look-test.mjs` (dev server) after a 
 
 ## Where a car is put (30 Dec 2026)
 
-1 Jan 2027: the circuit's own is 510 m before its line (`spawn` 1572), with the gate 16 m ahead of it (`src/world/riga/bikgate.js`; `?bikgate=0`; Martin: "fit also 3 portals", "left be speedway and right be
+1 Jan 2027: the circuit's own is 510 m before its line (`spawn` 1572), with the gate 15 m ahead of it (`src/world/riga/bikgate.js`; `?bikgate=0`; Martin: "fit also 3 portals", "left be speedway and right be
 Rx", "keep the speed you are driving through the portal", "Old town van start from standstill"). Its left side comes out on the speedway's straight (point 212), its right on the rallycross's (point 990), both
-before the last bends (`GATE_OUT`), H there going to each track's own start as ever; the speed, gear and revs wait under GETTING READY (`gateGo`, `hopHolds` in `src/main.js`). Who stops in the bay of light on the right is put on
-Rātslaukums. It is all light: no wall, no height, and not there on a timed lap nor for 12 s after one. `node --import ./tools/draw-nothing.mjs tools/bik-gate-test.mjs only=sides|lap|bay` (dev server). Before that:
+before the last bends (`GATE_OUT`), H there going to each track's own start as ever; the speed, gear and revs wait under GETTING READY (`gateGo`, `hopHolds` in `src/main.js`). The portal before the wall on the right leads to
+Rātslaukums, from standstill (a bay to stop in for an hour; "lets chnage the old town one to the gate"). Its car stands where his own did in a picture, `BIK_START` in bikgate.js (the lap's `spawn` is only where the
+spare spots and the start lane begin). It is all light: no wall, no height, and not there on a timed lap nor for 12 s after one. `node --import ./tools/draw-nothing.mjs tools/bik-gate-test.mjs only=sides|lap|city` (dev server). Before that:
 
 Martin: "move speedway spawn back 50m, RX spawn back 100m. bikerniki circuit back 250m". Buttons, H, the garage's cards and the page's start: the circuit 294 m before its line (510 now),
 the rallycross 154 m, ahead of its last hairpin (`SPAWN` in `rx/course.py`; it faces along the course, `spawnAhead` in `src/race/bikrxrules.js`), the speedway 97 m, in its south bend (`SPAWN_M` in

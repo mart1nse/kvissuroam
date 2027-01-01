@@ -15,7 +15,10 @@ CC0; the first line of the course from OpenStreetMap (ODbL). The scripts run in 
 1. `laser.py <folder of .las> heights.npz`: the laser flight as grids (ground, tops, plants, what grows between 1 and 6 m).
 2. `lap.py heights.npz` writes the lap `src/race/bikernieki.json` and `src/world/riga/bikernieki-shape.json` (both borders, height and tilt at each station) from
    `course.json`, the borders read off the air photo a point a metre. One place is not the photo's: the left border from m 144 to 200 runs on evenly (31 Dec 2026, Martin, with a line drawn over it:
-   "perhaps smooth out this kink"), where the real line steps out by 0.8 m at m 160. After a change: every step below, and `node tools/race/pace-geometric.mjs bikernieki`.
+   "perhaps smooth out this kink"), where the real line steps out by 0.8 m at m 160.
+   And nine more since 1 Jan 2027 (Martin, of a review of both lines: "implement all"), places where the photo's line had a step or a wobble and no kerb or road mouth a reason for it: right m 732 to 792, 1712 to 1820,
+   2166 to 2222, 3404 to 3440, 3436 to 3530, 3526 to 3622, left m 1554 to 1590, 1596 to 1632, 3540 to 3612; moved by 0.15 to 0.9 m at the most, the lap's other stations and all heights as they were.
+   Such a place is mended in `course.json` and at its own stations of `bikernieki.json` and `bikernieki-shape.json` alone: `lap.py` whole would move every station a little. After a change: every step below, and `node tools/race/pace-geometric.mjs bikernieki`.
 3. `trees.py heights.npz cir.tif trees.npz`: the forest tree by tree, 12,661 of them, each with the height, crown and kind it has.
 4. `plan.py` makes `src/world/riga/bikernieki-plan.json` out of `survey/sec*.json` (below), `things/graffiti.json` and the models' files: runs, things, kerbs, lines, tarmac,
    beds, and the boxes a car meets. It tells what it had to move off the tarmac and which model it does not have. A wall or a thing that is wrong is mended in the

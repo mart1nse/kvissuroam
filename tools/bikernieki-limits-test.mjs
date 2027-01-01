@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs';
 import { bikLimits, BIK_FREE, BIK_OUT_MORE } from '../src/race/biklimits.js';
 import { BIK_RELAX } from '../src/race/bikrelax.js';
 import { DIMS, LIGHT, PEN } from '../src/race/raplalimits.js';
-import { lapGates, throughGate } from '../src/race/lapgates.js';
+import { lapGates, leftOut, throughGate } from '../src/race/lapgates.js';
 const LAP = JSON.parse(readFileSync(new URL('../src/race/bikernieki.json', import.meta.url)));
 const P = LAP.pts, N = P.length, HW = LAP.hw;
 let bad = 0;
@@ -76,11 +76,13 @@ const limitAt = (i, s) => LIM[s > 0 ? 0 : 1][(i % N + N) % N];
 const pass = (gate, a, b) => { for (;;) { if (g[gate] && throughGate(g[gate], a[0], a[1], b[0], b[1])) gate++; else if (g[gate + 1] && throughGate(g[gate + 1], a[0], a[1], b[0], b[1])) gate += 2; else return gate; } };
 const gates = (pts, from = 0) => { for (let k = 1; k < pts.length; k++) from = pass(from, pts[k - 1], pts[k]); return from; };
 const yaws = (pts) => pts.map((_, k) => { const a = pts[Math.max(0, k - 1)], b = pts[Math.min(pts.length - 1, k + 1)]; return Math.atan2(b[0] - a[0], -(b[1] - a[1])); });
+// how many metres of a drive the page has gone when it says SHORT CUT (race.js, leftOut), -1 never
+const told = (pts) => { let from = 0, m = 0; for (let k = 1; k < pts.length; k++) { from = pass(from, pts[k - 1], pts[k]); m += Math.hypot(pts[k][0] - pts[k - 1][0], pts[k][1] - pts[k - 1][1]); let i = 0, b = Infinity; for (let j = 0; j < N; j++) { const d = (P[j][0] - pts[k][0]) ** 2 + (P[j][1] - pts[k][1]) ** 2; if (d < b) { b = d; i = j; } } if (b < 900 && leftOut(g, from, i)) return m; } return -1; };
 const secs = (pts, ws = yaws(pts)) => lim.penIn(pts.map((p) => p[0]), pts.map((p) => p[1]), ws, DIMS);
 let seed = 5; const rnd = () => (seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
 // laps that go out to anywhere on every zone's ground, wandering in and out as they like, and one right along every line
 {
-  let pen = 0, short = 0;
+  let pen = 0, short = 0, said = 0;
   const LAPS = 60;
   for (let l = 0; l < LAPS; l++) {
     const o = new Float64Array(N);
@@ -95,9 +97,11 @@ let seed = 5; const rnd = () => (seed = (seed * 1103515245 + 12345) & 0x7fffffff
     const pts = []; for (let i = 0; i <= N; i++) { const j = i % N, [nx, nz] = nrm(j); pts.push([P[j][0] + nx * o[j], P[j][1] + nz * o[j]]); }
     if (secs(pts)) pen++;
     if (gates(pts) !== g.length) short++;
+    if (told(pts) >= 0) said++;
   }
   ok(!pen, `${LAPS} laps all over the drawn ground cost nothing`, pen && `${pen} did`);
   ok(!short, 'and miss no gates', short && `${short} did`);
+  ok(!said, 'nor is any called a short cut', said && `${said} were`);
 }
 // past a line, beside every 2 m of it: the innermost wheel up to FREE past it free, then +2 s, a metre further +5 s
 {
@@ -119,6 +123,15 @@ let seed = 5; const rnd = () => (seed = (seed * 1103515245 + 12345) & 0x7fffffff
   ok(bad2 < all * 0.1, '0.9 m past it: +2 s nearly everywhere', `${all - bad2}/${all}`);
   ok(bad5 < all * 0.1, '1.9 m past it: +5 s nearly everywhere', `${all - bad5}/${all}`);
 }
+// beside the strictest places, where no ground is drawn (Martin, 1 Jan 2027: the seconds alone): up to 6 m past the line for 40 m costs them and keeps the lap; 25 m in is a short cut, told within 100 m
+{
+  const one = (i, s, past) => { const pts = []; for (let j = 0; j <= N; j++) { const q = j % N, [nx, nz] = nrm(q), o = Math.abs(q - i) <= 10 ? s * (HW[q] + h + past) : 0; pts.push([P[q][0] + nx * o, P[q][1] + nz * o]); } return pts; };
+  const AT = [[155, 1], [255, 1], [584, 1], [932, 1], [1185, 1], [1480, 1], [1420, -1], [1680, -1]];
+  const kept = AT.filter(([i, s]) => { const pts = one(i, s, 6); return gates(pts) === g.length && told(pts) < 0 && secs(pts) >= PEN; });
+  ok(kept.length === AT.length, 'running 6 m wide where no ground is drawn costs the seconds, not the lap', `${kept.length}/${AT.length}`);
+  const cut = one(584, 1, 25), m = told(cut);
+  ok(gates(cut) < g.length && m > 0 && m < 2 * 584 + 140, '25 m in is a short cut, told there', `${Math.round(m)} m of driving, gates left out at ${2 * 574} to ${2 * 594} m`);
+}
 // short cuts: a straight line from one lap point to one up to 440 m on, from and to the limits, the white lines and the middle
 {
   const S = [0]; for (let i = 0; i < N; i++) S.push(S[i] + Math.hypot(P[(i + 1) % N][0] - P[i][0], P[(i + 1) % N][1] - P[i][1]));
@@ -126,7 +139,7 @@ let seed = 5; const rnd = () => (seed = (seed * 1103515245 + 12345) & 0x7fffffff
   for (let i = 1; i <= N; i++) by.push(pass(by[i - 1], mid[i - 1], mid[i]));
   ok(by[N] === g.length, 'the middle passes every gate');
   const FAST = 14, WIN = 30, sides = (i) => [0.5 - limitAt(i, -1), -HW[i], 0, HW[i], limitAt(i, 1) - 0.5];
-  let tried = 0, counts = 0, pays = 0, most = [0, 0, 0];
+  let tried = 0, counts = 0, pays = 0, best = 0, most = [0, 0, 0];
   for (let a = 2; a < N - 8; a += 5) for (let n = 6; n <= 400 && a + n <= N - 2; n += 4) {
     const b = a + n, na = nrm(a), nb = nrm(b);
     for (const sa of sides(a)) for (const sb of sides(b)) {
@@ -139,10 +152,11 @@ let seed = 5; const rnd = () => (seed = (seed * 1103515245 + 12345) & 0x7fffffff
       counts++;
       const pen = secs(cut);
       if (pen && saved / FAST > pen) pays++;
+      if (pen) best = Math.max(best, saved / pen);
       if (!pen && saved > most[0]) most = [saved, a * 2, b * 2];
     }
   }
-  ok(!pays, 'no short cut that counts saves more than its seconds', `${tried} tried, ${counts} count`);
+  ok(!pays, 'no short cut that counts saves more than its seconds', `${tried} tried, ${counts} count, the best ${best.toFixed(1)} m a second of penalty`);
   ok(most[0] < 20, 'and none over the free ground alone saves 20 m', `${most[0].toFixed(1)} m at the most, from ${most[1]} to ${most[2]} m`);
 }
 
@@ -172,6 +186,8 @@ if (process.argv.includes('page')) {
   const cases = [
     ['a lap along the middle', path(() => 0), 0],
     ['a lap right along every drawn line', path(wide()), 0],
+    ['6 m wide on the right at 1150 to 1190 m, where no ground is drawn: the seconds alone', path((i) => (Math.abs(i - 585) <= 9 ? HW[i] + h + 5 : 0)), PEN],
+    ['25 m wide there: SHORT CUT', path((i) => (Math.abs(i - 585) <= 9 ? HW[i] + h + 25 : 0)), 'cut'],
     ['3 m past the one in the woods at 1180 to 1480 m alone: seconds, then no lap', path(wide(3, zones.find((z) => z.i === 590))), 'off'],
   ];
   const br = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
@@ -196,7 +212,7 @@ if (process.argv.includes('page')) {
       return { lap: !!l, pen: l?.pen || 0, said };
     }, [pts, { wheelbase: 2.665, cgFront: 0.47, track: 1.428 }]);
     // (300 m on end past the line: its seconds first, then the lap goes)
-    const fine = want === 'off' ? !r.lap && r.said[0]?.startsWith('TRACK LIMITS') && r.said.some((s) => s.startsWith('OFF THE TRACK')) : r.lap && r.pen === want;
+    const fine = want === 'cut' ? !r.lap && r.said.some((s) => s.startsWith('SHORT CUT')) : want === 'off' ? !r.lap && r.said[0]?.startsWith('TRACK LIMITS') && r.said.some((s) => s.startsWith('OFF THE TRACK')) : r.lap && r.pen === want;
     ok(fine, `page: ${name}`, JSON.stringify(r).slice(0, 200));
   }
   await br.close();

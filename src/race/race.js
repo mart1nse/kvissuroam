@@ -24,7 +24,7 @@ import { createDecor } from './decor.js';
 import { createLandmarks } from './landmarks.js';
 import { jobs } from '../jobs.js';
 import { warm } from '../warm.js';
-import { lapGates, lapGatesSteps, throughGate } from './lapgates.js';
+import { lapGates, lapGatesSteps, leftOut, throughGate } from './lapgates.js';
 import { CRASH_PEN } from '../cars/crash.js';
 import { CUT_PENS, CUT_NAMES, cutsAt } from './piritacuts.js';
 import { audruCuts, CUT_PEN as AUDRU_PEN, CUT_LIGHT as AUDRU_LIGHT } from './audrucuts.js';
@@ -804,7 +804,7 @@ export function createRace({ world, scene, toast, onLap, onEvent, onPart = null,
                   // a record gets the big LAP RECORD banner (racemode.js) instead of a toast
                   if (!pb && !own) toast(`LAP · ${fmtTime(total)}${st.pen ? ` · INCL. +${st.pen} S` : ''}${dpts != null ? ` · DRIFT ${fmtDrift(dpts)}` : ''}`, 4000, dpts != null ? { jump: true } : undefined);
                   onLap?.(lap, { rec: pb, prev: b, own, trace });
-                } else if (missed) { toast('CHECKPOINT MISSED · LAP NOT COUNTED', 2600); onEvent?.('missed'); }
+                } else if (missed) { toast(st.cps.size < track.checkpoints.length ? 'CHECKPOINT MISSED · LAP NOT COUNTED' : 'SHORT CUT · LAP NOT COUNTED', 2600); onEvent?.('missed'); }
               } else if (noLap()) { st.prev = { x, z }; st.prevTime = time; return; }
               else if (!silent()) toast('GO!', 1200);
               onEvent?.('start');
@@ -838,6 +838,7 @@ export function createRace({ world, scene, toast, onLap, onEvent, onPart = null,
               else if (j > st.gate) { if (g.strict) cancel(CUT_TEXT, true, 'cut'); break; }
               pass(g);
             }
+            if (RIGA && st.running && near.d < 30 && leftOut(G, st.gate, near.i)) cancel(CUT_TEXT, true, 'cut');
             if (st.running && st.back > BACK_LIMIT) cancel('WRONG WAY · LAP CANCELLED', true, 'cut');
             if (st.running && !onTrack) {
               st.off += moved;

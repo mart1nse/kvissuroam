@@ -31,8 +31,8 @@ const MOST = 60;          // ... no further past the white line than this (the d
 // (lim: another track's limits, ahvlimits.js; clear: metres round the lap's crossing of itself with no hidden gate, as the
 // other road there is under or over this one and a car on it would cross the gate's line; own: metres past its own part's limit a
 // hidden gate always reaches, whatever other part of the lap is near)
-// (wide: another track's OUT)
-export function* raplaGatesSteps(track, gates, lim = raplaLimits(track), clear = 0, own = -Infinity, wide = OUT) {
+// (wide: another track's OUT; inn: its IN)
+export function* raplaGatesSteps(track, gates, lim = raplaLimits(track), clear = 0, own = -Infinity, wide = OUT, inn = IN) {
   const P = track.pts, HW = track.hw, N = P.length, CP = track.checkpoints;
   const at = (i) => P[(i % N + N) % N];
   const round = (a, b) => Math.abs(((a - b + N + N / 2) % N) - N / 2);      // (lap points between two, the shorter way)
@@ -56,7 +56,7 @@ export function* raplaGatesSteps(track, gates, lim = raplaLimits(track), clear =
     const R = area2 > 1e-6 ? (ab * bc * ac) / (2 * area2) : Infinity;
     // how far out the gate reaches on one side (sg 1 right, -1 left), from the lap's line
     const reach = (sg) => {
-      const want = inside === sg ? IN : wide;
+      const want = inside === sg ? inn : wide;
       const most = inside === sg ? 0.9 * R : Infinity;
       let d = HW[i], mine = true;
       for (let e = HW[i]; e < HW[i] + MOST && e <= most; e += STEP) {

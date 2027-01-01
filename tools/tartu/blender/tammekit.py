@@ -30,16 +30,24 @@ def span(a, b, long):
     n = max(1, round(abs(b - a) / long)); return [a + (b - a) * i / n for i in range(n + 1)]
 
 
-def rail(t, pts, h=1.05, every=2.0, col=STEEL, bars=3, r=0.024, post=0.05, foot=0.0, part='metal'):
+def bay(S, a, b, ya, yb, h, kg, wide=0.15):
+    """One length of a fence from a to b (u, w) that a car knocks out whole (Martin, 1 Jan 2027: "let al the fencings be breakable"): a line of plan.json's `bays`, no wall.
+    What is drawn of it is found by tools/loose/fences.mjs, so nothing of it may run on into the next length; wide: how far from the line its things reach."""
+    p, q = X(*a), X(*b); S.plan.setdefault('bays', []).append([round(v, 2) for v in (*p, *q, ya, yb, h)] + [kg, wide])
+
+
+def rail(t, pts, h=1.05, every=2.0, col=STEEL, bars=3, r=0.024, post=0.05, foot=0.0, part='metal', loose=None):
     """A pipe railing along pts [(u, w, y)...]: posts, a hand rail and `bars` thinner ones under it."""
     q = t.small()
     for a, b in zip(pts, pts[1:]):
         L = math.dist(a[:2], b[:2]); n = max(1, round(L / every)); at = lambda s: tuple(a[i] + (b[i] - a[i]) * s for i in range(3))
         for i in range(n + 1 if b == pts[-1] else n):
             u, w, y = at(i / n); t.box(part, u - post / 2, u + post / 2, w - post / 2, w + post / 2, y - foot, y + h, col)
-        t.bar(part, (*a[:2], a[2] + h), (*b[:2], b[2] + h), r * 2.2, r * 2.0, col)
-        for i in range(bars):
-            y = h * (i + 1) / (bars + 1); q.bar(part, (*a[:2], a[2] + y), (*b[:2], b[2] + y), r * 1.2, r * 1.2, col, 'az')
+        for c, d in zip(*[[at(i / n) for i in range(n + 1)][k:] for k in (0, 1)]) if loose else [(a, b)]:
+            t.bar(part, (*c[:2], c[2] + h), (*d[:2], d[2] + h), r * 2.2, r * 2.0, col)
+            for i in range(bars):
+                y = h * (i + 1) / (bars + 1); q.bar(part, (*c[:2], c[2] + y), (*d[:2], d[2] + y), r * 1.2, r * 1.2, col, 'az')
+            if loose: bay(loose, c[:2], d[:2], c[2], d[2], h, round(9 * math.dist(c[:2], d[:2])))
 
 
 def sheet(t, part, a, b, y0, y1, col, y2=None, y3=None):
@@ -48,7 +56,7 @@ def sheet(t, part, a, b, y0, y1, col, y2=None, y3=None):
     t.face(part, [(*a, y0), (*b, y2), (*b, y3), (*a, y1)], col, n, uv=[(0, 0), (L, 0), (L, y3 - y2), (0, y1 - y0)])
 
 
-def barfence(t, pts, h=1.9, col=BLACK, gap=2.5, ground=None):
+def barfence(t, pts, h=1.9, col=BLACK, gap=2.5, ground=None, loose=None):
     """Black steel bars with spikes between posts, as along Kungla street."""
     q = t.small()
     for a, b in zip(pts, pts[1:]):
@@ -58,12 +66,13 @@ def barfence(t, pts, h=1.9, col=BLACK, gap=2.5, ground=None):
             if i + 1 == len(P): break
             r = P[i + 1]; z = (ground or G)(*r); sheet(t, 'bars', p, r, y + 0.1, y + h, col, z + 0.1, z + h)
             for e in (0.24, h - 0.22): t.bar('metal', (*p, y + e), (*r, z + e), 0.03, 0.045, col, 'az')
+            if loose: loose(p, r, y, z, h)
 
 
 def span_n(a, b, n): return [a + (b - a) * i / max(1, n) for i in range(max(1, n) + 1)]
 
 
-def wire(t, pts, h, col=0x5f7a66, post=0x6c8a74, gap=5.0, part='netting', r=0.04, solid=None, top=True):
+def wire(t, pts, h, col=0x5f7a66, post=0x6c8a74, gap=5.0, part='netting', r=0.04, solid=None, top=True, mid=0):
     """A high fence of wire between round posts (the artificial pitch, the courts)."""
     for a, b in zip(pts, pts[1:]):
         n = max(1, round(math.dist(a, b) / gap)); at = lambda s: (a[0] + (b[0] - a[0]) * s, a[1] + (b[1] - a[1]) * s)
@@ -73,7 +82,8 @@ def wire(t, pts, h, col=0x5f7a66, post=0x6c8a74, gap=5.0, part='netting', r=0.04
             if i == n: break
             q = at((i + 1) / n); z = G(*q); sheet(t, part, p, q, y + 0.03, y + h, col, z + 0.03, z + h)
             if top: t.bar('metal', (*p, y + h), (*q, z + h), 0.04, 0.04, post, 'az')
-        if solid: solid.wall(X(*a), X(*b), top=max(G(*a), G(*b)) + h, both=True)
+            if mid: t.small().bar('metal', (*p, y + mid), (*q, z + mid), 0.05, 0.05, post)
+            if solid: bay(solid, p, q, y, z, h, round((3 + 2.4 * h) * math.dist(p, q)))
 
 
 def window(t, a, b, y0, y1, n=2, frame=WHITE, deep=0.10, glass=0x8290a0, sill=True, bar=0.07, cross=None):

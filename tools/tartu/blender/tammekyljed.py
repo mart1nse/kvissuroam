@@ -21,8 +21,7 @@ A = math.radians(14.0); L = lambda c, l: (145.5 + c * math.cos(A) - l * math.sin
 W0, W1, E = -30.2, 30.2, 51.0
 lay(F, 'sport', Polygon([L(W0, -E), L(W1, -E), L(W1, E), L(W0, E)]), 0x44693f, cell=4.0, kind=TURF)
 ring = [L(W0, E - 3.0), L(W0, -E), L(W1, -E), L(W1, E), L(W0 + 9.5, E)]          # (open at the corner by the paved square: the way in)
-wire(F, ring, 5.0, 0x64a084, 0x7d9a88, 5.1, solid=S)
-for a, b in zip(ring, ring[1:]): q.bar('metal', (*a, G(*a) + 1.1), (*b, G(*b) + 1.1), 0.05, 0.05, 0x7d9a88)
+wire(F, ring, 5.0, 0x64a084, 0x7d9a88, 5.1, solid=S, mid=1.1)
 kerb = [L(W0, E - 3), L(W0, -E), L(W1, -E), L(W1, E), L(W0 + 9.5, E)]
 for a, b in zip(kerb, kerb[1:]):
     P = [(a[0] + (b[0] - a[0]) * i / 12, a[1] + (b[1] - a[1]) * i / 12) for i in range(13)]

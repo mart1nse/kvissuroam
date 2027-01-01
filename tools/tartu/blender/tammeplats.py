@@ -167,7 +167,7 @@ def board(a, b, h, i):
     L = math.dist(a, b); d = ((b[0] - a[0]) / L, (b[1] - a[1]) / L); T = F.turn(((a[0] + b[0]) / 2, (a[1] + b[1]) / 2), math.degrees(math.atan2(d[1], d[0]))); y = G((a[0] + b[0]) / 2, (a[1] + b[1]) / 2); s, bg, fg = WORDS[i % len(WORDS)]
     T.box('paint', -L / 2 + 0.03, L / 2 - 0.03, -0.03, 0.03, y + 0.06, y + h, bg); letters(T, (0, -0.03), (L, -0.03), y + h * 0.32, s, h * 0.42, fg, o=0.005, depth=0.004, mid=True)
     for g in (-L / 2 + 0.3, L / 2 - 0.3): T.bar('metal', (g, 0.03, y + h * 0.8), (g, 0.55, y + 0.02), 0.03, 0.03, STEEL)
-    S.solid(*X((a[0] + b[0]) / 2, (a[1] + b[1]) / 2), DEG + math.degrees(math.atan2(d[1], d[0])), L / 2, 0.05, y + h)
+    bay(S, a, b, y, y, h, 42, 0.62)
 
 
 for i in range(6): board((-26.5 + i * 6.05 + (0 if i < 3 else 6.5), 54.6), (-20.6 + i * 6.05 + (0 if i < 3 else 6.5), 54.6), 0.9, i)
@@ -177,14 +177,14 @@ y = G(67, -1.5); F.box('paint', 62, 72, -1.6, -1.45, y + 0.02, y + 0.16, 0x3a3b4
 C = [(57.2, -17.6, 5.2), (60.6, -18.9, 6.4), (64.2, -20.1, 7.4), (67.6, -20.7, 7.6), (70.4, -19.2, 7.6), (71.6, -16.2, 7.6), (70.6, -13.2, 7.6), (67.6, -11.9, 7.4), (63.2, -11.2, 6.4), (59.2, -10.4, 5.2)]
 for i, (u, w, h) in enumerate(C):
     du, dw = u - 65.8, w + 16; L = math.hypot(du, dw); o = (du / L, dw / L); y = G(u, w); F.tube('metal', [(u + o[0] * 1.5, w + o[1] * 1.5, y), (u + o[0] * 1.15, w + o[1] * 1.15, y + h * 0.8), (u + o[0] * 0.1, w + o[1] * 0.1, y + h + 0.15)], 0.06, 0x9ba0a4, 7)
-    F.lathe('metal', u + o[0] * 1.5, w + o[1] * 1.5, [(0.2, y + 0.02), (0.2, y + 0.06)], STEEL, 8); S.post(*X(u + o[0] * 1.5, w + o[1] * 1.5), 0.12, y + h)
+    F.lathe('metal', u + o[0] * 1.5, w + o[1] * 1.5, [(0.2, y + 0.02), (0.2, y + 0.06)], STEEL, 8)
     if i + 1 < len(C):
         r = C[i + 1]; z = G(r[0], r[1]); m = ((u + r[0]) / 2 + o[0] * 0.18, (w + r[1]) / 2 + o[1] * 0.18); hm = (h + r[2]) / 2 - 0.35; L = math.dist((u, w), r[:2])
         for a, ya, ha, b, yb, hb in (((u, w), y, h, m, (y + z) / 2, hm), (m, (y + z) / 2, hm, r[:2], z, r[2])):
             for e, g, x0, x1 in ((0.03, 0.5, 0.32, 0.06), (0.5, 1.0, 0.06, 0.0)):
                 pp = lambda p, yy, hh, t_, x: (p[0] + o[0] * x, p[1] + o[1] * x, yy + hh * t_); F.face('netting', [pp(a, ya, ha, e, x0), pp(b, yb, hb, e, x0), pp(b, yb, hb, g, x1), pp(a, ya, ha, g, x1)], 0x7fb3a4, (o[0], o[1], 0), uv=[(0, ha * e), (L / 2, hb * e), (L / 2, hb * g), (0, ha * g)])
         F.bar('metal', (u, w, y + h), (r[0], r[1], z + r[2]), 0.015, 0.015, 0x8a8f94, 'az')
-        S.wall(X(u, w), X(*r[:2]), top=y + 3, both=True)
+        bay(S, (u, w), r[:2], y, z, (h + r[2]) / 2, 95, 1.75)
 
 # ---------------------------------------------------------------- the railing round it all, open at the grandstand and where the path comes in
 line = red.union(box(-62, -49.4, 64, -46)).buffer(1.45, quad_segs=6).exterior
@@ -192,8 +192,7 @@ gate = box(-200, 45.5, 200, 60).union(box(45.8, -60, 53.4, -40))
 for part in line.difference(gate).geoms:
     p = [(u, w, G(u, w)) for u, w in part.simplify(0.02).segmentize(8.0).coords]
     if part.length < 1: continue
-    rail(F, p, 1.0, 2.6, 0x6b6f75, 1, 0.024, 0.05, 0.1)
-    for a, b in zip(p, p[1:]): S.wall(X(*a[:2]), X(*b[:2]), top=max(a[2], b[2]) + 1.0, both=True)
+    rail(F, p, 1.0, 2.6, 0x6b6f75, 1, 0.024, 0.05, 0.1, loose=S)
 
 
 # ---------------------------------------------------------------- the four masts

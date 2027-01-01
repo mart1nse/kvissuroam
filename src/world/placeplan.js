@@ -11,6 +11,7 @@
 //   clear [x, z, x, z ...]  no tree or bush of the map's in there
 //   trees [x, z, height, crown, 16 + kind]  a tree set there, after the clearings (src/trees/kinds.js)
 //   ground [kind, x, z, x, z ...]  what the map's own ground is in there, painted and felt (GROUND)
+//   bays [x0, z0, x1, z1, y0, y1, h, kg, wide]  one length of a fence, its feet at y0 and y1, h high: a car knocks it out whole (`f` of the city's loose.json, tools/loose/fences.mjs)
 //   bare [x0, z0, x1, z1, y]  the map's own wall along there is not drawn up to y (src/world/tartu/bare.js): a front of the recipe stands in its place
 import { addBare } from './tartu/bare.js';
 import { SURFACE, surfaceArea } from './data.js';
@@ -53,6 +54,9 @@ function ledge([x0, z0, x1, z1, top, low, half = 0.15]) {
   return { x: (x0 + x1) / 2, z: (z0 + z1) / 2, yaw: Math.atan2(-nx, -nz), hx: l / 2, hz: half, top, ...(low === null || low === undefined ? {} : { low }) };
 }
 
+// (a length of a fence that stands firm)
+function fence(out, [x0, z0, x1, z1, y0, y1, h]) { const top = Math.max(y0, y1) + h; out.push(ledge([x0, z0, x1, z1, top]), ledge([x1, z1, x0, z0, top])); }
+
 // (a thing's four sides: each a wall as thick as the thing, 0.8 m at most, so nobody comes to stand inside it)
 function sides(out, [x, z, deg, hx, hz, top, low]) {
   const a = (deg * Math.PI) / 180, c = Math.cos(a), s = Math.sin(a);
@@ -68,10 +72,11 @@ export function planWorld(AREAS, PLAN, world, LOOSE = {}) {
   takeWalls(AREAS, world.walls);
   const ledges = [], posts = [], free = [], drop = [];
   for (const [name, p] of Object.entries(PLAN)) {
-    const give = LOOSE[name]?.e || [], P = new Set(give.flatMap((e) => e.p)), B = new Set(give.flatMap((e) => e.b));
+    const give = LOOSE[name]?.e || [], bays = !LOOSE[name]?.f && p.bays, P = new Set(give.flatMap((e) => e.p)), B = new Set(give.flatMap((e) => e.b));
     if (p.bare) addBare(p.bare);
     for (const s of p.slabs || []) world.addSlab(slab(s));
     for (const w of p.walls || []) ledges.push(ledge(w));
+    if (bays) for (const b of bays) fence(ledges, b);
     (p.boxes || []).forEach((b, i) => { if (!B.has(i)) sides(ledges, b); });
     (p.posts || []).forEach(([x, z, r, top], i) => { if (!P.has(i)) posts.push([x, z, 1, 0, r, top, r]); });
     for (const [x, z, deg, hx, hz] of p.free || []) free.push({ x, z, yaw: (-deg * Math.PI) / 180, hx, hz });
@@ -93,7 +98,8 @@ export function planWorld(AREAS, PLAN, world, LOOSE = {}) {
 // a place's things that were to give way, solid after all: its models are of another bake than loose.json
 export function standFirm(p, e, world) {
   const ledges = [];
-  for (const i of e.b) sides(ledges, p.boxes[i]);
+  for (const i of e.b || []) sides(ledges, p.boxes[i]);
+  if (e.f) for (const b of p.bays) fence(ledges, b);
   if (ledges.length) world.addLedges(ledges);
-  if (e.p.length) world.addPiers(e.p.map((i) => { const [x, z, r, top] = p.posts[i]; return [x, z, 1, 0, r, top, r]; }));
+  if (e.p?.length) world.addPiers(e.p.map((i) => { const [x, z, r, top] = p.posts[i]; return [x, z, 1, 0, r, top, r]; }));
 }

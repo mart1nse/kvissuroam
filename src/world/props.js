@@ -791,7 +791,7 @@ export function createProps(world, opts = {}) {
       id: e.id, kind, e, rec, c, obj, geos, corners, mass, inertia: mass * (L * L) / 10 + 0.5,
       v: new THREE.Vector3(), w: new THREE.Vector3(), asleep: false, still: 0, reach: reachOf(e) + (e.make ? 0 : Math.min(size.x, size.z) * 0.5),
       // a long thing's span points about its centre, at bumper height (see SPAN)
-      span: SPAN[kind] && !piece ? SPAN[kind].map((q) => [new THREE.Vector3(spanX(0, cs, sn, q) - c.x, 0.5 - c.y, spanZ(0, cs, sn, q) - c.z), q[2]]) : null,
+      span: (SPAN[kind] || (e.lies && e.span)) && !piece ? (SPAN[kind] || e.span).map((q) => [new THREE.Vector3(spanX(0, cs, sn, q) - c.x, 0.5 - c.y, spanZ(0, cs, sn, q) - c.z), q[2]]) : null,
       // the shaft's centre line, for driving over it when it lies on the ground
       seg: sh ? [new THREE.Vector3(0, y0, 0).sub(c), new THREE.Vector3(0, y1, 0).sub(c)] : e.long ? [new THREE.Vector3(0, 0, 0).sub(c), new THREE.Vector3(0, e.long, 0).sub(c)] : null, r: sh ? sh.r : e.long ? 0.08 : 0,
       idx: piece ? piece.idx : -1, under: 0, lastPass: -9,
@@ -862,6 +862,23 @@ export function createProps(world, opts = {}) {
   }
   let clock = 0;
   const now = () => clock;
+  // a length of a fence (`lies`) is not thrown about like a post: it is pressed over the way the car goes, its head first, a little askew, goes along for some metres and lies down flat
+  function press(b, cvx, cvz, side) {
+    const sp = Math.hypot(cvx, cvz);
+    if (sp < 0.3) return 0;
+    const nx = cvx / sp, nz = cvz / sp, go = Math.min(9, 0.3 * sp + 0.6) * (0.85 + Math.random() * 0.3), over = Math.min(5, 1.3 + 0.13 * sp);
+    b.v.set(nx * go - nz * side * go * 0.12, Math.min(1.8, 0.3 + 0.05 * sp), nz * go + nx * side * go * 0.12);
+    b.w.set(nz * over, (Math.random() - 0.5) * Math.min(1.6, 0.06 * sp), -nx * over);
+    b.asleep = false; b.still = 0; b.age = 0; b.hitT = now();
+    moving.add(b);
+    tmpN.set(nx, 0, nz);
+    return b.mass * go * 0.7;
+  }
+  // driven over as it lies there: a rattle, nothing more
+  function rattle(b, car, speed) {
+    if (clock - b.lastPass > 0.4) { car.hit = Math.max(car.hit, Math.min(0.3, 0.06 + speed * 0.008)); car.vx *= 0.997; }
+    b.lastPass = clock;
+  }
   // something already knocked loose that the car catches up with: flick it out of the way to the side
   // it is on and let it go, taking only a little speed from the car, so nothing rides along on the bumper
   function shove(b, car, fx, fz, rx, rz, side) {
@@ -1071,7 +1088,7 @@ export function createProps(world, opts = {}) {
           const b = makeBody(e, rec);
           knocked[e.id] = 1;
           stats.smash('prop');
-          const j = hit(b, cvx, cvz, M, sideOf(e.x, e.z));
+          const j = e.lies ? press(b, cvx, cvz, sideOf(e.x, e.z)) : hit(b, cvx, cvz, M, sideOf(e.x, e.z));
           took += j;
           // sometimes it snaps straight away, more often the faster the car; else maybe later, under a wheel
           if (canBreak(b) && Math.random() < (THIN[b.kind] ? Math.min(0.95, Math.max(0.6, (speed - 4) / 20)) : Math.min(0.5, Math.max(0.08, (speed - 6) / 40)))) split(b, impactCuts(b));
@@ -1087,6 +1104,13 @@ export function createProps(world, opts = {}) {
             continue;
           }
           if (!touchesBody(b)) continue;
+          if (b.e.lies) {
+            if (clock - (b.hitT ?? -9) < 1.2) continue;
+            if (tmpV.set(0, 1, 0).applyQuaternion(b.obj.quaternion).y < 0.6) { rattle(b, car, speed); continue; }
+            const j = press(b, cvx, cvz, sideOf(p.x, p.z));
+            took += j; cvx -= tmpN.x * j / M; cvz -= tmpN.z * j / M;
+            continue;
+          }
           const side = sideOf(p.x, p.z);
           if (clock - (b.hitT ?? -9) < 1.5) {
             const j = shove(b, car, fx, fz, rx, rz, side);
@@ -1149,7 +1173,7 @@ export function createProps(world, opts = {}) {
   };
   attach.update = update;
   // a file's things that give way (`guests` above): `list` of { id, x, y, z, mass, reach, hide(), stands: [half its width, height], up: on a bridge,
-  // span: feet of its own as SPAN's, and sh (with cs, sn: which way its arm points) or make() and, for what is tall and thin, long; feel: the corners it lies on, [along, up, through] }. The knocked ones among them lie where they came to
+  // span: feet of its own as SPAN's, and sh (with cs, sn: which way its arm points) or make() and, for what is tall and thin, long; feel: the corners it lies on, [along, up, through]; lies: a length of a fence, pressed over and driven over }. The knocked ones among them lie where they came to
   // rest at once. Said again with the same key, or with no list, the ones before go
   attach.guests = (key, list) => {
     const old = guests.get(key);

@@ -1,7 +1,8 @@
 // The gate at Biķernieki's start (Martin, 1 Jan 2027: "new spawn spot for bikernieki ... driving straight on just gives a nice lead in to the timed lap. fit also 3 portals", "The one gate look is smart
 // ... I would like the gates to be more near ... left be speedway and right be Rx", "keep the speed you are driving through the portal in the next spawn? Old town van start from standstill", and of
-// four places for the Old Town "#2"): 16 m ahead of a car put on the circuit's start, across the road from wall to wall. Its left part leads to the speedway, its right one to the rallycross, the
-// middle is the circuit. In the grass on the right before it lies a bay of light: who stops in it is taken to the Old Town. All of it is light: nothing there is met by a car.
+// the Old Town's place, after a bay to stop in, "lets chnage the old town one to the gate ... so you can just drive thourgh it"): 15 m ahead of a car put on the circuit's start, across the road from wall to
+// wall. Its left part leads to the speedway, its right one to the rallycross, the middle is the circuit. A portal of its own before the wall on the right, this side of the gate, leads to the Old Town. All
+// of it is light: nothing there is met by a car.
 //
 // For whoever drives a timed lap it is not there, nor for LATE_S after one (a lap called off must not throw the car through a portal). Cost: four pieces (dark frame, tubes, films, pills), one program
 // more, one picture for the four pills; drawn within SEEN m, built in the queue as the car comes within BUILD m. What a portal does is main.js's (gateGo).
@@ -16,15 +17,17 @@ import LAP from '../../race/bikernieki.json';
 import { BIKRX_RX } from '../../race/bikrxrules.js';
 import { SPEED_RX } from '../../race/speedwayrules.js';
 
-const GATE = 3160, BAY = 3152.5;                  // metres along the lap: the gate, the bay's middle (the start: 3144)
+const GATE = 3160;                                // metres along the lap
 const LEFT = -9.0, RIGHT = 7.55, MID = 2.55;      // metres to the right of the road's middle: the gate's two ends, and half the circuit's own opening
 const HIGH = 4.1;                                 // under the beam (a bus is 3.3)
-const BAY_Q = 6.1, BAY_W = 3, BAY_L = 7;          // the bay: its middle, its width, its length
+const CITY = [[3150, 7.3], [3157, 6.1]], CITY_H = 3;   // the Old Town's: its near post by the wall, its far one (metres along, to the right), its height
 const SEEN = 320, BUILD = 700, LATE_S = 12;
-const STOP = 1.5, STOP_S = 0.7;                   // (m/s, s) a car has stopped in the bay
-const COL = { speed: '#ffc24d', rx: '#ff4fc3', city: '#45e6ff', lap: '#ffffff' };
-const PILLS = [['speed', 'SPEEDWAY', 'HOTLAP', -0.5, 'R'], ['rx', 'RALLYCROSS', 'HOTLAP', 0.5, 'L'], ['city', 'OLD TOWN', 'STOP HERE', Math.PI, 'L'], ['lap', 'CIRCUIT', 'HOTLAP', 0, 'L']];
+const COL = { speed: '#8f5cff', rx: '#ff4fc3', city: '#45e6ff', lap: '#ffffff' };
+const PILLS = [['speed', 'SPEEDWAY', 'HOTLAP', -0.5, 'R'], ['rx', 'RALLYCROSS', 'HOTLAP', 0.5, 'L'], ['city', 'OLD TOWN', 'BLACKHEADS', 0.9, 'L'], ['lap', 'CIRCUIT', 'HOTLAP', 0, 'L']];
 const PW = 1180, PH = 256;
+// where a car is put for the circuit, H and its button too: where Martin's 911 stood in his picture ("slightly adjust the dropoff location ... exactly as in the 911 pic", 1 Jan 2027; worked out from the gate's
+// corners in it, to some 10 cm): lap metre 3145.6, its left wheels on the edge of the road, turned 14 degrees to the right of it
+export const BIK_START = { x: 7894.83, z: -1932.1, yaw: 3.0155 };
 
 // where the two tracks' portals come out: on the straight before the last bends to each line, as the speed is kept (the speedway 120 m before its H spot, the rallycross 139)
 const out = ({ P }, i) => { const a = P[i], b = P[i + 8]; return { x: a[0], z: a[1], yaw: Math.atan2(b[0] - a[0], -(b[1] - a[1])) }; };
@@ -38,7 +41,7 @@ function at(m) {
 }
 
 const VERT = /* glsl */ `
-  attribute vec2 aV; attribute vec3 aC; attribute vec2 aK;      // where on its sheet (-1..1), its light, its kind (0 a curtain, 1 on the ground, 2 the bay's) and strength
+  attribute vec2 aV; attribute vec3 aC; attribute vec2 aK;      // where on its sheet (-1..1), its light, its kind (0 a curtain, 1 on the ground) and strength
   varying vec2 v; varying vec3 vC; varying vec3 vK;
   void main() {
     v = aV; vC = aC;
@@ -47,7 +50,7 @@ const VERT = /* glsl */ `
     gl_Position = projectionMatrix * mv;
   }`;
 const FRAG = /* glsl */ `
-  uniform float uT, uIn;
+  uniform float uT;
   varying vec2 v; varying vec3 vC; varying vec3 vK;
   float h(vec2 p) { p = fract(p * vec2(123.34, 345.45)); p += dot(p, p + 34.345); return fract(p.x * p.y); }
   float n(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h(i), h(i + vec2(1.0, 0.0)), f.x), mix(h(i + vec2(0.0, 1.0)), h(i + 1.0), f.x), f.y); }
@@ -58,11 +61,7 @@ const FRAG = /* glsl */ `
       float w = n(vec2(q.x * 9.0 + uT * 0.2, q.y * 1.2 - uT * 0.9)) * 0.6 + n(vec2(q.x * 31.0, q.y * 2.5 - uT * 1.6)) * 0.4;
       a = 0.14 + 0.7 * smoothstep(0.35, 0.9, w) * (1.0 - 0.35 * q.y) + 0.8 * max(smoothstep(0.86, 1.0, abs(v.x)), smoothstep(0.88, 1.0, v.y));
       c = mix(c, vec3(1.0), smoothstep(0.7, 1.0, w) * 0.5);
-    } else if (vK.x < 1.5) a = (1.0 - v.x * v.x) * (1.0 - v.y * v.y);      // light lying on the road
-    else {                                            // the bay: waves towards its middle, full as the car stands in it
-      float r = max(abs(v.x), abs(v.y)), w = pow(0.5 + 0.5 * sin(r * 11.0 + uT * 3.0), 6.0);
-      a = 0.16 + 0.45 * w * (1.0 - r * 0.5) + 0.7 * smoothstep(0.88, 0.97, r) + uIn * 0.7;
-    }
+    } else a = (1.0 - v.x * v.x) * (1.0 - v.y * v.y);      // light lying on the road
     gl_FragColor = vec4(c * a * vK.y * vK.z, 1.0);
     #include <colorspace_fragment>
   }`;
@@ -89,12 +88,15 @@ class Gather {
 }
 const light = (k) => new THREE.Color(COL[k]).lerp(new THREE.Color('#fff'), 0.25);
 
-// off(): is it not there just now (a timed lap, a race, somebody watched); go(which, metres a second): through a portal, or stopped in the bay ('city')
+// off(): is it not there just now (a timed lap, a race, somebody watched); go(which, metres a second): through a portal ('speed', 'rx', 'city')
 export function createBikGate(scene, world, { off, go, phone = false }) {
-  const g = at(GATE), b = at(BAY), uni = { uT: { value: 0 }, uIn: { value: 0 } };
+  const g = at(GATE), uni = { uT: { value: 0 } };
+  // the Old Town's portal as a frame of its own: its middle, the way through it, half its width
+  const [A, B] = CITY.map(([m, q]) => { const a = at(m); return [a.x - a.tz * q, a.z + a.tx * q]; }), cl = Math.hypot(A[0] - B[0], A[1] - B[1]), half = cl / 2;
+  const c = { x: (A[0] + B[0]) / 2, z: (A[1] + B[1]) / 2, tx: (A[1] - B[1]) / cl, tz: (B[0] - A[0]) / cl };
   const group = still(new THREE.Group());
   group.name = 'bikernieki gate';
-  let built = false, done = false, was = null, late = 0, stood = 0;
+  let built = false, done = false, was = null, wasC = null, late = 0;
   const near = (x, z, r) => (x - g.x) ** 2 + (z - g.z) ** 2 < r * r;
   // metres past a frame's line and to the right of its middle
   const along = (F, x, z) => (x - F.x) * F.tx + (z - F.z) * F.tz, across = (F, x, z) => -(x - F.x) * F.tz + (z - F.z) * F.tx;
@@ -104,7 +106,8 @@ export function createBikGate(scene, world, { off, go, phone = false }) {
     group.position.set(g.x, y0, g.z);
     // (a point f metres past a frame, q to its right, up over the ground there; level: up over the gate's own middle)
     const pt = (F, f, q, up) => { const x = F.x + F.tx * f - F.tz * q, z = F.z + F.tz * f + F.tx * q; return [x - g.x, world.heightAt(x, z) - y0 + up, z - g.z]; };
-    const level = (f, q, y) => [g.tx * f - g.tz * q, y, g.tz * f + g.tx * q];
+    const level = (f, q, y) => [g.tx * f - g.tz * q, y, g.tz * f + g.tx * q], cy = world.heightAt(c.x, c.z) - y0;
+    const levelC = (f, q, y) => [c.x - g.x + c.tx * f - c.tz * q, cy + y, c.z - g.z + c.tz * f + c.tx * q];
     const put = (geo, mat, order = 0) => {
       const it = new THREE.Mesh(geo, mat);
       it.name = 'bikernieki gate'; it.userData.within = SEEN; it.userData.noOcc = true; mat.userData.pastel = true; it.renderOrder = order;
@@ -114,7 +117,7 @@ export function createBikGate(scene, world, { off, go, phone = false }) {
     // the dark frame: two posts at the walls, the beam over the road
     const D = new Gather(), dark = new THREE.Color('#241a3d'), pale = new THREE.Color('#3a2b5c');
     const box = (q0, q1, lo, hi, d) => {
-      const A = (f, q, y) => level(f, q, y), c = [[-d, q0], [-d, q1], [d, q1], [d, q0]];
+      const A = level, c = [[-d, q0], [-d, q1], [d, q1], [d, q0]];
       for (let k = 0; k < 4; k++) { const [f, q] = c[k], [e, r] = c[(k + 1) % 4]; D.quad(A(f, q, lo), A(f, q, hi), A(e, r, hi), A(e, r, lo), dark); }
       D.quad(A(-d, q0, hi), A(d, q0, hi), A(d, q1, hi), A(-d, q1, hi), pale); D.quad(A(-d, q0, lo), A(-d, q1, lo), A(d, q1, lo), A(d, q0, lo), dark);
     };
@@ -122,21 +125,19 @@ export function createBikGate(scene, world, { off, go, phone = false }) {
     box(LEFT - 0.16, RIGHT + 0.16, HIGH + 0.08, HIGH + 0.5, 0.3);
     put(D.geometry(), new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }));
     yield;
-    // the tubes round each part, and the bay's edge
-    const T = new Gather(), parts = [['speed', LEFT + 0.2, -MID], ['rx', MID, RIGHT - 0.2]];
-    for (const [k, q0, q1] of parts) {
-      const c = light(k);
-      for (const q of [q0, q1]) T.bar(pt(g, -0.05, q, 0), level(-0.05, q, HIGH), 0.065, c);
-      T.bar(level(-0.36, q0, HIGH + 0.1), level(-0.36, q1, HIGH + 0.1), 0.065, c);
-      T.bar(pt(g, -0.05, q0, 0.05), pt(g, -0.05, q1, 0.05), 0.05, c, 4);
+    // the tubes round each part
+    // (its light, where from and to, how high, its frame, how far before it its upper tube lies: before the beam)
+    const T = new Gather(), parts = [['speed', LEFT + 0.2, -MID, HIGH, g, level, -0.36], ['rx', MID, RIGHT - 0.2, HIGH, g, level, -0.36], ['city', -half, half, CITY_H, c, levelC, 0]];
+    for (const [k, q0, q1, top, F, up, f] of parts) {
+      const col = light(k), e = f ? 0.1 : 0;
+      for (const q of [q0, q1]) T.bar(pt(F, -0.05, q, 0), up(-0.05, q, top), 0.065, col);
+      T.bar(up(f, q0, top + e), up(f, q1, top + e), 0.065, col);
+      T.bar(pt(F, -0.05, q0, 0.05), pt(F, -0.05, q1, 0.05), 0.05, col, 4);
     }
     T.bar(level(-0.36, -MID, HIGH + 0.1), level(-0.36, MID, HIGH + 0.1), 0.05, light('lap'));
-    const w = BAY_W / 2, l = BAY_L / 2, edge = [];
-    for (const [f0, q0, f1, q1] of [[-l, -w, l, -w], [l, -w, l, w], [l, w, -l, w], [-l, w, -l, -w]]) for (let k = 0; k < 4; k++) edge.push([f0 + (f1 - f0) * k / 4, q0 + (q1 - q0) * k / 4]);
-    edge.forEach((e, k) => { const n = edge[(k + 1) % edge.length]; T.bar(pt(b, e[0], BAY_Q + e[1], 0.1), pt(b, n[0], BAY_Q + n[1], 0.1), 0.055, light('city')); });
     put(T.geometry(), new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false }));
     yield;
-    // the films: a curtain in each portal, their light on the road, the bay and the low glow round it
+    // the films: a curtain in each portal, their light on the road
     const pos = [], V = [], C = [], K = [];
     const sheet = (fn, k, kind, a, nu = 1, nv = 1) => {
       const c = new THREE.Color(COL[k]);
@@ -145,13 +146,11 @@ export function createBikGate(scene, world, { off, go, phone = false }) {
         pos.push(...fn(u, v)); V.push(u, v); C.push(c.r, c.g, c.b); K.push(kind, a);
       }
     };
-    for (const [k, q0, q1] of parts) {
+    for (const [k, q0, q1, top, F, up] of parts) {
       const m = (q0 + q1) / 2, h = (q1 - q0) / 2;
-      sheet((u, v) => (v < 0 ? pt(g, 0, m + u * h, 0.05) : level(0, m + u * h, HIGH)), k, 0, 1, 4);
-      sheet((u, v) => pt(g, -2.6 + v * 3.2, m + u * (h + 0.5), 0.06), k, 1, 0.3, 4, 4);
+      sheet((u, v) => (v < 0 ? pt(F, 0, m + u * h, 0.05) : up(0, m + u * h, top)), k, 0, 1, 4);
+      sheet((u, v) => pt(F, -2.6 + v * 3.2, m + u * (h + 0.5), 0.06), k, 1, 0.3, 4, 4);
     }
-    sheet((u, v) => pt(b, v * l, BAY_Q + u * w, 0.08), 'city', 2, 0.85, 3, 5);
-    for (const [f, q] of [[l, 0], [0, -w], [0, w]]) sheet((u, v) => pt(b, f || (q ? u * l : 0), BAY_Q + (q || u * w), v < 0 ? 0.1 : 1.1), 'city', 0, 0.22, 3);
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('aV', new THREE.Float32BufferAttribute(V, 2));
     geo.setAttribute('aC', new THREE.Float32BufferAttribute(C, 3)); geo.setAttribute('aK', new THREE.Float32BufferAttribute(K, 2));
@@ -165,7 +164,7 @@ export function createBikGate(scene, world, { off, go, phone = false }) {
     const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
     jobs.upload?.(tex);
     yield;
-    const sp = [], uv = [], st = at(3144);
+    const sp = [], uv = [], st = BIK_START;
     const pill = (i, c, wide) => {                     // (square on to a car at the start)
       const dx = st.x - g.x - c[0], dz = st.z - g.z - c[2], d = Math.hypot(dx, dz), rx = dz / d, rz = -dx / d, W = wide / 2, H = W * PH / PW;
       for (const [u, v] of [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]]) { sp.push(c[0] + rx * u * W, c[1] + v * H, c[2] + rz * u * W); uv.push(0.5 + u / 2, 1 - (i + 0.5 - v / 2) / PILLS.length); }
@@ -173,7 +172,7 @@ export function createBikGate(scene, world, { off, go, phone = false }) {
     // (over the beam; on a phone the lap's clock lies there, so they hang in the openings)
     const up = phone ? HIGH - 0.6 : HIGH + 1.05, side = phone ? HIGH - 1.2 : up, wide = phone ? 4.3 : 4.9;
     pill(0, level(-0.5, phone ? -5.8 : -6.1, side), wide); pill(1, level(-0.5, phone ? 4.9 : 5.6, side), wide); pill(3, level(-0.5, phone ? 0 : -0.2, up), phone ? 3.9 : 4.6);
-    pill(2, pt(b, l, BAY_Q, 1.75), 3.3);
+    pill(2, levelC(-0.1, 0, phone ? CITY_H - 0.6 : CITY_H + 0.65), phone ? 3.1 : 3.9);
     const names = new THREE.BufferGeometry();
     names.setAttribute('position', new THREE.Float32BufferAttribute(sp, 3)); names.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
     put(names, sharpSign(new THREE.MeshBasicMaterial({ map: tex, transparent: true, alphaTest: 0.03, toneMapped: false, fog: false })), 9);
@@ -182,9 +181,9 @@ export function createBikGate(scene, world, { off, go, phone = false }) {
   }
 
   return {
-    info: () => ({ built, done, shown: group.visible, stood, pieces: group.children.length }),
+    info: () => ({ built, done, shown: group.visible, pieces: group.children.length }),
     // the car was put somewhere: no lap's leftover keeps it away
-    placed() { late = 0; was = null; stood = 0; },
+    placed() { late = 0; was = wasC = null; },
     update(car) {
       if (built || !car || !near(car.x, car.z, BUILD) || !world.ready(g.x, g.z)) return;
       built = true;
@@ -196,20 +195,18 @@ export function createBikGate(scene, world, { off, go, phone = false }) {
       late = off() ? LATE_S : Math.max(0, late - dt);
       const here = late <= 0;
       if (group.visible !== here) group.visible = here;
-      if (!here || !round || !near(round.x, round.z, SEEN)) { was = null; stood = 0; return; }
+      if (!here || !round || !near(round.x, round.z, SEEN)) { was = wasC = null; return; }
       uni.uT.value = (uni.uT.value + dt) % 600;
-      if (!car || car.airborne) { was = null; return; }
+      if (!car || car.airborne) { was = wasC = null; return; }
       const f = along(g, car.x, car.z), q = across(g, car.x, car.z), v = Math.sqrt(car.vx * car.vx + car.vy * car.vy);
       const through = was !== null && was < 0 && f >= 0 && f < 12;
       was = f;
       if (through && q > LEFT - 0.5 && q < RIGHT + 0.5 && Math.abs(q) > MID) { was = null; go(q < 0 ? 'speed' : 'rx', v); return; }
-      // stopped with its middle or its nose in the bay
-      const nx = car.x + Math.sin(car.yaw) * car.halfLen * 0.8, nz = car.z - Math.cos(car.yaw) * car.halfLen * 0.8;
-      const inBay = (x, z) => Math.abs(along(b, x, z)) < BAY_L / 2 && Math.abs(across(b, x, z) - BAY_Q) < BAY_W / 2;
-      const inside = inBay(car.x, car.z) || inBay(nx, nz);
-      stood = inside && v < STOP ? stood + dt : 0;
-      uni.uIn.value += ((inside ? 0.35 + 0.65 * Math.min(1, stood / STOP_S) : 0) - uni.uIn.value) * Math.min(1, dt * 8);
-      if (stood > STOP_S) { stood = 0; go('city', 0); }
+      // (the Old Town's by the car's nose: the wall behind it stops a car before its middle is through)
+      const nx = car.x + Math.sin(car.yaw) * car.halfLen, nz = car.z - Math.cos(car.yaw) * car.halfLen, e = along(c, nx, nz), side = across(c, nx, nz);
+      const into = wasC !== null && wasC < 0 && e >= 0 && Math.abs(side) < half + 0.3;
+      wasC = e;
+      if (into) { wasC = null; go('city', v); }
     },
   };
 }

@@ -1,4 +1,4 @@
-// The board of Ahvenisto's drift runs (Hämeenlinna's room alone; src/race/ahvdriftrun.js; Martin, 25 Dec 2026: "the best scoring
+// The board of a city's drift runs (Hämeenlinna's room, Ahvenisto's, src/race/ahvdriftrun.js; Riga's, Biķernieki's, src/race/bikdriftrun.js; Martin, 25 Dec 2026: "the best scoring
 // system you can do"): each name's best run in each car, by its points, with its replay, and the judges' score out of 100 beside it.
 //
 // A run is no timed lap: the laps' marks, clock and places (worker/index.js lapMark) stay a lap's own, and a run beside one touches
@@ -14,7 +14,8 @@ import { CARS } from '../src/cars/specs.js';
 import { judgeDrive } from '../src/race/plausible.js';
 import { dimsOf } from '../src/race/raplalimits.js';
 import { holdOf } from '../src/race/driftscore.js';
-import { runOf, BLOWS, RUN_V, RUN_TOP, RUN_LEAST, MAX_S } from '../src/race/ahvdriftrun.js';
+import { BLOWS, MAX_S } from '../src/race/driftrun.js';
+import { RUN_TOP, RUN_LEAST } from '../src/race/driftruns.js';
 import { driftSeen, seenOk, SEEN_MS } from './driftcheck.js';
 
 const TYRES = ['road', 'gravel', 'road+gravel', 'gravel+road'];
@@ -32,15 +33,15 @@ export function runData(raw) {
   return { data, n, f };
 }
 // a drive judged (the car's own wheels, and how long its combo holds): { pts, judges, ms } or null where it is no whole run
-export function judged(d, car) {
-  const spec = CARS[car], J = runOf(d.data, d.n, d.f, dimsOf(spec), holdOf(spec));
+export function judged(d, car, R) {
+  const spec = CARS[car], J = R.runOf(d.data, d.n, d.f, dimsOf(spec), holdOf(spec));
   return J.finished ? { pts: J.points, judges: J.judges, ms: (d.n - 1) * 100 } : null;
 }
 
 export class DriftRuns {
-  // L: the lobby (its tables, tickets, limits and broadcast); tools: its helpers { json, gunzip, cleanName, cleanCar, badName }
-  constructor(L, tools) {
-    this.L = L; this.t = tools;
+  // L: the lobby (its tables, tickets, limits and broadcast); tools: its helpers { json, gunzip, cleanName, cleanCar, badName }; rules: the course's RULES
+  constructor(L, tools, rules) {
+    this.L = L; this.t = tools; this.R = rules;
     this.on = new Map();                    // sid: { t0, id, car, last, ys } the run on now
     this.done = new Map();                  // sid: [{ ms, took, ys, at, car, name, used }] the last finished
     this.list = null; this.counting = null;
@@ -82,11 +83,11 @@ export class DriftRuns {
   // the new ones leaves the board, its drive kept (hold 2, as a lap taken off its board)
   rules() {
     return (this.counting ??= (async () => {
-      const { L } = this;
+      const { L } = this, { RUN_V } = this.R;
       if (L.meta('driftrun-rules') === String(RUN_V)) return;
       for (const r of L.sql.exec('SELECT id, car, pts, judges, data FROM driftruns WHERE hold IS NULL').toArray()) {
         let j = null;
-        try { const d = runData(await this.t.gunzip(new Uint8Array(r.data), 800000)); j = d && judged(d, r.car); } catch (err) { console.error('drift run recount', r.id, err); continue; }
+        try { const d = runData(await this.t.gunzip(new Uint8Array(r.data), 800000)); j = d && judged(d, r.car, this.R); } catch (err) { console.error('drift run recount', r.id, err); continue; }
         if (!j || j.pts < RUN_LEAST) L.sql.exec('UPDATE driftruns SET hold = 2 WHERE id = ?', r.id);
         else if (j.pts !== r.pts || j.judges !== r.judges) L.sql.exec('UPDATE driftruns SET pts = ?, judges = ? WHERE id = ?', j.pts, j.judges, r.id);
       }
@@ -114,7 +115,7 @@ export class DriftRuns {
     };
     try { bytes = Uint8Array.from(atob(b.z), (c) => c.charCodeAt(0)); d = runData(await gunzip(bytes, 800000)); } catch { return json({ error: 'invalid' }, 400); }
     if (!d) return refuse('shape');
-    const run = judged(d, car);
+    const run = judged(d, car, this.R);
     if (!run) return refuse('rules: not a whole run');
     const { data, n, f } = d, xs = new Float64Array(n), zs = new Float64Array(n), ys = new Float64Array(n), yaws = new Float64Array(n), roll = new Float64Array(n);
     for (let i = 0; i < n; i++) { xs[i] = data[i * f] / 100; zs[i] = data[i * f + 1] / 100; ys[i] = data[i * f + 2] / 100; yaws[i] = data[i * f + 3] / 1000; roll[i] = data[i * f + 5] / 1000; }

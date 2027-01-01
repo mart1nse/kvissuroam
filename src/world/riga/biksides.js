@@ -18,7 +18,7 @@ import { FREE } from './biktyres.js';
 import { askGear, askTurf } from './bikturf.js';
 import { baysOf, gives, lineOf } from './bikbays.js';
 
-const FILES = ['bikwalls', 'bikfences', 'bikgraffiti', 'bikpit', 'bikposts', 'bikstands', 'bikback', 'bikmore', 'bikrxwalls', 'bikrxthings'];
+const FILES = ['bikwalls', 'bikfences', 'bikgraffiti', 'bikpit', 'bikposts', 'bikstands', 'bikback', 'bikmore', 'bikrxwalls', 'bikrxthings', 'bikdrift'];
 // a run's kind: its bays in turn, its far form, metres a bay, how near the fine ones, how far any (m), the ground's squares, a shadow worth drawing
 const BAY = {
   block: [['block1', 'block2', 'block3'], 'blockfar', 2.5, 42, 620, 60, 1], long: [['long1', 'long2', 'long3'], 'longfar', 4, 42, 620, 60, 1], mossy: [['mossy1', 'mossy2'], 'mossyfar', 3, 42, 520, 60, 1],
@@ -36,13 +36,16 @@ const BAY = {
   // the rallycross track's: blocks, boards, barriers (blender/rxwalls.py; its tyre walls give: bikgive.js)
   rxblocks: [['rxblocks'], 'far', 2.5, 46, 420, 60, 1], rxbluewall: [['rxbluewall'], 'far', 4, 60, 420, 60, 1], rxboard1: [['rxboard1', 'rxboard2'], 'far', 5, 80, 420, 60, 1], rxscreen: [['rxscreen'], 'far', 4, 60, 420, 60, 0],
   rxwater1: [['rxwater1'], 'far', 2, 46, 420, 60, 1], rxwater2: [['rxwater2'], 'far', 2, 46, 420, 60, 1], rxrail: [['rxrail'], 'far', 3, 60, 420, 60, 0],
+  // the drift course's: the loop's wall, printed cloths, a low row of tyres (blender/drift.py)
+  dmwall: [['dmwall1', 'dmwall2', 'dmwall1'], 'far', 4, 50, 620, 60, 1], dmrow: [['dmrow'], 'far', 2, 34, 420, 40, 1],
+  dmclothw: [['dmclothw'], 'far', 5, 46, 420, 60, 1], dmclotht: [['dmclotht'], 'far', 5, 46, 420, 60, 1], dmclothp: [['dmclothp'], 'far', 5, 46, 420, 60, 1], dmclothc: [['dmclothc'], 'far', 5, 46, 420, 60, 1],
   crowdbar: [['crowdbar'], 'crowdbarfar', 2.3, 40, 260, 60, 0], cable: [['cable'], '', 7, 160, 160, 60, 0],
 };
 // (two pages of models have a cabin and a wooden pole each)
 const MODEL = { postkiosk: ['bikposts', 'kiosk'], kiosk: ['bikpit', 'kiosk'], woodpole: ['bikfences', 'woodpole'] };
 // (what is seen from far: a lot of its own each, and how near its fine form; the rest goes by squares of ground)
 const BIG = { gantry: 170, tower: 130, pitbuilding: 130, mast: 160, canopy: 110, floodmast: 120, grey: 130, red4: 130, main1: 130, main2: 130, main3: 130, speed4: 90, speed2: 90, cov4: 100, cov4r: 100, cov1: 90, open4: 100, open3: 100, open2: 90,
-  officehall: 220, whitecube: 200, terracehouse: 170, redroofhouse: 130, garagerow: 110, yardhouse: 110, yardback: 110, waveshed1: 100, waveshed2: 100, tyrefield: 80, digitboard: 200, rxarm: 130, rxbig: 130 };
+  officehall: 220, whitecube: 200, terracehouse: 170, redroofhouse: 130, garagerow: 110, yardhouse: 110, yardback: 110, waveshed1: 100, waveshed2: 100, tyrefield: 80, digitboard: 200, rxarm: 130, rxbig: 130, dmball: 80, dmcan: 90, dmarch: 120, dmtruss: 80 };
 const NIGH = 60, SQUARE = 70;
 
 async function picture(name, phone) {
@@ -100,9 +103,11 @@ function loose({ t, y, pieces, box, model }) {
   const [name, x, z, yaw] = t, { kg, reach, feet } = LOOSE.get(t), h = box[4], long = h > 3 && h > 3 * Math.max(box[3] - box[0], box[5] - box[2]) ? h : 0;
   return { id: `b:${name}_${x}_${z}`, x, y, z, cs: Math.cos(yaw), sn: Math.sin(yaw), mass: kg, reach, span: feet, stands: [Math.max(0.1, reach), h], long, feel: long ? undefined : feelOf(name, model), ...cutOut(pieces, x, y, z, box) };
 }
-const cells = (l, cut) => { const m = new Map(); for (const e of l) { const k = `${Math.floor(e[0] / cut)} ${Math.floor(e[2] / cut)}`; let c = m.get(k); if (!c) m.set(k, (c = [])); c.push(e); } return m; };
+const cells = (l, cut, setOf) => { const m = new Map(); for (const e of l) { const k = setOf.get(e) || `${Math.floor(e[0] / cut)} ${Math.floor(e[2] / cut)}`; let c = m.get(k); if (!c) m.set(k, (c = [])); c.push(e); } return m; };
 
-export function* sides(group, h, { shadows = true, phone = false, own: places = [], world = null } = {}) {
+export function* sides(group, h, { shadows = true, phone = false, own: places = [], world = null, sets = null } = {}) {
+  // (a piece that comes and goes is drawn in its set's own group: bikswitch.js)
+  const into = (set) => (set && sets ? sets[set] : group);
   for (const f of FILES) askBake(f);
   // (the painted walls' picture and the rallycross banners')
   const got = [['bik-graffiti', ['graff']], ['bik-rx', ['rxprint', 'rxprintlit']]].map(([name, parts]) => { const t = { map: null, parts, done: false }; picture(name, phone).then((m) => { m.name = name; t.map = m; t.done = true; }, (e) => { t.done = true; console.warn(name, e?.message || e); }); return t; });
@@ -127,9 +132,9 @@ export function* sides(group, h, { shadows = true, phone = false, own: places = 
   for (const t of PLAN.things) {
     const [name, x, z, yaw, up] = t;
     if (FREE.test(name) || !model(name)) continue;            // (free stacks: biktyres.js)
-    const big = BIG[name], key = big ? `${name} ${x}` : `${Math.floor(x / SQUARE)} ${Math.floor(z / SQUARE)}`;
+    const big = BIG[name], key = t[5] ? `set ${t[5]}` : big ? `${name} ${x}` : `${Math.floor(x / SQUARE)} ${Math.floor(z / SQUARE)}`;
     let l = lots.get(key);
-    if (!l) lots.set(key, (l = { near: big || NIGH, big: !!big, fine: [], far: [], loose: new Map(), key }));
+    if (!l) lots.set(key, (l = { near: big || NIGH, big: !!big, fine: [], far: [], loose: new Map(), key, set: t[5] }));
     const y = h(x, z) + up - (up ? 0 : 0.02);
     const own = LOOSE.has(t) ? { t, y, model: model(name), pieces: [], box: [9e9, 9e9, 9e9, -9e9, -9e9, -9e9] } : null;
     const put = (list, m) => { const e = [m, x, y, z, yaw]; list.push(e); if (own) l.loose.set(e, own); };
@@ -143,14 +148,15 @@ export function* sides(group, h, { shadows = true, phone = false, own: places = 
     if (l.far.length) made.push(...(yield* bakedLot(l.far, { loose: l.loose, shadows, beyond: near, within: l.big ? 1200 : 420, name: 'bikernieki far things' })));
     const ball = new THREE.Sphere();
     made.forEach((m, i) => { if (i) ball.union(m.geometry.boundingSphere); else ball.copy(m.geometry.boundingSphere); });
-    for (const m of made) { m.geometry.boundingSphere = ball.clone(); if (m.userData.beyond) m.userData.casts = true; group.add(m); }
+    for (const m of made) { m.geometry.boundingSphere = ball.clone(); if (m.userData.beyond) m.userData.casts = true; into(l.set).add(m); }
     if (l.loose.size) world?.giveWay?.(`bikernieki ${l.key}`, [...new Set(l.loose.values())].map(loose));
     yield* group.flush(4);
     yield;
   }
-  for (const p of places) yield* p.build(group.real, M, h);       // (what a car moves: biktyres.js, bikgive.js)
+  for (const p of places) yield* p.build(group.real, M, h, sets);       // (what a car moves: biktyres.js, bikgive.js)
   // ---- the runs: a list a model, a run's bays in turn, each leaned along the ground
   const lists = new Map(), put = (name, e) => { let l = lists.get(name); if (!l) lists.set(name, (l = [])); l.push(e); };
+  const setOf = new Map();
   let no = 0;
   for (const run of PLAN.runs) {
     const K = BAY[run[0]];
@@ -163,6 +169,7 @@ export function* sides(group, h, { shadows = true, phone = false, own: places = 
       const r = rnd(no * 97 + i, 1), g = 0.9 + 0.16 * r, which = own ? i % names.length : Math.floor(rnd(no * 97 + i, 2) * names.length);
       const y = (a + b) / 2, dip = tint ? Math.min(0.12, Math.max(0, y - h(x, z) - 0.04)) : 0;           // (a block over a hollow stands a little deeper: no light under it)
       const e = [x, y - dip, z, yaw, tint ? new THREE.Color(g, g * 0.995, g * (r > 0.7 ? 0.96 : 1)) : undefined, [k, tall, 1], (b - a) / (2 * w)];
+      if (run[5]) setOf.set(e, run[5]);
       put(names[which], e);
       if (far === 'far') put(`${names[which]}far`, e); else if (far) put(far, e);
       if (jobs.late()) yield;
@@ -175,7 +182,7 @@ export function* sides(group, h, { shadows = true, phone = false, own: places = 
     const plain = far === 'far' ? uniq.map((n) => `${n}far`) : far ? [far] : [], all = new Map();
     for (const [set, isFar] of [[uniq, false], [plain, true]]) for (const n of set) {
       if (!lists.has(n) || !model(n)) continue;
-      for (const [k, l] of cells(lists.get(n), cut)) {
+      for (const [k, l] of cells(lists.get(n), cut, setOf)) {
         let c = all.get(k);
         if (!c) all.set(k, (c = []));
         c.push(...bakedCopies(model(n), l, { shadows: shadows && !!casts && (isFar || !far), within: isFar ? reach : far ? d : reach * f, beyond: isFar ? d : 0, name: `bikernieki ${n}` }));
@@ -183,10 +190,10 @@ export function* sides(group, h, { shadows = true, phone = false, own: places = 
       }
       lists.delete(n);
     }
-    for (const F of all.values()) {
+    for (const [k, F] of all) {
       const ball = F[0].boundingSphere.clone();
       for (const m of F) ball.union(m.boundingSphere);
-      for (const m of F) { m.boundingSphere = ball; if (m.userData.beyond) m.userData.casts = true; group.add(m); }
+      for (const m of F) { m.boundingSphere = ball; if (m.userData.beyond) m.userData.casts = true; into(sets?.[k] ? k : null).add(m); }
     }
     yield* group.flush(4);
     yield;

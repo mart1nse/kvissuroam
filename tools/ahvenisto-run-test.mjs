@@ -160,11 +160,12 @@ if (ONLY.includes('rules')) {
   const { DatabaseSync } = await import('node:sqlite');
   const { DriftRuns } = await import('../worker/driftruns.js');
   const { carLimits } = await import('../src/race/plausible.js');
+  const { RULES } = await import('../src/race/ahvdriftrun.js');
   const db = new DatabaseSync(':memory:'), meta = new Map();
   db.exec('CREATE TABLE replay_refused (id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT, track TEXT, car TEXT, ms INTEGER, name TEXT, why TEXT, bytes INTEGER)');
   const sql = { exec(q, ...a) { const s = db.prepare(q); let rows = []; if (/^\s*SELECT/i.test(q)) rows = s.all(...a); else s.run(...a); return { toArray: () => rows, one: () => rows[0] }; } };
   const R = new DriftRuns({ sql, city: 'hameenlinna', over: () => false, meta: (k) => meta.get(k), setMeta: (k, v) => meta.set(k, v), readTicket: async (k) => ({ sid: k }), carLimit: async (c) => carLimits(CARS[c]), broadcast() {} },
-    { json: (o, s = 200) => ({ s, ...o }), gunzip: async (b) => gunzipSync(b).toString(), cleanName: (n) => n || '', cleanCar: (c) => (CARS[c] ? c : null), badName: () => false });
+    { json: (o, s = 200) => ({ s, ...o }), gunzip: async (b) => gunzipSync(b).toString(), cleanName: (n) => n || '', cleanCar: (c) => (CARS[c] ? c : null), badName: () => false }, RULES);
   const packed = (d) => { const o = [1, 21, (d.length - 1) * 100, d.length]; let p = new Array(21).fill(0); for (const q of d) { const v = new Array(21).fill(0); v[0] = Math.round(q[0]); v[1] = Math.round(q[1]); v[3] = Math.round(q[2]); v[20] = q[3] || 0; o.push(...v.map((x, k) => x - p[k])); p = v; } return gzipSync(Buffer.from(o.join(','))).toString('base64'); };
   let clock = 1e12;
   const drive = (d, me, end = me) => { const t0 = clock; R.mark('sid', 's', 0, t0, 'c', me); d.forEach((q, i) => R.place('sid', q[0] / 100, q[1] / 100, q[2] / 1000, t0 + i * 100, 'c')); R.mark('sid', 'f', (d.length - 1) * 100, t0 + (d.length - 1) * 100, 'c', end); clock += d.length * 100 + 60000; };

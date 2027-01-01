@@ -51,6 +51,10 @@ export { createBikLook } from '../world/riga/biklook.js';          // (and its o
 export { BIKRX_RX, bikRxWay } from '../race/bikrxrules.js';
 export { BIKRX_LAP, BIKRX_LAPS } from '../race/bikrxrace.js';
 export { createRxLap } from '../race/rxlap.js';
+// (its drift course, the event's of July 2026: Martin, 1 Jan 2027)
+export { createDriftRuns, inLane, LANE_OFF } from '../race/bikdriftlap.js';
+export { runTrail } from '../race/bikdriftrun.js';
+export { BIK_START as DRIFT_SPAWN } from '../world/riga/bikgate.js';
 import { shaleTop, shaleKnown } from '../world/riga/speedway.js';
 export { createSpeedway } from '../world/riga/speedway.js';         // the speedway oval beside its start straight (tools/riga/speedway/README.md)
 export { createSpeedTrack } from '../race/speedlap.js';              // and its timed lap
@@ -59,12 +63,15 @@ import BIK from '../race/bikernieki.json';
 import BIKRX from '../race/bikrx.json';
 import SPEEDWAY from '../race/speedway.json';
 import { createRxHalo } from '../world/prn/rxhalo.js';
+import { createBikDriftHalo as driftEdgesHalo } from '../world/riga/bikdrifthalo.js';
 import { behind } from '../world/riga/biksides.js';
 // (the pines' floor along the Biķernieki lap, its plants behind the walls: src/world/trackwoods.js, tools/race/track-woods.py bikernieki)
 export { drivenCover } from '../world/riga/dry.js';      // (its roads round the circuit have dried a little: Martin, 27 Dec 2026)
 // the edges of its rallycross and of the speedway in light: thin lines low on the ground, SUPERMOTO's in Rapla (Martin, 30 Dec 2026; the circuit's own: THIN in src/race/race.js; `&smallhalo=0`)
 const SMALL = /[?&]smallhalo=0/.test(globalThis.location?.search || '') ? null : { band: 0.45, fence: 0, lift: 0.03, spread: 0.1, bandA: 0.65, smooth: 1, edge: 1.5, inset: 0.14 };
 export const createBikRxHalo = (scene, world) => createRxHalo(scene, world, { course: BIKRX, circuit: BIK, name: 'bikernieki rallycross halo', ...SMALL });
+// its drift course's (Martin, 1 Jan 2027), and the runs on it: the score, the box, the board's trail
+export const createBikDriftHalo = (scene, world) => driftEdgesHalo(scene, world, BIK, SMALL);
 export const createSpeedHalo = (scene, world) => (SMALL ? createRxHalo(scene, world, { course: SPEEDWAY, circuit: { pts: [], hw: [] }, name: 'speedway halo', ...SMALL, inset: 0.24, top: shaleTop(world), may: shaleKnown }) : null);
 export const BIK_FLOOR = { name: 'bikernieki', laps: [BIK.pts], openNear: 30, okAt: behind };
 export { createRoadWear, roadWearWorld, roadWorn } from '../world/roadwear.js';      // (how its streets are worn: wheel tracks, stopping zones, cracks, broken edges)

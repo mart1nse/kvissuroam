@@ -66,6 +66,8 @@ const DRIFT_TYRES = ['road', 'gravel', 'road+gravel', 'gravel+road'];
 import { driftSeen, seenOk, SEEN_MS, SEEN_MAX } from './driftcheck.js';
 import { heldToLine, paceOf, LINE_ROOMS } from './seenline.js';
 import { DriftRuns } from './driftruns.js';
+import { RULES as AHV_RUNS } from '../src/race/ahvdriftrun.js';
+import { RULES as BIK_RUNS } from '../src/race/bikdriftrun.js';
 import { raceOn } from '../src/race/racelive.js';
 
 // a stage run's split times (ms, as sent) against the drive's own (worker/stagecheck.js): the same lines, each
@@ -810,8 +812,9 @@ export class Lobby extends DurableObject {
       this.setMeta('rapla-race4-limits', '1');
     }
     this.drag = new DragDesk(this);   // the drag strip's two lanes (worker/drag.js)
-    // Ahvenisto's drift runs, Hämeenlinna's room's (worker/driftruns.js; Martin, 25 Dec 2026)
-    this.runs = this.city === 'hameenlinna' ? new DriftRuns(this, { json, gunzip, cleanName, cleanCar, badName }) : null;
+    // Ahvenisto's drift runs, Hämeenlinna's room's, and Biķernieki's, Riga's (worker/driftruns.js; Martin, 25 Dec 2026, 1 Jan 2027)
+    const runs = { hameenlinna: AHV_RUNS, riga: BIK_RUNS }[this.city];
+    this.runs = runs ? new DriftRuns(this, { json, gunzip, cleanName, cleanCar, badName }, runs) : null;
     // One-off (Martin, 28 Dec 2026): the rude names already on the boards made milder (worker/oldnames.js)
     if (!this.meta('milder-names')) {
       try {

@@ -1,21 +1,19 @@
-// The black on Ahvenisto's drift course, there whoever drives (Martin, 26 Dec 2026: "bake heavy driftin lines to the drift track, shown at all
-// times ... reference the drift build thread pics and videos on how the line exactly looks"): hundreds of broad soft streaks lying over each other from
-// the cone by the first bend to the finish, fraying into single tyre marks at the sides, and the pairs out of the start boxes. One grey picture,
-// laid out straight along the course (tools/fin/ahvenisto-drift-rubber.py; 33 KB, 0.7 MB on the card), on a strip that lies on the road
-// and darkens what is there, so the road keeps its stones, its light and its shadows. Under the white paint, so the zones stay to be read; under
-// the rallycross's gravel where that goes over it (src/world/rxfront.js). Only to look at: nothing here is asked by the physics. `?driftlines=0`.
+// The black on a drift course, there whoever drives (Martin, 26 Dec 2026, of Ahvenisto's: "bake heavy driftin lines to the drift track, shown at all
+// times ... reference the drift build thread pics and videos on how the line exactly looks"; Biķernieki's since 1 Jan 2027): hundreds of broad soft
+// streaks lying over each other from the first bend to the finish, fraying into single tyre marks at the sides. One grey picture, laid out straight along
+// the course (tools/fin/ahvenisto-drift-rubber.py; 33 KB, 0.7 MB on the card), on a strip that lies on the road and darkens what is there, so the road
+// keeps its stones, its light and its shadows. Under the white paint, so the zones stay to be read; under the rallycross's gravel where that goes over
+// it (src/world/rxfront.js). Only to look at: nothing here is asked by the physics. `?driftlines=0`.
 import * as THREE from 'three';
-import { jobs } from '../../jobs.js';
-import { haze } from '../../still.js';
-import { TOUCH } from '../../touch.js';
-import { cardOnly } from '../cardonly.js';
-import { DATA } from '../../city.js';
-import { slopeLift } from '../tln/multiply.js';
-import { RX_FRONT, RX_FRONT_GLSL } from '../rxfront.js';
-import DRIFT from './ahvenisto-drift.json';
+import { jobs } from '../jobs.js';
+import { haze } from '../still.js';
+import { TOUCH } from '../touch.js';
+import { cardOnly } from './cardonly.js';
+import { DATA } from '../city.js';
+import { slopeLift } from './tln/multiply.js';
+import { RX_FRONT, RX_FRONT_GLSL } from './rxfront.js';
 
-const LONG = 860, WIDE = 16;               // m the picture covers along the course and across it (as the tool)
-const STEP = 2, COLS = 8, PIECE = 60;      // m between two rows of corners, squares across, rows a piece
+const STEP = 2, PIECE = 60;                // m between two rows of corners, rows a piece
 const EASE = 6;                            // m: the course's way at a row, over so much to each side
 const BLACK = [0.36, 0.36, 0.39];          // what is left of the road's colour where the rubber is thickest
 export const DRIFT_LINES = !/[?&]driftlines=0/.test(location.search);
@@ -33,7 +31,7 @@ void main() {
   #include <fog_vertex>
 ${slopeLift(0.08)}  gl_Position = projectionMatrix * mvPosition;
 }`;
-const FRAG = /* glsl */ `
+const frag = (LONG, WIDE) => /* glsl */ `
 #include <common>
 #include <fog_pars_fragment>
 varying vec2 vUv;
@@ -66,7 +64,7 @@ void main() {
 }`;
 
 // (the picture as it is in the file, one byte a pixel on the card; its rows go from the course's left to its right)
-async function rubberPicture() {
+async function rubberPicture(LONG, COLS) {
   const r = await fetch(`${DATA}drift-rubber.webp`);
   if (!r.ok) throw new Error(`drift rubber ${r.status}`);
   const bmp = await createImageBitmap(await r.blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
@@ -82,32 +80,31 @@ async function rubberPicture() {
   return { t, some, wide: c.width };
 }
 
-// the course's middle and its way to the right at s metres
-const M = DRIFT.mid, S = [0];
-for (let i = 1; i < M.length; i++) S.push(S[i - 1] + Math.hypot(M[i][0] - M[i - 1][0], M[i][1] - M[i - 1][1]));
-function middle(s, out) {
-  let i = 0; while (i < S.length - 2 && S[i + 1] < s) i++;
-  const t = (s - S[i]) / (S[i + 1] - S[i]);
-  out[0] = M[i][0] + (M[i + 1][0] - M[i][0]) * t; out[1] = M[i][1] + (M[i + 1][1] - M[i][1]) * t;
-  return out;
-}
-
-// top(x, z, i): the road's height by the lap's point i; P: the lap's points; both(x, z): how far inside the rallycross's gravel the place is, m
-export function* driftRubber(group, { top, P, both }) {
+// mid: the course's middle, [x, z] every few metres; long, wide: m the picture covers along it and across (as the tool that made it); top(x, z, i): the
+// road's height by the lap's point i; P: the lap's points, or none; both(x, z): how far inside a rallycross's gravel the place is, m, or none
+export function* driftRubber(group, { mid: M, long: LONG, wide: WIDE = 16, name, top, P = null, both = () => -9 }) {
+  const COLS = Math.round(WIDE / 2), S = [0];
+  for (let i = 1; i < M.length; i++) S.push(S[i - 1] + Math.hypot(M[i][0] - M[i - 1][0], M[i][1] - M[i - 1][1]));
+  const middle = (s, out) => {
+    let i = 0; while (i < S.length - 2 && S[i + 1] < s) i++;
+    const t = (s - S[i]) / (S[i + 1] - S[i]);
+    out[0] = M[i][0] + (M[i + 1][0] - M[i][0]) * t; out[1] = M[i][1] + (M[i + 1][1] - M[i][1]) * t;
+    return out;
+  };
   let pic = null, gone = false;
-  rubberPicture().then((p) => { pic = p; }, (err) => { gone = true; console.warn('ahvenisto drift lines', err); });
+  rubberPicture(LONG, COLS).then((p) => { pic = p; }, (err) => { gone = true; console.warn(name, err); });
   while (!pic && !gone) yield 'wait';
   if (gone) return;
   jobs.upload(pic.t);
   yield;
   const mat = new THREE.ShaderMaterial({
     uniforms: { ...THREE.UniformsUtils.merge([THREE.UniformsLib.fog]), uRub: { value: pic.t }, uBlack: { value: new THREE.Vector3(...BLACK) }, uRxF: RX_FRONT },
-    vertexShader: VERT, fragmentShader: FRAG, defines: TOUCH ? {} : { GRAIN: 1 }, fog: true, transparent: true, depthWrite: false, toneMapped: false,
+    vertexShader: VERT, fragmentShader: frag(LONG, WIDE), defines: TOUCH ? {} : { GRAIN: 1 }, fog: true, transparent: true, depthWrite: false, toneMapped: false,
     blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.DstColorFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
     blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1,
   });
   const a = [0, 0], b = [0, 0], c = [0, 0], rows = Math.floor(LONG / STEP) - 4;      // (its last metres are bare: the picture's edge is never drawn)
-  const near = (x, z) => { let bi = 0, bd = 1e9; for (let i = 0; i < P.length; i += 2) { const d = (P[i][0] - x) ** 2 + (P[i][1] - z) ** 2; if (d < bd) { bd = d; bi = i; } } return bi; };
+  const near = (x, z) => { if (!P) return 0; let bi = 0, bd = 1e9; for (let i = 0; i < P.length; i += 2) { const d = (P[i][0] - x) ** 2 + (P[i][1] - z) ** 2; if (d < bd) { bd = d; bi = i; } } return bi; };
   for (let r0 = 0; r0 < rows; r0 += PIECE) {
     const n = Math.min(PIECE, rows - r0), pos = new Float32Array((n + 1) * (COLS + 1) * 3), uv = new Float32Array((n + 1) * (COLS + 1) * 2), on = new Float32Array((n + 1) * (COLS + 1)), idx = [];
     for (let q = 0, k = 0; q <= n; q++) {
@@ -127,7 +124,7 @@ export function* driftRubber(group, { top, P, both }) {
     g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setAttribute('aBoth', new THREE.BufferAttribute(on, 1)); g.setIndex(idx);
     g.computeBoundingSphere();
     const m = new THREE.Mesh(cardOnly(g), mat);
-    m.name = 'ahvenisto drift lines'; m.renderOrder = -0.5; m.matrixAutoUpdate = false; m.userData.within = 420;
+    m.name = name; m.renderOrder = -0.5; m.matrixAutoUpdate = false; m.userData.within = 420;
     haze.inAside(m, false);
     group.add(m);
     yield;

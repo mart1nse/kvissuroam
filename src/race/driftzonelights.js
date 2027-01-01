@@ -1,22 +1,21 @@
-// The nine clipping zones of Ahvenisto's drift course, lit on the road (Martin, 26 Dec 2026: "also soem highligths for the clipping zones? minimal but
+// The clipping zones of a drift course (Ahvenisto's nine, Biķernieki's six), lit on the road (Martin, 26 Dec 2026: "also soem highligths for the clipping zones? minimal but
 // still nice UX, some animation small and quick once hit etc"). One piece, one program, no picture:
 //  - a thin line of light round each zone, so faint while nobody drifts that it only says where they are, clearer once a run is on; the next one
 //    clearer still, with a soft sheen going along it the way it is driven;
 //  - a wheel in it: a flash and one ring of light that runs outwards, gone in half a second (POP), and an outside zone fills along its length
 //    behind the wheel that goes through it;
 //  - behind the car it keeps the colour of what it was worth: magenta for PERFECT, cyan for a part of it, a dim violet for a miss.
-// Added light on the road, nothing solid; what a run is worth is ahvdriftrun.js's alone.
+// Added light on the road, nothing solid; what a run is worth is driftrun.js's alone.
 import * as THREE from 'three';
 import { keepAlpha } from '../fogblack.js';
 import { fader } from './fade.js';
-import { onCourse, ZONES, PERFECT } from './ahvdriftrun.js';
+import { PERFECT } from './driftrun.js';
 
 const DEEP = -500;                          // where a zone lies until its own ground is in
 const EDGE = 1.7, POP = 0.5;                // m round a zone that the ring has to run out over, s it takes
-const N = ZONES.length;
 
 // a zone as a strip: rows of [left, right] corners along the way it is driven
-function strip(ring) {
+function strip(ring, onCourse) {
   const h = ring.length / 2, d = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
   const r = ring.length === 4 && d(ring[0], ring[1]) < d(ring[1], ring[2]) ? [ring[1], ring[2], ring[3], ring[0]] : ring;
   const rows = []; for (let i = 0; i < h; i++) rows.push([r[i], r[2 * h - 1 - i]]);
@@ -24,7 +23,7 @@ function strip(ring) {
   return s(rows[0]) > s(rows[h - 1]) ? rows.reverse() : rows;
 }
 
-const VERT = /* glsl */ `
+const VERT = (N) => /* glsl */ `
 #include <common>
 #include <fog_pars_vertex>
 attribute vec4 aBox;       // (m along it and across, its length and width)
@@ -74,10 +73,12 @@ void main() {
   gl_FragColor = vec4(c, uOn);
 }`;
 
-export function createZoneLights(scene, world) {
+// C: the course (driftCourse in driftrun.js)
+export function createZoneLights(scene, world, { onCourse, ZONES }) {
+  const N = ZONES.length;
   const pos = [], box = [], zi = [], idx = [], from = [], roof = (x, z) => (world.topAt ? world.topAt(x, z, 1) : world.heightAt(x, z));      // (the first zone lies on the tunnel's deck)
   ZONES.forEach((Z, k) => {
-    const rows = strip(Z.ring), us = [0], mid = (r) => [(r[0][0] + r[1][0]) / 2, (r[0][1] + r[1][1]) / 2];
+    const rows = strip(Z.ring, onCourse), us = [0], mid = (r) => [(r[0][0] + r[1][0]) / 2, (r[0][1] + r[1][1]) / 2];
     for (let i = 1; i < rows.length; i++) { const a = mid(rows[i - 1]), b = mid(rows[i]); us.push(us[i - 1] + Math.hypot(b[0] - a[0], b[1] - a[1])); }
     const long = us[us.length - 1], wide = rows.reduce((t, r) => t + Math.hypot(r[1][0] - r[0][0], r[1][1] - r[0][1]), 0) / rows.length, all = [];
     // (a row a margin before it and one after, straight on)
@@ -94,7 +95,7 @@ export function createZoneLights(scene, world) {
   const P = new THREE.Float32BufferAttribute(pos, 3); from.push(pos.length / 3);
   g.setAttribute('position', P); g.setAttribute('aBox', new THREE.Float32BufferAttribute(box, 4)); g.setAttribute('aZ', new THREE.Float32BufferAttribute(zi, 1)); g.setIndex(idx);
   const state = ZONES.map(() => new THREE.Vector4(0, 0, 9, 0)), on = { value: 0 }, time = { value: 0 };
-  const mat = keepAlpha(new THREE.ShaderMaterial({ uniforms: { ...THREE.UniformsUtils.merge([THREE.UniformsLib.fog]), uZone: { value: state }, uOn: on, uT: time }, vertexShader: VERT, fragmentShader: FRAG, fog: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true, toneMapped: false }));
+  const mat = keepAlpha(new THREE.ShaderMaterial({ uniforms: { ...THREE.UniformsUtils.merge([THREE.UniformsLib.fog]), uZone: { value: state }, uOn: on, uT: time }, vertexShader: VERT(N), fragmentShader: FRAG, fog: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true, toneMapped: false }));
   const m = new THREE.Mesh(g, mat);
   m.name = 'drift zones'; m.visible = false; m.renderOrder = 2; m.matrixAutoUpdate = false;
   scene.add(m);

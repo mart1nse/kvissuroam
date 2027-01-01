@@ -435,7 +435,7 @@ export function createRace({ world, scene, toast, onLap, onEvent, onPart = null,
   // (the drift layout's own ground beside the Ahvenisto lap: a car gone off round it has left the lap, src/race/ahvdrift.js;
   // also(): a drift run shows in the lap's panel, away from the lap too: src/race/ahvdriftlap.js; silent(): the car is on the
   // rallycross's way, whose own clock is on the screen: src/race/ahvtracks.js)
-  const lane = HML ? parts.hameenlinna : null;
+  const lane = HML ? parts.hameenlinna : RIGA ? parts.riga : null;
   const audru = PARNU ? audruCuts(TRACK) : null; // the Audru circuit's bends (audrucuts.js; a few thousand steps, once)
   if (!GATES) {
     const out = [];
@@ -700,7 +700,7 @@ export function createRace({ world, scene, toast, onLap, onEvent, onPart = null,
           const add = deep && !(st.cutDeep & bit) ? (st.cut & bit ? LIM_PEN - LIM_LIGHT : LIM_PEN) : !deep && !(st.cut & bit) ? LIM_LIGHT : 0;
           if (add) { st.cut |= bit; if (deep) st.cutDeep |= bit; st.pen += add; st.cutPen += add; st.hush += add; }
         }
-        if (st.hush && !silent() && !lane?.inLane(x, z) && !lane?.nearGravel(x, z)) { toast(`TRACK LIMITS · +${st.hush} S`, 2600); st.hush = 0; }
+        if (st.hush && !silent() && !lane?.inLane(x, z) && !lane?.nearGravel?.(x, z)) { toast(`TRACK LIMITS · +${st.hush} S`, 2600); st.hush = 0; }
       } else { st.cutH = -1; st.within = false; }
       st.cutX = x; st.cutZ = z;
       // the lap clock: the car's own clock frame by frame, but a gap in the driving (the garage, the menu, the

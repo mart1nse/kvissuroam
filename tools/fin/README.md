@@ -491,7 +491,7 @@ them is in the repository, and no team, driver or sponsor of them. No people.
 - The black on the road, there whoever drives (the same evening: "bake heavy driftin lines to the drift track, shown at all times ... reference the
   drift build thread pics and videos on how the line exactly looks"): `ahvenisto-drift-rubber.py` (after `ahvenisto-drift.py`, needs numpy, scipy, Pillow) paints one grey picture laid
   out straight along the course, 150 slides through it and 26 starts out of the boxes, the black's place across the road read off the 2026 air photo (`BAND`),
-  how black and at what angle off the recordings; `src/world/hml/driftrubber.js` lays it on the road (33 KB, one program; `?driftlines=0`). It gives way to the
+  how black and at what angle off the recordings; `src/world/driftrubber.js` lays it on the road (33 KB, one program; `?driftlines=0`). It gives way to the
   rallycross's gravel where that goes over it. The tool also writes `drift-rubber.json`, the black's two sides, along which `tracklitter.js` heaps the rubber the slides shed
   ("also more marble on the drift parts"): most on the side the tails hang out to, few where the laps themselves go.
 - The course's edges glow, coral on the left, gold on the right (`drifthalo.js` with the rallycross's own `rxhalo.js`; "perhaps show the halo edges for drift track too"): round
@@ -503,7 +503,7 @@ them is in the repository, and no team, driver or sponsor of them. No people.
 - Its sister (`START_FORK` in the same file; Martin, 27 Dec 2026: "wonderign if we need the same pills after star ttoo, but showing rallycross and circuit") says RALLYCROSS left and CIRCUIT
   straight on where the gravel turns off 30 m after the line. It stands 2.4 m over the grass between the two roads, not over a road: any higher and the gantry's beam hides it from the grid.
   Up from 110 m before the line until the car is past the turn (`fork` in `src/race/ahvrxway.js`), every lap, not in a race.
-- The nine zones are lines of light on the road (`src/race/ahvzonelights.js`, one piece, one program; "minimal but still nice UX, some animation small and quick once hit"): so faint
+- The nine zones are lines of light on the road (`src/race/driftzonelights.js`, one piece, one program; "minimal but still nice UX, some animation small and quick once hit"): so faint
   with no run on that they only say where they are, the next one with a sheen along it; a wheel in it is a flash and one ring that runs outwards, half a second, an outside
   zone fills behind the wheel, and behind the car each keeps the colour of what it was worth.
 - What stood round the event is `src/world/hml/driftday.js` (`?driftday=0` without), its units `tools/fin/blender/driftday.py` ->

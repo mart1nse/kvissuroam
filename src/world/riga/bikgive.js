@@ -59,10 +59,10 @@ export function createBikGives(world, { shadows = true, phone = false } = {}) {
     return settle(new THREE.Mesh(geo, bakeMat('rxturf')), { within: K.near * 3.4 * f, name: `bikernieki ${K.back}` }, 'rxturf');
   }
 
-  function* build(group, M, h) {
+  function* build(all0, M, h, sets) {
     let no = 0;
     for (const run of runs) {
-      const { K, kind, bays } = run, lists = new Map(), names = K.names || [kind];
+      const { K, kind, bays } = run, group = (run.set && sets?.[run.set]) || all0, lists = new Map(), names = K.names || [kind];
       no++;
       const put = (b, name, e, far) => { if (!M[name]) { console.warn(`bikernieki: no model ${name}`); return; } let l = lists.get(name); if (!l) lists.set(name, (l = { far, e: [], b: [] })); l.e.push(e); l.b.push(b); };
       bays.forEach((b, i) => {

@@ -187,13 +187,13 @@ export function createBikTyres(world, { shadows = true, phone = false } = {}) {
   return {
     build,
     info: () => ({ rows: rows.length, stacks: rows.reduce((s, r) => s + r.length, 0), loose: drawn }),
-    // every frame after the car has moved: what slides, hops and flies, and its sound (car: whichever is met here, own: ours)
-    tick(car, dt, sound, own) {
+    // every frame after the car has moved: what slides, hops and flies, and its sound (car: whichever is met here, own: ours; drift: it is round the drift loop)
+    tick(car, dt, sound, own, drift = false) {
       clock += dt;
       const r = tickTyreWalls(world, car, dt), hit = own.tyreWallHit || 0;
       own.tyreWallHit = 0;
       if (!loose) return;
-      rxWay(car.x, car.z, dt);
+      rxWay(car.x, car.z, dt, drift);
       rising();
       if (shut) { shut = false; for (const R of risen) R.row.W.off = up < 0.5; }
       for (let k = 0; k < runs.length; k++) if (runs[k].row.W.anyDirty) moved(runs[k]);
@@ -212,5 +212,6 @@ export function createBikTyres(world, { shadows = true, phone = false } = {}) {
       for (let k = 0; k < risen.length; k++) { const W = risen[k].row.W; W.off = true; if (W.anyDirty) { moved(risen[k]); W.anyDirty = false; } }
     },
     mend() { mendTyreWalls(world); },
+    mendOne(W) { mendTyreWalls(world, W); },
   };
 }

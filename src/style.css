@@ -1743,6 +1743,7 @@ body.touch #rxlap .lbl .sm { display: inline; }
 body.touch #rxlap .pr { font-size: 9px; margin: 0; text-shadow: 1px 1px 0 var(--ink), 0 0 6px rgba(18, 6, 43, .9); }
 body.touch #rxlap .pr span { display: none; }
 @media (max-width: 820px) { body.touch #trackpills [data-act="track-rx"] .lg { display: none; } body.touch #trackpills [data-act="track-rx"] .sm { display: inline; } }
+@media (max-width: 1400px) { #trackpills div:has([data-act="track-speed"]) [data-act="track-rx"] .lg { display: none; } #trackpills div:has([data-act="track-speed"]) [data-act="track-rx"] .sm { display: inline; } }      /* (four of them in Riga: RX, or the first lies over the lap clock) */
 
 /* the start screen's track picker (src/race/trackpick.js), after the plan's mockup desk-pick-surface (Martin, 23 Nov): a row
    of cards under the tag line in the room above the cars, the picked one 520 x 210 at a 900 px high window

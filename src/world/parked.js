@@ -16,6 +16,7 @@ import { PARKED_OPTS as OPTS, PHONE_TRIS, PHONE_LOW, farName, unpackFar } from '
 import { jobs } from '../jobs.js';
 import { warm } from '../warm.js';
 import { flying } from '../flying.js';
+import { asSeen, lensOn } from '../longlens.js';
 import { CEED_GREEN } from '../cars/models/ceed.js';
 import { CARS } from '../cars/specs.js';
 import { createTrack } from '../race/race.js';
@@ -473,7 +474,7 @@ export function createParked(scene, world, opts = {}) {
     return null;
   }
   // is one of this kind's cars still near enough to be drawn whole? (at speed the row is long past when its turn comes)
-  const someNear = (T) => bodies.some((b) => b.T === T && b.d < tune.near * 1.6);
+  const someNear = (T) => bodies.some((b) => b.T === T && b.e < tune.near * 1.6);
   // (an older iPhone, `calm`: no kind is built whole while the player drives past faster than that, m/s: at speed nobody tells them apart, and
   // each build is some 100 MB for a second or two)
   const CALM = opts.calm || Infinity;
@@ -600,7 +601,7 @@ export function createParked(scene, world, opts = {}) {
       s, T, x: s.x, z: s.z, yaw: s.yaw, hl: T.hl, hw: T.hw, wb: T.wb, tr: T.tr, mass: T.mass,
       inertia: T.mass * ((2 * T.hl) ** 2 + (2 * T.hw) ** 2) / 12,
       vx: 0, vz: 0, w: 0, moving: false, y: 0, lift: s.lift || 0, moved: false,
-      g: new THREE.Group(), far: null, near: null, isNear: false, isLow: false, copy: false, posed: 0, worn: s.paint ? wornPaint(s.paint) : wornPaint(`own.${T.id}`, T.ownPaint),
+      g: new THREE.Group(), far: null, near: null, isNear: false, isLow: false, d: Infinity, e: Infinity, copy: false, posed: 0, worn: s.paint ? wornPaint(s.paint) : wornPaint(`own.${T.id}`, T.ownPaint),
     };
     const at = saved[s.key];
     if (at && Number.isFinite(at[0])) { b.x = at[0]; b.z = at[1]; b.yaw = at[2]; b.moved = true; }
@@ -810,7 +811,7 @@ export function createParked(scene, world, opts = {}) {
   }
 
   let scanIn = 0, lodIn = 0;
-  const order = [];
+  const order = [], bySeen = (a, b) => a.e - b.e;
   // car: the player's car; eye: the camera position (the drone intro looks at places far from the car)
   function update(car, dt, eye = car) {
     const ex = eye.x, ez = eye.z;
@@ -854,18 +855,21 @@ export function createParked(scene, world, opts = {}) {
       order.length = 0;
       for (const b of bodies) {
         const ax = b.x - ex, az = b.z - ez, d = Math.sqrt(ax * ax + az * az);
-        b.d = d;
-        const low = d > LOW * (b.isLow ? 0.9 : 1), T = b.T;
+        const e = asSeen(b.x, b.y + 0.7, b.z, d);      // (as near as the drone's long lens brings it)
+        b.d = d; b.e = e;
+        const low = e > LOW * (b.isLow ? 0.9 : 1), T = b.T;
         if (low !== b.isLow) { b.isLow = low; b.far.geometry = low ? T.low : T.lod; }
         if (low && COPIES && !T.copies) copiesOf(T);
         // (a thing of its own till the warmer has let its kind's copies in)
         b.copy = low && COPIES && d < VIEW && !b.moving && !b.s.order && !warm.holding(T.copies);
         b.g.visible = d < VIEW && !b.copy;
-        if (d < tune.near * (b.isNear ? 1.15 : 1) * (b.s.bus ? 1.6 : b.s.taxi || b.s.shy ? 0.45 : 1)) order.push(b);       // (a rank of taxis: whole models only right beside you)
+        if (e < tune.near * (b.isNear ? 1.15 : 1) * (b.s.bus ? 1.6 : b.s.taxi || b.s.shy ? 0.45 : 1)) order.push(b);       // (a rank of taxis: whole models only right beside you)
         else showNear(b, false);
       }
-      order.sort((a, b) => a.d - b.d);
-      order.forEach((b, i) => showNear(b, i < tune.nearMax));
+      order.sort(bySeen);
+      // (half as many again through that lens: a row of them may fill the picture, and little else is in it)
+      const most = lensOn() ? Math.ceil(tune.nearMax * 1.5) : tune.nearMax;
+      order.forEach((b, i) => showNear(b, i < most));
       fill(ex, ez);
     } else if (turned()) fill(ex, ez);
   }

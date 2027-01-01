@@ -24,6 +24,7 @@ import { KUDOS_GAP_S, KUDOS_PAIR, KUDOS_KEEP, KUDOS_UNDO_S, kudosFrom, kudosFair
 import { jobs } from '../jobs.js';
 import { onLeave } from '../iphone.js';
 import { oneGo } from '../still.js';
+import { asSeen } from '../longlens.js';
 import { outside } from '../hitches.js';
 import { POSE_DEC, pack, unpack, replayAt, turnedAbout } from '../race/replay.js';
 import { LINE_TRACK, lineAll, lineStealth, lineWorth, PART_KINDS, LINE_VELO, LINE_RX, LINE_SPEED } from '../race/laplines.js';
@@ -2004,6 +2005,7 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
       if (o.pose && o.live) o.seen = now;                            // (its last news, not the coasting after it)
       const p = o.pose;
       const d = p ? Math.hypot(p[0] - cam.x, p[1] - cam.z, p[2] - cam.y) : Infinity;
+      const dSeen = p ? asSeen(p[0], p[2] + 0.7, p[1], d) : d;      // (as near as the drone's long lens brings it: which form it is drawn in)
       // (on the drag strip, another pair's car while we stand on the line or have just left it: not drawn at all, nor
       // its smoke, src/race/drag.js faded 0; Martin 3 Dec 2026)
       const fd = p && faded && me ? faded(o.id) : null;
@@ -2049,10 +2051,10 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
       // solid in between)
       let whole = built;
       if (whole && !o.near && o.fa < 1 && fadeWarm.get(o.car) !== true) { if (!fadeWarm.has(o.car)) warmFade(o); whole = false; }
-      if (whole && d < detail * 1.15) ds.push(d);
+      if (whole && dSeen < detail * 1.15) ds.push(dSeen);
       // (Martin 2 Dec 2026: a drag replay's two cars turned into blocks on the long shots, the telephoto 380 m off: they
       // are the only cars drawn then, so they stay whole however far)
-      const near = whole && (!!o.rp?.drag || o.id === foeId || d < (o.near ? Math.min(detail * 1.15, wholeCut * 1.08) : Math.min(detail, wholeCut)));
+      const near = whole && (!!o.rp?.drag || o.id === foeId || dSeen < (o.near ? Math.min(detail * 1.15, wholeCut * 1.08) : Math.min(detail, wholeCut)));
       if (g) setNear(o, near);
       if (!near) {
         // see-through as its whole car would be (eased the same way; the stand-ins' shader is ready from the start)
@@ -2127,7 +2129,7 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
         nearForm(o, g, d);
         // (its lighter form past LOD_D: src/cars/models/index.js carLod; tried again now and then while far, as the
         // kind's lighter pieces come from the car worker some seconds after its first car)
-        const lo = d > (o.lod ? LOD_D * 0.9 : LOD_D);
+        const lo = dSeen > (o.lod ? LOD_D * 0.9 : LOD_D);
         if (lo !== o.lod || (lo && now - o.lodAt > 2)) { o.lod = lo; o.lodAt = now; lodSwap(g, lo); }
       }
       if (d > TAG_DIST) { showTag(o, false); continue; }

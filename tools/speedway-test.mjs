@@ -63,6 +63,7 @@ if (doing('ground')) {
 if (doing('fence')) {
   const r = await p.evaluate(({ L, R, P }) => {
     const g = __game, car = g.car, N = P.length, o = { n: 0, through: [], v: [] };
+    const GATE = [7973.6, -1540.6];            // (the riders' gate stands open since 1 Jan 2027: tools/between-test.mjs drives through it)
     for (let i = 0; i < N; i += 5) for (const [off, v] of [[0.5, 15], [1.2, 22]]) {
       const q = P[i], n = P[(i + 2) % N], a = Math.atan2(n[0] - q[0], -(n[1] - q[1])) + off;
       g.place({ x: q[0], z: q[1], yaw: a }); g.sim(0.05, {}); car.vx = v; o.n++;
@@ -70,6 +71,7 @@ if (doing('fence')) {
         g.sim(1 / 60, { up: 0.6 });
         let d = 1e9, j = 0; for (let m = 0; m < N; m++) { const e = Math.hypot(car.x - R[m][0], car.z - R[m][1]); if (e < d) { d = e; j = m; } }
         const ux = R[j][0] - L[j][0], uz = R[j][1] - L[j][1], out = ((car.x - R[j][0]) * ux + (car.z - R[j][1]) * uz) / Math.hypot(ux, uz);
+        if (out > 1.2 && Math.hypot(car.x - GATE[0], car.z - GATE[1]) < 7) break;
         if (out > 1.2 && out < 15) { o.through.push([i, off, +out.toFixed(1)]); break; }
       }
     }

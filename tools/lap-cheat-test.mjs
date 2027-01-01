@@ -94,7 +94,7 @@ const TRACKS = [
   { name: 'Ahvenisto circuit', city: 'hameenlinna', track: 'toomemagi', line: ring(AHV.pts), lap: AHV, wide: [AHV.hw, [700, 760]], skips: [['a lap with 200 m left out', 300, 400], ['one that goes over to the other road where the lap crosses itself', 555, 965, true]] },
   { name: 'Ahvenisto rallycross', city: 'hameenlinna', track: 'rx', line: ring(RX.pts, RX.finish), top: 20, cut: [140, 420] },
   { name: 'Helsinki Thunder', city: 'helsinki', track: 'toomemagi', line: ring(THU.pts), lap: THU, wide: [THU.hw, [380, 440]], skips: [['a lap with 200 m left out', 300, 400]] },
-  { name: 'Biķernieki', city: 'riga', track: 'toomemagi', line: ring(BIK.pts), lap: BIK, wide: [BIK.hw, [700, 760]], skips: [['a lap with 200 m left out', 300, 400]] },
+  { name: 'Biķernieki', city: 'riga', track: 'toomemagi', line: ring(BIK.pts), lap: BIK, wide: [BIK.hw, [1140, 1200]], skips: [['a lap with 200 m left out', 300, 400]] },
 ];
 for (const T of TRACKS) {
   const live = drive(T.line, { top: T.top }), go = (o) => play(T.city, { live, track: T.track, ...o }), s = (d) => (d.ms / 1000).toFixed(1);
@@ -109,7 +109,7 @@ for (const T of TRACKS) {
   check(r.name === 'Driver', '  under another name it is its driver\'s', r.name);
   r = await go({ seenFrom: live.ms * 0.7 });
   check(!r.ok, '  nor one seen only in its last third', r.why);
-  // (wide of the track for some 100 m, told back onto it in the drive that is sent)
+  // (wide of the track for some 100 m, told back onto it in the drive that is sent; where no free ground is drawn (ahvrelax.js, bikrelax.js, thunderrelax.js), or there is nothing to refuse)
   if (T.wide) {
     const [hw] = T.wide, [a, b] = T.wide[1], out = pulled(T.line, a, b, Math.max(...hw.slice(a, b)) + 4), wide = drive(out, { top: T.top });
     r = await go({ live: wide });

@@ -173,7 +173,10 @@ photographs. All for looking at only. The names on walls, arch and balloon are i
 - Nobody says which track is meant (`src/world/riga/bikswitch.js`): three sets of walls come up out of the ground or go into it by the way one drives. By itself the drift course is open. The rallycross's pieces
   across it stand for a car on the rallycross's way alone; the pit wall is whole while a circuit lap is timed or a rallycross one driven; the loop's wall across the start straight stands while a drift run has
   turned into the loop with no lap on. What is half up stops nobody, and nothing comes up within 3.4 m of the car. A wall that is to come and go is a `set` of its run in `bikplan.js`.
-- The rallycross's grass tip with its kerb (drift s 388 to 408) is tarmac and a block at the event; the rallycross keeps it, so the left border runs along that kerb and zone 5 with it.
+- The rallycross's grass tip with its kerb (drift s 388 to 408) is tarmac and a block at the event; the rallycross keeps it, so the left border eases in from the circuit's, runs along that
+  kerb's road side (`R` of `bikrx.json`) and goes straight on into the loop; the course's middle and zone 5 lie beside it. Never round the kerb's back (Martin, 2 Jan 2027: "what's this kink here").
+- Its square and loop are tarmac (`pad` in the course's file, laid in `bikernieki.js` under both tracks' own): the map's photo is of 2016, with a strip of lawn before the start straight ("is that grass
+  on the road?"), and to a wheel all of the loop was the map's grass. The green between the loop and the rallycross's road stays.
 - The judge is Ahvenisto's, made general (`src/race/driftrun.js`, `driftlap.js`, `driftzonelights.js`): a course is its figures, `bikdriftrun.js`. Raise `RUN_V` there with any figure or after course.py moves a zone.
   Here alone a zone also pays for how near its border the rear wheel runs (`CLOSE`, `J.close`): on Ahvenisto's board all good runs fill every zone alike, and the event's judges ask for just that.
 - It starts from the circuit's own start: whoever slides over the score line has a run, whoever drives on has a lap. The DRIFT button and the garage's card open the run's box at once.

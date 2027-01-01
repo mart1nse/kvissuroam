@@ -25,6 +25,9 @@ import { thunderLimits } from './thunderlimits.js';
 import { bikLimits } from './biklimits.js';
 import { trackLimits } from './raplalimits.js';
 const CROSS_CLEAR = 16;    // m: no Ahvenisto gate this near the other road where the lap crosses itself
+// Biķernieki: metres past the limit a gate reaches on a bend's inside too (Martin, 1 Jan 2027, of a lap cancelled for running wide beside the bend at 1,170 m, where no ground is
+// drawn: ".5s alreayd is quite a hefty fine"): the barriers there stand 4 to 10 m out, so whoever slides up to one has the seconds alone. Further in is a short cut still.
+const BIK_IN = 12;
 const AHV_OWN = 1.5;       // m past the ground Martin gave each part (ahvrelax.js, bikrelax.js) its gates always reach
 
 export const WIDE = 50;             // metres beyond the road a gate reaches
@@ -143,7 +146,7 @@ export function* lapGatesSteps(track, gates) {
   if (track.name === 'Helsinki Thunder') { yield* raplaGatesSteps(track, gates, thunderLimits(track)); return; }
   // (Biķernieki's rallycross, where Riga's races are: as far out as its own lap allows before it is lost, rxrules.js FAR_OUT)
   if (track.name === 'Bikernieki RX') { yield* raplaGatesSteps(track, gates, trackLimits(track, { free: 0.5 }), 0, -Infinity, 20); return; }
-  if (track.name === 'Bikernieki') { yield* raplaGatesSteps(track, gates, bikLimits(track), 0, AHV_OWN); return; }
+  if (track.name === 'Bikernieki') { yield* raplaGatesSteps(track, gates, bikLimits(track), 0, AHV_OWN, undefined, BIK_IN); return; }
   const P = track.pts, HW = track.hw, N = P.length, CP = track.checkpoints;
   const bendStep = BEND_STEP[track.name] || GATE_STEP, dense = bendStep < GATE_STEP;
   const corners = (CORNERS[track.name]?.() || []).map((c) => ({ ...c, L: limitOf(c, P, HW), s: -Infinity }));
@@ -211,6 +214,11 @@ export function* lapGatesSteps(track, gates) {
     yield;
   }
 }
+
+// Two gates and more left out for good: the car, at lap point i, is LATE points (50 m) and more past the second one it has not been through. So a short cut is told where it was made, not
+// at the next checkpoint or the finish (Biķernieki, 1 Jan 2027). Not over 300 m on, which is another part of the lap.
+const LATE = 25, FAR = 150;
+export const leftOut = (G, gate, i) => gate + 1 < G.length && i - G[gate + 1].i >= LATE && i - G[gate + 1].i <= FAR;
 
 // does the move from (ax, az) to (bx, bz) cross the gate's line?
 export function throughGate(g, ax, az, bx, bz) {

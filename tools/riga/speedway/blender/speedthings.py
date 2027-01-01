@@ -19,6 +19,7 @@ import shapely
 
 from oval_kit import *
 import oval as O
+from ambulance import ambulance
 from stands import E_, N, W_, UPW, DN, bounce, flat, level, pipe, q, rnd
 
 SO = (0, 1, 0)
@@ -405,25 +406,6 @@ def tractor(far=False):
     return shaded(k, reach=.8, strength=.4, rays=12)
 
 
-def van(far=False):
-    """The yellow doctor's van that stands ready."""
-    k = Kit(seed=72); y, d, w = 0xe8c94c, 0x3a3d42, .98; P = [(-2.9, .45), (-2.9, 2.5), (1.2, 2.5), (1.95, 1.62), (2.75, 1.35), (2.85, .45)]
-    for (u0, y0), (u1, y1) in zip(P, P[1:]): k.face('paint', [(u0, -w, y0), (u1, -w, y1), (u1, w, y1), (u0, w, y0)], y if (u0, y0) != (1.2, 2.5) else 0x55646e, (-(y1 - y0) * -1, 0, u1 - u0) if u1 > u0 else (1 if u0 > 0 else -1, 0, 0))
-    for s in (-1, 1):
-        for i in range(1, len(P) - 1): k.face('paint', [(P[0][0], s * w, P[0][1]), (P[i][0], s * w, P[i][1]), (P[i + 1][0], s * w, P[i + 1][1])], lambda _, __, h: dim(y, .85) if h < .6 else y, (0, s, 0))
-        e = s * (w + .022); k.face('glass', [(.35, e, 1.6), (1.8, e, 1.6), (1.15, e, 2.35), (.35, e, 2.35)], 0x55646e, (0, s, 0)); k.face('paint', [(-2.9, e, 1.05), (2.6, e, 1.05), (2.6, e, 1.3), (-2.9, e, 1.3)], 0xc2504a, (0, s, 0))
-        c = (-1.6, 1.95)
-        for a, b in ((.38, .13), (.13, .38)): k.face('paint', [(c[0] - a, e, c[1] - b), (c[0] + a, e, c[1] - b), (c[0] + a, e, c[1] + b), (c[0] - a, e, c[1] + b)], 0xc2504a, (0, s, 0))
-        for u in (-1.75, 1.75):
-            n = 8 if far else 14
-            for i in range(n):
-                a, b = 2 * math.pi * i / n, 2 * math.pi * (i + 1) / n; k.face('paint', [(u, s * (w + .03), .36), (u + .36 * math.cos(a), s * (w + .03), .36 + .36 * math.sin(a)), (u + .36 * math.cos(b), s * (w + .03), .36 + .36 * math.sin(b))], RUBBER, (0, s, 0)); k.face('paint', [(u, s * (w + .04), .36), (u + .2 * math.cos(a), s * (w + .04), .36 + .2 * math.sin(a)), (u + .2 * math.cos(b), s * (w + .04), .36 + .2 * math.sin(b))], 0xa9aeb2, (0, s, 0))
-                k.face('paint', [(u + .36 * math.cos(a), s * (w + .03), .36 + .36 * math.sin(a)), (u + .36 * math.cos(b), s * (w + .03), .36 + .36 * math.sin(b)), (u + .36 * math.cos(b), s * (w - .22), .36 + .36 * math.sin(b)), (u + .36 * math.cos(a), s * (w - .22), .36 + .36 * math.sin(a))], RUBBER, (math.cos((a + b) / 2), 0, math.sin((a + b) / 2)))
-    k.box('paint', -2.8, 2.75, -w + .1, w - .1, .3, .46, d, skip=''); k.box('paint', .3, .9, -.7, .7, 2.5, 2.68, 0x5f8fd0, skip='b')
-    k.face('glass', [(-2.925, -.8, 1.6), (-2.925, .8, 1.6), (-2.925, .8, 2.3), (-2.925, -.8, 2.3)], 0x55646e, W_)
-    return shaded(k, reach=.8, strength=.35, rays=12)
-
-
 def feather(col):
     k = Kit(seed=73); pipe(k, (0, 0, 0), (0, 0, 2.6), .025, 0xdddddd); k.tube('paint', [(0, 0, 2.6), (-.03, 0, 3.4), (-.2, 0, 3.9), (-.5, 0, 4.1)], .02, 0xdddddd, 4); E = [(0, .7), (-.75, .95), (-.85, 2.0), (-.8, 3.2), (-.62, 3.95), (-.45, 4.1), (-.2, 3.88), (-.02, 3.4), (0, 2.6)]
     for s in (-1, 1):
@@ -518,7 +500,7 @@ for i in (1, 2):
 M |= {'airend': airend, 'mgate': meshgate, 'gate': gate, 'gateout': lambda: gate(True), 'tape': tape, 'clock': clock, 'cone': cone, 'mast': mast, 'mastfar': lambda: mast(True), 'stage': stage, 'stagefar': lambda: stage(True), 'leds': leds, 'ledsfar': lambda: leds(True),
       'blowy': lambda: blow(0xe2bd4a, 0x2f323a, 'SLIDE', 63), 'blowr': lambda: blow(0xc2525a, 0xf0ece4, 'RIGA', 64), 'flat1': lambda: cloth(1), 'flat2': lambda: cloth(2), 'boxes': boxes}
 for i, c in enumerate((0xc4484a, 0x4f74b8, 0xeceae4, 0xe2c23f)): M[f'bike{i + 1}'] = lambda c=c, i=i: bike(c, 120 + i); M[f'bike{i + 1}far'] = lambda c=c, i=i: bike(c, 120 + i, True)
-M |= {'tractor': tractor, 'tractorfar': lambda: tractor(True), 'van': van, 'vanfar': lambda: van(True), 'feather': lambda: feather(0xc8503f), 'stairs': stairs, 'pole1': lambda: flagpole((0x9c3a4c, 0xf0ece4, 0x9c3a4c)), 'pole2': lambda: flagpole((0xf0ece4, 0xc6d25a)), 'pole3': lambda: flagpole((0x4f6fae, 0xe2c23f)),
+M |= {'tractor': tractor, 'tractorfar': lambda: tractor(True), **{n: (lambda o=o, f=f: ambulance(o, f)) for n, o, f in (('van', 0, 0), ('vanfar', 0, 1), ('vanopen', 1, 0), ('vanopenfar', 1, 1))}, 'feather': lambda: feather(0xc8503f), 'stairs': stairs, 'pole1': lambda: flagpole((0x9c3a4c, 0xf0ece4, 0x9c3a4c)), 'pole2': lambda: flagpole((0xf0ece4, 0xc6d25a)), 'pole3': lambda: flagpole((0x4f6fae, 0xe2c23f)),
       'tent': tent, 'tentfar': lambda: tent(True), 'benches': benches, 'benchesfar': lambda: benches(True), 'barrier': barrier, 'barrierfar': lambda: barrier(True), 'boom': boom, 'cabins': cabins}
 if not ONLY or any(a.startswith('net') for a in ONLY): M |= {n: (lambda k=k: k) for n, k in nets().items()}
 bake('things', M)

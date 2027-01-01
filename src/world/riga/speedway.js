@@ -155,7 +155,7 @@ export function speedWorld(world) {
 
 // ---- how near its fine form, how far any of it (m); what is not here goes by squares of ground. KEPT: a good computer keeps the stands fine from anywhere on the oval (Martin, 30 Dec 2026:
 // "th egrandstand detail can perhaps in good computers be kept an dnot built in and out every lap")
-const REACH = { st: [70, 900], temp: [60, 600], mast: [60, 900], stage: [55, 500], tent: [45, 400] }, KEPT = { st: [270, 900], temp: [270, 600], mast: [120, 900] }, SMALL = [38, 260], SQUARE = 50;
+const REACH = { van: [32, 400], vanopen: [32, 400], st: [70, 900], temp: [60, 600], mast: [60, 900], stage: [55, 500], tent: [45, 400] }, KEPT = { st: [270, 900], temp: [270, 600], mast: [120, 900] }, SMALL = [38, 260], SQUARE = 50;
 const NET_UP = 0.02, TILE = 4;                    // (m the net lies over its own heights; m the shale's picture covers)
 const SW_BENDS = [[80, 215], [262, 397]];         // (course points of the two bends, as src/race/speedwayrules.js)
 const TAPE_UP = 2.6, TAPE_V = 14;                 // the tapes' way up the posts (m), and how fast they fly

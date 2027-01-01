@@ -84,3 +84,8 @@ Martin: "redo also the speedway barriers, use blender and try to take an approac
 - Four in `speedthings.py`: `airb1`, `airb2` (cushions) and `brdb1`, `brdb2` (cloth): the next length just sits a bit out of the last one, with nothing tied, taped, nailed or screwed over it (he, an hour later: "just let it
   sit the way it sits a bit ourside, do not add any wood etc to it"). Their proud end is the 10 cm
   bump that spins a car riding the fence (`src/cars/snag.js`), in the middle of the bay nearest to each 12 m (`fenceSnags` in `speedway.js`), where the solid is. All other bays stand a hair out of line, to the eye alone.
+
+## The ambulances by the riders' gate
+Martin, 1 Jan 2027: "details the ambulances aswell in blender". `blender/ambulance.py`, called by `speedthings.py`: `van` closed, `vanopen` with its back doors open on a lit room (cupboards, seat,
+stretcher), each with a far form past 32 m. The body is one skin in three sheets (nose, roof and back in one; the two sides), and all that is painted on it is cut INTO a sheet (`cut`), never laid over it,
+so nothing flickers; `bend` gives the curves. No maker's badge, no real service's name or sign: a star of six arms, 113. The open doors are part of that van's box in `plan.py`.

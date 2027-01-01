@@ -3486,6 +3486,7 @@ a board of its own, no races. `tools/riga/speedway/README.md` has the sources, t
   (`blender/flag.py`): with a stand changed or moved it runs again.
 - What a car leaves there looks like those worn tracks (the same night; `LOOK.SHALE` in `src/skidmarks.js`, where a world says `shaleAt`), for the eye alone: laps stay alike. The two share their
   colours and light, so one is not changed without the other.
+- Its two ambulances are `blender/ambulance.py` (1 Jan 2027): what is painted on such a body is cut into its skin, never laid over it. Another van starts there.
 - `node --import ./tools/draw-nothing.mjs tools/speedway-test.mjs` after any change to the ground, the fence or the lap.
 - Between it and the circuit (1 Jan 2027; Martin: "open up the barriers so you can drive between the events more freely"; `src/world/riga/between.js`, `tools/riga/between/README.md`): an apron of old slabs, fence, hut and yard, the riders' gate and the
   service road's mouth open. `tools/riga/between/ground.py` and `paint.py` write the two shared squares and tiles LAST of all tools there, after the rallycross's; what stands there is a line in its `plan.py`, nothing in either opening. Then

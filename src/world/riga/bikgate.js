@@ -22,7 +22,7 @@ const LEFT = -9.0, RIGHT = 7.55, MID = 2.55;      // metres to the right of the 
 const HIGH = 4.1;                                 // under the beam (a bus is 3.3)
 const CITY = [[3150, 7.3], [3157, 6.1]], CITY_H = 3;   // the Old Town's: its near post by the wall, its far one (metres along, to the right), its height
 const SEEN = 320, BUILD = 700, LATE_S = 12;
-const COL = { speed: '#8f5cff', rx: '#ff4fc3', city: '#45e6ff', lap: '#ffffff' };
+const COL = { speed: '#3f7bff', rx: '#ff4fc3', city: '#45e6ff', lap: '#ffffff' };
 const PILLS = [['speed', 'SPEEDWAY', 'HOTLAP', -0.5, 'R'], ['rx', 'RALLYCROSS', 'HOTLAP', 0.5, 'L'], ['city', 'OLD TOWN', 'BLACKHEADS', 0.9, 'L'], ['lap', 'CIRCUIT', 'HOTLAP', 0, 'L']];
 const PW = 1180, PH = 256;
 // where a car is put for the circuit, H and its button too: where Martin's 911 stood in his picture ("slightly adjust the dropoff location ... exactly as in the 911 pic", 1 Jan 2027; worked out from the gate's

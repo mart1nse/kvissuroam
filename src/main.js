@@ -49,6 +49,7 @@ import { drawn, learnFrom, sentAhead } from './cardfree.js';
 import { createDynres, cardLate } from './dynres.js';
 import { sizedBy } from './sized.js';
 import { createStrain } from './strain.js';
+import { createWholeFrame, keptWhole } from './wholeframe.js';
 import { createCardTrust, keptRead } from './cardtrust.js';
 import { createEvenClock } from './evenclock.js';
 import { createSpotSharp } from './spotsharp.js';
@@ -2073,6 +2074,24 @@ function dynresFrame(ms, js, card, budget, judge, lateAt) {
   if (spotSharp) spotPut(mode !== 'drive' ? 1 : spotSharp.frame(car.x, car.z, Math.abs(car.vx), judge && budget > 0 && ms < 1000 ? +cardLate(ms, js, card, budget, lateAt, wait && dynres.scale === dynres.top) : -1, look.scale));
 }
 let spotCap = 1;
+// The frame as large as the canvas where the card has the time for it (src/wholeframe.js; Martin, 1 Jan 2027: "would like full quality on max perf machines, but would like mac like
+// things to be good too"; `?wholeframe=0` never, `=1` always): computers whose timer can be believed, no Mac, and only a canvas whose frame is drawn smaller
+const wholeFrame = !!temporal && !isTouch && DYNRES && gpuTimer.available && !/Mac/.test(navigator.platform) && !/Apple/.test(gpu.renderer) && !params.has('wholeframe') && (!navigator.webdriver || params.get('gfx') === 'auto')
+  ? createWholeFrame(keptWhole(gpu.renderer)) : null;
+if (look) look.whole = params.get('wholeframe') === '1' ? 1 : wholeFrame?.share || 0;
+function wholePut(v) {
+  if (v == null) return;
+  look.whole = v;
+  dynres.reset();
+  console.info(`the frame ${v >= 1 ? 'as large as the canvas' : v > 0 ? 'half way to the size of the canvas' : 'smaller than the canvas again'}`);
+}
+function wholeFrameOn(ms, js, card, budget, judged, lateAt) {
+  if (cardTrust.wrong) { wholePut(wholeFrame.blind()); return; }
+  const top = gfx.level >= gfx.levels.length - 1 || gfx.mode !== 'auto';
+  // (HIGH alone: another level picked by hand keeps its sharpness)
+  if (gfx.mode !== 'auto' && gfx.mode !== 'high') return;
+  wholePut(wholeFrame.frame(card, budget, cardLate(ms, js, card, budget, lateAt), judged && !(spotCap < 1), holdAt > 0 || dynres.scale < dynres.top || steadyPace.extra > 0 || !top, gfx.mode === 'high'));
+}
 // (a phone's first steps down are drawn once under the cover before a drive, a size a frame, so that not even the first time out on the road makes the frame's pictures anew)
 let sizesDue = isTouch && DYNRES && SIZES_KEPT > 2 ? [0.85, 0.9, 0.95] : null;
 function sizesAhead(covered) {
@@ -6535,7 +6554,7 @@ function showGfx(force) {
   for (const b of $('#opt-pace').children) { b.classList.toggle('on', b.dataset.pace === steadyPace.choice); b.classList.toggle('hidden', !steadyPace.can(b.dataset.pace)); }
   const l = gfx.levels[gfx.level];
   const m = gfx.meter;
-  const fps = `${Math.round(1000 / m.frame)} FPS (game code ${m.js.toFixed(1)} [drawing ${part.draw.toFixed(1)}, building ${part.build.toFixed(1)}]${cardSays()} of ${m.frame.toFixed(1)} ms; late frames ${m.late}/2 s, longest ${Math.round(m.worst)} ms${lag.ms > m.frame * 2.5 ? `; picture ${Math.round(lag.ms)} ms behind` : ''})${hitches.line ? ` · ${hitches.line}` : ''}${cardFrames.line ? ` · ${cardFrames.line}` : ''}${holdLine() ? ` · ${holdLine()}` : ''}${look?.scale < 1 ? ` · the frame ${Math.round(look.scale * 100)} % as sharp, the card's pixels at their limit` : ''}`;
+  const fps = `${Math.round(1000 / m.frame)} FPS (game code ${m.js.toFixed(1)} [drawing ${part.draw.toFixed(1)}, building ${part.build.toFixed(1)}]${cardSays()} of ${m.frame.toFixed(1)} ms; late frames ${m.late}/2 s, longest ${Math.round(m.worst)} ms${lag.ms > m.frame * 2.5 ? `; picture ${Math.round(lag.ms)} ms behind` : ''})${hitches.line ? ` · ${hitches.line}` : ''}${cardFrames.line ? ` · ${cardFrames.line}` : ''}${holdLine() ? ` · ${holdLine()}` : ''}${look?.scale < 1 ? ` · the frame ${Math.round(look.scale * 100)} % as sharp, the card's pixels at their limit` : ''}${look?.whole > 0 ? ` · ${look.whole < 1 ? 'the frame larger' : 'the frame as large as the screen'}, the card has the time for it` : ''}`;
   $('#opt-gfxnow').textContent = gfx.mode === 'locked' ? `Fixed low by ?q=low · ${fps}`
     : `Now: level ${gfxNames(gfx.level)} · ${fps}${l ? ` · ${Math.round(l.dpr * 100)}% sharpness, ${l.shadow ? 'shadows' : gfx.eager ? 'no shadows (on at the next start or garage)' : 'no shadows'}` : ''}${gfx.mode === 'auto' && !gfx.auto ? ' · auto off in test runs' : ''}${gfx.cap != null && gfx.mode === 'auto' ? ` · kept at ${gfx.cap + 1} or lower after the game closed itself` : ''}${liteWhy ? ` · light mode (${liteWhy})` : ''}${xlow ? ` · simple ground, no edge smoothing (${xlow})` : ''}${gfx.capped ? ` · held at ${Math.round(gfx.capped)} FPS by the browser or the system (battery saver?): less detail would not make it faster` : ''}${steadyPace.line(paceBase) ? ` · ${steadyPace.line(paceBase)}` : ''}`;
 }
@@ -7172,6 +7191,7 @@ function ratesFrame(ms, js, every, capMs, driving, moved) {
   // (late is half a refresh past that, and on a phone half the frame's time as it has been, which a picture a refresh late at
   // a steady 30 is not: its steady rate comes before its sharpness, src/dynres.js)
   dynresFrame(ms, js, card, budget, judged, longest + (SIXTY ? per : budget) / 2);
+  if (wholeFrame && innerWidth * innerHeight * renderer.getPixelRatio() ** 2 > 1.7e6) wholeFrameOn(ms, js, card, budget, judged, longest + per / 2);
   if (cool) coolFrame(ms, longest, judged, moved);
   if (strain && dynres?.on && SIXTY && cardTrust.wrong) strainFrame(ms, judged);
   if (steadyPace.extra !== paceWas) paceStepped();

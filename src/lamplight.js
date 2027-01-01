@@ -19,6 +19,7 @@
 // A city says yes by exporting `createLampLight` in its src/cities/<city>.js; the look's `leafy` LAMP LIGHT THROUGH TREES is how much of it. `?lamplight=0` without.
 import { sizeTo } from './sized.js';
 import * as THREE from 'three';
+import { pattern, turned, still } from './pattern.js';
 import { jobs } from './jobs.js';
 import { LAMPS } from './world/lightrays.js';
 import { LAMP_MAX } from './temporal.js';
@@ -38,7 +39,8 @@ const LIGHT = HEAD + /* glsl */ `
 uniform sampler2D tLeaf;
 uniform mat3 uEye;                    // the camera's space to the map's ways; all places here are from the eye
 uniform int uN, uCars;
-uniform float uReach, uTurn, uPix;    // how far off a lamp still counts; a step of the dither; a pixel's width a metre off
+uniform vec3 uPat;            // (src/pattern.js)
+uniform float uReach, uPix;    // how far off a lamp still counts; a pixel's width a metre off
 uniform vec4 uL[${N}], uM[${N}];              // each lamp: its place, how much of it; its strength, how far it lights, its own number, where its leaves are now
 uniform vec4 uT[${N * TREES}], uS[${N * TREES}];  // its trees: the crown's middle and half width; half its height, the stem's half width, the stem's foot, leaves a metre
 uniform mat4 uCar[${CARS}];
@@ -139,7 +141,7 @@ void main() {
   if (sum <= 0.0) return;
   sum *= 1.0 - smoothstep(uReach * 0.7, uReach + 20.0, far);
   float l = sqrt(sum / (1.0 + sum / ${LAMP_MAX.toFixed(1)}) / ${LAMP_MAX.toFixed(1)});
-  outColor = vec4(l + (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))) + uTurn) - 0.5) / 255.0);
+  outColor = vec4(l + (${pattern('uPat')} - 0.5) / 255.0);
 }
 `;
 let leafTex = null, leafIn = false;
@@ -161,7 +163,7 @@ export function createLampLight(renderer, { dir = '/data/', stand = false } = {}
   const shared = { tDepth: { value: null }, uInv: { value: new THREE.Matrix4() }, uDot: { value: new THREE.Vector2() } };
   const mat = (fragmentShader, uniforms, more = {}) => new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: VERT, fragmentShader, uniforms: { ...shared, ...uniforms }, depthTest: false, depthWrite: false, toneMapped: false, fog: false, ...more });
   const light = mat(LIGHT, {
-    tLeaf: { value: leafPicture(dir + 'north/leafshade.webp') }, uEye: { value: new THREE.Matrix3() }, uN: { value: 0 }, uCars: { value: 0 }, uReach: { value: 70 }, uTurn: { value: 0 }, uPix: { value: 0.001 },
+    tLeaf: { value: leafPicture(dir + 'north/leafshade.webp') }, uEye: { value: new THREE.Matrix3() }, uN: { value: 0 }, uCars: { value: 0 }, uReach: { value: 70 }, uPat: { value: still() }, uPix: { value: 0.001 },
     uL: { value: v4(N) }, uM: { value: v4(N) }, uT: { value: v4(N * TREES) }, uS: { value: v4(N * TREES) },
     uCar: { value: Array.from({ length: CARS }, () => new THREE.Matrix4()) }, uCarBox: { value: Array.from({ length: CARS }, () => new THREE.Vector3(1, 1.4, 2.2)) },
     ...(stand ? { uP: { value: v4(N * POSTS) }, uB: { value: v4(N * BOXES) }, uQ: { value: v4(N * BOXES) } } : {}),
@@ -303,7 +305,7 @@ export function createLampLight(renderer, { dir = '/data/', stand = false } = {}
       no = (no + 1) % 64;
       shared.tDepth.value = frame.depthTexture; shared.uInv.value.copy(camera.projectionMatrixInverse);
       shared.uDot.value.set(no & 1, (no >> 1) & 1);
-      U.uEye.value.setFromMatrix4(camera.matrixWorld); U.uTurn.value = (no * 0.618034) % 1; U.uPix.value = 2 / (camera.projectionMatrix.elements[5] * h);
+      U.uEye.value.setFromMatrix4(camera.matrixWorld); turned(U.uPat.value, no); U.uPix.value = 2 / (camera.projectionMatrix.elements[5] * h);
       const e = camera.matrixWorld.elements;
       for (let i = 0; i < U.uCars.value; i++) U.uCar.value[i].copy(goes[i].matrixWorld || goes[i]).invert().multiply(from.makeTranslation(e[12], e[13], e[14]));
       pass(light, pic);

@@ -554,6 +554,11 @@ enough to make that happen at DRIVE.
   each in `node tools/rates-test.mjs only=Android` (`old`: before): a light street 42 to 60 a second, a heavy lap 31 to 45. Run it after any change to `pace.js` or `quality.js`.
 - What a big screen's frame is drawn at (`builtK`, `FRAME_MP` in `src/look.js`; the same night, of all that Finland's launch brought; `?framemp=0` as before): the picture built up over several
   frames is whole from fewer pixels a frame, so a canvas over 1.6 megapixels is drawn 1.1 (1080p) to 1.5 times (4K) smaller each way: 19 to 56 % fewer pixels, some 5 % of the finest detail.
+  On the player's own car that showed (1 Jan 2027, Martin: "have perhaps any changes in the past week or so reduced car sharpness? ... i mean my own car": a seventh of its fine detail at 1440p), so the finish sharpens that car alone by as
+  much as the frame is smaller (`OWN_CRISP` in `src/look.js`, found by the frame's depths in the car's own box, `own` in `src/temporal.js`; `?owncrisp=0`): no pixel more, some 1 % of a frame, the detail of before.
+- A dither that a pass's steps begin by never stands still on the screen (the same day; Martin, of the car's rear panel: "these diagonal lines. I have seen those in quite a few other places too"): three.js's usual noise has streaks up to
+  the right, and what is kept over the frames draws them. `pattern` of `src/pattern.js` lays them another of four ways each frame (`?turnpattern=0`); the corner shade, the lamps' light, the sun's rays, the wet mirror, the built up picture
+  and the sun's soft shadow edges take it. A new pass of that kind does too.
 - three.js's own way of sending matrices and vectors made a quarter of all short-lived memory; `src/uniformcache.js` has functions of one kind each for it (`?plainuniforms=0`).
 - What the card and three.js did for nothing (27 Dec 2026, Martin: "brainstorm 20 more performance enhancements ... with roughly 0 cost on visbility"; the players' own account said seven to nine short
   hitches in ten were "graphics card or browser" with nothing new). For every city, the same pictures:

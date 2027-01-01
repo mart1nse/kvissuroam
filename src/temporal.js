@@ -17,6 +17,7 @@
 // The idea and the order of the steps are as in games' temporal smoothing generally; Strada (MIT, Leonxlnx) showed it runs
 // on phones. No line of its code is here. `?taa=0` the frame as before; `__game.look.taa` to compare in place.
 import * as THREE from 'three';
+import { pattern, turned, still } from './pattern.js';
 import { createCorner, CORNER_READ } from './corner.js';
 import { RIGA } from './city.js';
 
@@ -86,7 +87,7 @@ uniform vec2 uJit;            // how far to the side this frame was drawn, in it
 uniform float uFine;          // the kept picture's pixels to one of the frame's, squared
 uniform float uKeep;          // 0: nothing kept (the first frame, a cut)
 uniform float uAdd;           // how much of a frame goes in where a sample lies right on the pixel
-uniform float uSeed;
+uniform vec3 uPat;            // (src/pattern.js)
 uniform mat4 uInv;            // the screen to the camera's space
 in vec2 vUv;
 out vec4 outColor;
@@ -380,7 +381,7 @@ void main() {
   #ifdef CARLIT
   c.rgb *= stone;
   #endif
-  c.rgb += (fract(52.9829189 * fract(dot(gl_FragCoord.xy + uSeed, vec2(0.06711056, 0.00583715)))) - 0.5) / 255.0;
+  c.rgb += (${pattern('uPat')} - 0.5) / 255.0;
   outColor = c;
 }
 `;
@@ -403,7 +404,7 @@ export function createTemporal({ five = false, corners = false, deep = false, la
   const m4 = () => Array.from({ length: CARS }, () => new THREE.Matrix4()), v3 = () => Array.from({ length: CARS }, () => new THREE.Vector3());
   const u = {
     tNow: { value: null }, tPast: { value: null }, tDepth: { value: null }, uSize: { value: new THREE.Vector2() }, uOut: { value: new THREE.Vector2() },
-    uJit: { value: new THREE.Vector2() }, uFine: { value: 1 }, uKeep: { value: 0 }, uAdd: { value: 0.12 }, uSeed: { value: 0 },
+    uJit: { value: new THREE.Vector2() }, uFine: { value: 1 }, uKeep: { value: 0 }, uAdd: { value: 0.12 }, uPat: { value: still() },
     uInv: { value: new THREE.Matrix4() }, uWas: { value: new THREE.Matrix4() }, uGround: { value: new THREE.Vector4(0, 1, 0, 2) },
     tLamp: { value: null }, uLamp: { value: new THREE.Vector4() }, uLampAt: { value: new THREE.Vector4() },
     tCorner: { value: null }, uCorner: { value: 0 }, tCarWas: { value: null }, uCarWasIn: { value: new THREE.Vector4(2, 2, -2, -2) }, uCars: { value: 0 }, uCarIn: { value: m4() }, uCarWas: { value: m4() }, uCarLo: { value: v3() }, uCarHi: { value: v3() }, uSoak: { value: 0 }, uCarRoad: { value: Array.from({ length: CARS }, () => new THREE.Vector4()) }, uCarGo: { value: new Float32Array(CARS) }, uCarWide: { value: new Float32Array(CARS) },
@@ -430,7 +431,20 @@ export function createTemporal({ five = false, corners = false, deep = false, la
       r.z = Math.max(r.z, 0.5 + ball.x * k + d * p[0]); r.w = Math.max(r.w, 0.5 + ball.y * k + d * p[5]);
     }
   }
+  // The player's own car in this frame, for the finish (OWN_CRISP in src/look.js): whether it is there, its box and road as above, from the screen straight to its space, and where on the screen
+  const own = { o: null, seen: false, to: new THREE.Matrix4(), lo: new THREE.Vector3(), hi: new THREE.Vector3(), road: new THREE.Vector4(), at: new THREE.Vector4() };
+  function ownPut(n, w, view) {
+    own.seen = true; own.to.multiplyMatrices(u.uCarIn.value[n], u.uInv.value);
+    own.lo.copy(u.uCarLo.value[n]); own.hi.copy(u.uCarHi.value[n]); own.road.copy(u.uCarRoad.value[n]);
+    const { lo, hi } = own, R = 0.5 * Math.sqrt((hi.x - lo.x) ** 2 + (hi.y - lo.y) ** 2 + (hi.z - lo.z) ** 2), p = proj.elements;
+    ball.set((lo.x + hi.x) / 2, (lo.y + hi.y) / 2, (lo.z + hi.z) / 2, 1).applyMatrix4(w).applyMatrix4(view);
+    const d = -ball.z;
+    if (d < R * 1.2) { own.at.set(0, 0, 1, 1); own.seen = d > -R; return; }
+    const r = 0.6 * R / (d - R), x = 0.5 + 0.5 * (ball.x * p[0] / d - p[8]), y = 0.5 + 0.5 * (ball.y * p[5] / d - p[9]);
+    own.at.set(x - r * p[0], y - r * p[5], x + r * p[0], y + r * p[5]);
+  }
   const api = {
+    own,
     get on() { return on; }, set on(v) { if (!!v !== on) { on = !!v; have = false; } },
     // the kept picture as it stands
     get texture() { return kept[now].texture; },
@@ -450,7 +464,7 @@ export function createTemporal({ five = false, corners = false, deep = false, la
     set soak(v) { u.uSoak.value = v; },
     // the cars whose own movement counts in this frame: called before the drawing, nearest first
     movers,
-    clear() { movers.length = 0; },
+    clear() { movers.length = 0; own.o = null; },
     mover(o, lo, hi, road, beam = null) { if (o && movers.length < CARS * 5) movers.push(o, lo, hi, road, beam); },
     // the camera set off by a part of a pixel for the drawing of a frame of w x h, and set back after it
     begin(camera, w, h) {
@@ -468,7 +482,7 @@ export function createTemporal({ five = false, corners = false, deep = false, la
       place.setFromMatrixPosition(camera.matrixWorld);
       const far = place.distanceToSquared(placeWas) > 40 * 40;
       u.tNow.value = frame.texture; u.tDepth.value = frame.depthTexture; u.tPast.value = kept[now].texture;
-      u.uOut.value.set(W, H); u.uKeep.value = have && !far ? 1 : 0; u.uSeed.value = (frameNo * 5.588238) % 64;
+      u.uOut.value.set(W, H); u.uKeep.value = have && !far ? 1 : 0; turned(u.uPat.value, frameNo % 64);
       u.uInv.value.copy(proj).invert();
       // (the camera's space now to the frame before's: multiplied out here in full numbers, thousands of metres from the map's middle)
       u.uWas.value.multiplyMatrices(viewWas, camera.matrixWorld).premultiply(projWas);
@@ -476,6 +490,7 @@ export function createTemporal({ five = false, corners = false, deep = false, la
       const c = camera.matrixWorld.elements;
       u.uGround.value.set(c[1], c[5], c[9], Math.max(0.5, api.ground));
       let n = 0, deep = 0;
+      own.seen = false;
       for (let i = 0; i < movers.length; i += 5) {
         const o = movers[i], w = o.matrixWorld;
         let s = stood.get(o);
@@ -490,6 +505,7 @@ export function createTemporal({ five = false, corners = false, deep = false, la
           const r = movers[i + 3], a = -r[3], b = -r[4];
           u.uCarRoad.value[n].set(a * e[0] + e[1] + b * e[2], a * e[4] + e[5] + b * e[6], a * e[8] + e[9] + b * e[10], a * (e[12] - r[0]) + e[13] - r[1] + b * (e[14] - r[2]));
           u.uCarWide.value[n] = r[5] || 0;
+          if (o === own.o) ownPut(n, w, camera.matrixWorldInverse);
           if (beams) deep = Math.max(deep, beams.put(u, n, movers[i + 4], s.m, w, camera.matrixWorldInverse, proj));
           n++;
         }

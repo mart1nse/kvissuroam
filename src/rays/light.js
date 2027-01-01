@@ -20,6 +20,7 @@
 //   follows it is given as what it comes to on the whole, an even light as strong as those rays are together (`uRaySweep`): the picture is as
 //   light as with them, the farther rays stand in it as before, and with the car standing every ray does.
 import * as THREE from 'three';
+import { pattern, turned, still } from '../pattern.js';
 import { CANOPY } from './canopy.js';
 
 export const RAYS = {
@@ -106,7 +107,7 @@ uniform highp sampler2D tRaw, tWas;
 uniform mat4 uRayWas;          // the camera's space now to the screen of the frame before
 uniform vec4 uRayTan;
 uniform vec4 uRayKeep;         // x: 1 while the light of the frame before may be used, y, z: how much of a frame goes in standing and moving, w: 1 where a picture has eight bits a colour: rounded by chance, or slow changes stick on its steps
-uniform float uRaySeed;
+uniform vec3 uRayPat;          // (src/pattern.js)
 in vec2 vUv;
 out vec4 outLight;
 void main() {
@@ -130,14 +131,14 @@ void main() {
   vec3 h = clamp(texture(tWas, uv).rgb, lo - room, hi + room);
   // (the picture is the root of the light: what is mixed is the light)
   outLight.rgb = sqrt(mix(h * h, c.rgb * c.rgb, mix(uRayKeep.y, uRayKeep.z, go)));
-  outLight.rgb += uRayKeep.w * (fract(52.9829189 * fract(dot(gl_FragCoord.xy + uRaySeed, vec2(0.06711056, 0.00583715)))) - 0.5) / 255.0;
+  outLight.rgb += uRayKeep.w * (${pattern('uRayPat')} - 0.5) / 255.0;
 }
 `;
 const projWas = new THREE.Matrix4(), viewWas = new THREE.Matrix4(), eyeWas = new THREE.Vector3(), eye = new THREE.Vector3();
 let had = false, shone = false, no = 0;
 export const RAYS_KEPT = {
   frag: RAYS_KEEP,
-  uniforms: { tRaw: { value: null }, tWas: { value: null }, uRayWas: { value: new THREE.Matrix4() }, uRayTan: RAYS.uRayTan, uRayKeep: { value: new THREE.Vector4(0, 0.1, 0.3, 0) }, uRaySeed: { value: 0 } },
+  uniforms: { tRaw: { value: null }, tWas: { value: null }, uRayWas: { value: new THREE.Matrix4() }, uRayTan: RAYS.uRayTan, uRayKeep: { value: new THREE.Vector4(0, 0.1, 0.3, 0) }, uRayPat: { value: still() } },
   // nothing of what is kept is used in the next frame
   cut() { had = false; },
   // before the light of a frame is worked out: the camera it was drawn with (aside: each frame is drawn a fraction of a pixel aside; rough: the kept
@@ -150,7 +151,7 @@ export const RAYS_KEPT = {
     // (multiplied out here in full numbers, thousands of metres from the map's middle)
     u.uRayWas.value.multiplyMatrices(viewWas, camera.matrixWorld).premultiply(projWas);
     u.uRayKeep.value.x = had && eye.distanceToSquared(eyeWas) < 40 * 40 ? 1 : 0; u.uRayKeep.value.w = rough ? 1 : 0;
-    u.uRaySeed.value = (no * 5.588238) % 64; RAYS.uRayTurn.value = aside ? no & 3 : 0;
+    turned(u.uRayPat.value, no); RAYS.uRayTurn.value = aside ? no & 3 : 0;
     RAYS.uRayStart.value = ((no + (no >> 2)) & 3) * 0.25;
     projWas.copy(camera.projectionMatrix); viewWas.copy(camera.matrixWorldInverse); eyeWas.copy(eye);
     had = true;

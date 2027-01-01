@@ -18,6 +18,7 @@
 // rungs with the effects; a phone and the lower rungs keep the picture round the car (WETA.y 0). `?wetmirror=0` the same everywhere.
 import { sizeTo } from './sized.js';
 import * as THREE from 'three';
+import { pattern, turned, still } from './pattern.js';
 
 const VERT = /* glsl */ `in vec3 position; in vec2 uv; out vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position, 1.0); }`;
 const HEAD = /* glsl */ `
@@ -141,7 +142,8 @@ uniform float uLong;                  // the smear's half length for what is far
 ${last ? `uniform sampler2D tClear, tNow;
 uniform highp sampler2D tDepth;
 uniform mat4 uInv, uEye;
-uniform float uK, uTurn;
+uniform float uK;
+uniform vec3 uPat;
 uniform vec2 uNear;` : ''}
 void main() {
   vec4 m = textureLod(tMap, vUv, 0.0);
@@ -180,7 +182,7 @@ void main() {
   // (what is there in light, the mirror's added, and how much brighter that is on the screen)
   vec3 was = textureLod(tNow, vUv, 0.0).rgb;
   vec3 add = pow(min(pow(was, vec3(2.2)) + col, 1.0), vec3(1.0 / 2.2)) - was;
-  add += (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))) + uTurn) - 0.5) / 255.0;
+  add += (${pattern('uPat')} - 0.5) / 255.0;
   outColor = vec4(max(add, 0.0), near);` : 'outColor = vec4(put(s), far);'}
 }
 `;
@@ -191,7 +193,7 @@ const LAY = /* glsl */ `precision highp float; uniform sampler2D tMap; in vec2 v
 const NONE = [];
 export function createWetMirror({ env, prev, fade, gain, noise }) {
   const v2 = () => ({ value: new THREE.Vector2() }), m4 = () => ({ value: new THREE.Matrix4() }), t = () => ({ value: null });
-  const U = { tNow: t(), tDepth: t(), uSize: v2(), uHalf: v2(), uInv: m4(), uProj: m4(), uEye: m4(), uTurn: { value: 0 } };
+  const U = { tNow: t(), tDepth: t(), uSize: v2(), uHalf: v2(), uInv: m4(), uProj: m4(), uEye: m4(), uTurn: { value: 0 }, uPat: { value: still() } };
   const mat = (fragmentShader, uniforms, more = {}) => new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: VERT, fragmentShader, uniforms, depthTest: false, depthWrite: false, toneMapped: false, fog: false, ...more });
   const long = { value: 40 };
   const each = (f) => Array.from({ length: CARS }, f), carIn = each(() => new THREE.Matrix4()), carLo = each(() => new THREE.Vector3()), carHi = each(() => new THREE.Vector3());
@@ -220,7 +222,7 @@ export function createWetMirror({ env, prev, fade, gain, noise }) {
       U.tNow.value = frame.texture; U.tDepth.value = frame.depthTexture;
       U.uSize.value.set(w, h); U.uHalf.value.set(a, b);
       U.uProj.value.copy(camera.projectionMatrix); U.uInv.value.copy(camera.projectionMatrixInverse); U.uEye.value.copy(camera.matrixWorld);
-      U.uTurn.value = (no * 0.618034) % 1;
+      U.uTurn.value = (no * 0.618034) % 1; turned(U.uPat.value, no);
       walk.uniforms.uTime.value = (now / 1000) % 1000; walk.uniforms.tWorld.value = world; walk.uniforms.uWorld.value = world ? 1 : 0;
       // (`cars`: temporal's movers, five things a car, ours first)
       const n = Math.min(CARS, cars.length / 5);

@@ -180,7 +180,7 @@ photographs. All for looking at only. The names on walls, arch and balloon are i
 - It starts from the circuit's own start: whoever slides over the score line has a run, whoever drives on has a lap. The DRIFT button and the garage's card open the run's box at once.
 - `node --import ./tools/draw-nothing.mjs tools/bikernieki-drift-test.mjs [only=rules|page]` (`page`: dev server, 20 s) after any change to the course, the walls or the rules.
 
-The tyre walls give (2 Jan 2027; he, with a picture of the long black one: "soften the tire stacks"): `dmpack`, `dmnear`, `dmpack1`, `dmrow`, the blocks at their ends and, with `"soft":1` in the survey, the circuit's three
+The tyre walls give (2 Jan 2027; he, with a picture of the long black one: "soften the tire stacks"): `dmpack`, `dmnear`, `dmpack1`, `dmrow`, `rxnear`, the blocks at their ends and, with `"soft":1` in the survey, the circuit's three
 belted rows by the last corner (`survey/sec6.json`). Each is a ring of points round a firm core, or a line of points with nothing firm in it, 36 to 64 cm of give, two fifths of a dent kept until the garage; `bikpacks.js` has the
 figures, `SOFT` in `drift/plan.py` the same for the cores, `bikgive.js` draws them pressed. A cloth hung before one goes with it. Nothing of it costs a run or a lap: a car pressed in as deep as it goes still has a wheel on
 the course. `node tools/bik-gives-test.mjs` presses a car into every bay from both sides.
@@ -219,10 +219,10 @@ other way, and the gates to the speedway lie across the road.
 
 | Set | Stands | What |
 |---|---|---|
-| none | always | the loop's concrete wall from (7861.5, -1523.7) to (7880.5, -1520), the near wall between the loop's two roads, the kerbs |
-| `norx` | for all but the rallycross | the loop's wall on from there to the pit wall and the pit wall's last 10 m, the fence on the loop's wall, the white cloth on the near wall's face, and the west side: the loop's wall back along the access road, the long strapped tyres with their end blocks, the drift crowd's fences, stand, lounge, tents and flags |
+| none | always | the loop's concrete wall from (7861.5, -1523.7) to (7880.5, -1520), the kerbs |
+| `norx` | for all but the rallycross | the loop's wall on from there to the pit wall and the pit wall's last 10 m, the fence on the loop's wall, the near wall between the loop's two roads with its white cloth and end block, and the west side: the loop's wall back along the access road, the long strapped tyres with their end blocks, the drift crowd's fences, stand, lounge, tents and flags |
 | `pit` | on a timed lap of the circuit | its concrete pit wall with the fence, the belted tyres before it |
-| `rx` | for a car on the rallycross's way | the black strapped wall over the start straight, the white barriers on the verge, the printed cloth down the near wall's back (`dmback`), its face bare black belt with one white strip (`dmstrip`) before the white end; the loop's wall printed from end to end and on over the lawn in the west, one short block on the point of the grass by the access road |
+| `rx` | for a car on the rallycross's way | its own straight tyre wall at the apex of the first S with the strapped block it ends in, a second one behind it, the white barriers on the verge; the loop's wall printed from end to end and on over the lawn in the west, one short block on the point of the grass by the access road |
 | `crowd` | else | the drift event's crowd triangle with its printed belts |
 | `loop` | on a drift run that has turned into the loop | the loop's wall over the start straight, the cloth row by the stands |
 
@@ -235,6 +235,11 @@ other way, and the gates to the speedway lie across the road.
   Its first corner too, by the pits (the same day; he, with pictures: "frist corner turnign left looks different in vids"): one smooth black wall with big round signs runs before the pit wall's last stretch and round past its
   end (`BLACK` in `corner.py`, `rxblack` in `blender/packs.py`; its end solved out of two frames' cameras to a metre), the tall fence goes on behind it, the kerb begins at its end and widens round the point (a kerb's tenth
   figure in `rx/survey.py`), and between it and the loop's wall (`OPEN`) it is open tarmac back to the lane behind the pits, where the photo of 2016 has lawn (a `paved` area in `survey/sec6.json`: no tile painted).
+  And the wall at the apex of its first S (the same day; he, with eight pictures: "it is a straight wall with a specifc endign in the apex ... pay special attention to the tire wall shape and location in the apex"):
+  the drift's near wall, which bends round the loop, is away in a rallycross and a dead straight one of 40 m stands there (`STRAIGHT` in `corner.py`, off the widest picture, its camera solved by the lower green's corners
+  and the straight's white lines, to a metre): smooth black sheets, two rows of tyres half a tyre apart, a row of pale concrete behind (`rxnear` in `blender/packs.py`), and at the apex a block of three rows in tight belt
+  with a white panel over a red foot (`rxnearend`). Before its face lies old tarmac (a `paved` area in `survey/sec6.json`) with flat red and white blocks along its edge (`FLAT`). The rallycross's border is as it was: its limit
+  there runs behind the walls (`src/race/bikrxrelax.js`).
   What is half up stops nobody, and nothing comes up within 3.4 m of the car. Nothing solid may stand in the access road's two openings nor in the gates to the speedway (`../between/README.md`).
 - **Order** after a change in `corner.py`: `rx/course.py`, `rx/ground.py`, `drift/course.py`, `blender/drift.py` (bakes `blender/packs.py`, the strapped walls, end blocks, cloths and the marquee, too), `blender/loop.py`, then the three plans in
   this order, `plan.py`, `rx/plan.py`, `drift/plan.py`; `drift/rubber.py`, `rx/line.py` and `rx/marks.py` if a course moved. Raise `RUN_V` with a moved zone.

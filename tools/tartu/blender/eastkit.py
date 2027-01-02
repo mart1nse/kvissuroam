@@ -12,6 +12,7 @@ read by eye off the Land Board's slanted air photos, straightened (tools/tartu/s
   w window  d door  D glass door  g garage door (sections)  b boarded door  t glazing down to the terrace  v louvre  h heat pump  z a strip in another stuff: z0-4@2.6-9/7a5c48:upright
   /2x1 how many panes across and up
 """
+import json
 import math
 import os
 import re
@@ -19,7 +20,7 @@ import sys
 
 import numpy as np
 import shapely
-from shapely.geometry import LineString, Point, Polygon
+from shapely.geometry import LineString, MultiPoint, Point, Polygon
 
 from tartu import Kit, Leaf, M, Site, Turn, dim, mixed              # noqa: F401
 import parts
@@ -33,6 +34,8 @@ ONE = re.compile(r'([a-zA-Z])(-?[\d.]+)-([\d.]+)(?:@(-?[\d.]+)-([\d.]+))?(?:/(\S
 DEF = dict(w=(0.9, 2.2), d=(0.05, 2.15), D=(0.05, 2.2), g=(0.0, 2.3), b=(0.0, 2.3), t=(0.08, 2.25), v=(0, 0), h=(0.25, 1.0), z=(0, 20))
 G = lambda x, z: float(M.ground(x, z))
 _sq = {}
+ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..')
+ROADS = []
 
 
 def calm(c, t):
@@ -184,7 +187,7 @@ def _half(A, C, D, r=1e4):
 
 
 class East:
-    def __init__(self, S): self.S, self.k, self.f = S, Kit(S.y0), Kit(S.y0); self.n = 0; self.said = []
+    def __init__(self, S): self.S, self.k, self.f = S, Kit(S.y0), Kit(S.y0); self.n = 0; self.said = []; self.laid = []
     def save(self, **o): self.S.save(dict(main=self.k, fine=self.f)); print(self.S.name, self.n, 'homes', *self.said, sep='\n  ')
 
     def home(self, base, x, z, wall=0xe8e4da, part='plaster', roof=(0x5a5657, 'tile'), W=None, frame=0xf1efea, sill=0xc2beb6, plinth=(0.3, 0xa8a49c), eaves=0.45, verge=0.3, fascia=None,
@@ -362,6 +365,25 @@ class East:
     # ---- what stands round a home. `w` a wall as home() hands them back, s0, s1 metres along it, out metres away from it
     def of(self, w): return self.S.turn(self.k, (w['x'], w['z']), math.degrees(math.atan2(w['uz'], w['ux'])), self.f)
     def xz(self, w, s, out=0.0): return w['x'] + w['ux'] * s + w['nx'] * out, w['z'] + w['uz'] * s + w['nz'] * out
+    def off(self, x, z, r):
+        """A garden thing's own spot, or the nearest one beside it where it stands on no street (nor the walk of one of the estates'), in no house and on no other thing."""
+        ROADS[:] = ROADS or [(LineString([q[:2] for q in y['pts']]), y['w'] / 2, 2.6 if (y.get('name') or '').split(' ')[0] in ('Ratsu', 'Kaariku', 'Vankri', 'Hobunurme') else .3)
+                             for y in json.load(open(os.path.join(ROOT, 'public/data/vectors.json')))['roads'] if len(y['pts']) > 1 and any(7000 < q[0] < 9400 and 2900 < q[1] < 4900 for q in y['pts'])]
+        L = [(l, w + e + r) for l, w, e in ROADS if l.distance(Point(x, z)) < w + e + r + 12]; H = []
+        ok = lambda u, v: all(l.distance(Point(u, v)) > d for l, d in L)
+        if not L or ok(x, z): self.laid.append((x, z, r)); return x, z
+        for k in {(int((x + a - M.G) // M.S), int((z + b - M.G) // M.S)) for a in (-30, 30) for b in (-30, 30)}:
+            s = W_.load(k)
+            for a, e in W_.houses(s):
+                h = MultiPoint(s['P'][a:e][:, [0, 2]]).convex_hull
+                if h.distance(Point(x, z)) < 25: H.append(h)
+        for d in np.arange(.5, 14, .5):
+            for a in range(0, 360, 15):
+                u, v = x + d * math.cos(math.radians(a)), z + d * math.sin(math.radians(a)); p = Point(u, v)
+                if ok(u, v) and all(h.distance(p) > r + .7 for h in H) and all(math.hypot(u - q[0], v - q[1]) > r + q[2] + .5 for q in self.laid):
+                    print(f'  {x:.0f},{z:.0f} stood on a street: {d:.1f} m aside'); self.laid.append((u, v, r)); return u, v
+        raise SystemExit(f'nowhere to put the thing at {x}, {z}')
+
     def put(self, x, z, deg=0.0): return self.S.turn(self.k, (x, z), deg, self.f), G(x, z)
 
     def canopy(self, w, s0, s1, out, h=2.5, col=0x5a5657, post=0xe9e6df, fall=.3, posts=2, sheet='metal'):
@@ -380,7 +402,7 @@ class East:
 
     def shed(self, x, z, deg, l, w, h=2.1, col=0x8c7a68, part='upright', roof=0x55524f, rise=.5, door=0xe9e6df, doors=1, mono=False):
         """A garden shed, l along deg; its door in the long side to the right."""
-        T, g = self.put(x, z, deg); L, B = l / 2, w / 2; y = g + h; n0 = len(self.k.f); p = part.replace('upright', 'boards'); lo = min(G(x + a, z + b) for a in (-B, B) for b in (-B, B)) - .3
+        x, z = self.off(x, z, math.hypot(l, w) / 2); T, g = self.put(x, z, deg); L, B = l / 2, w / 2; y = g + h; n0 = len(self.k.f); p = part.replace('upright', 'boards'); lo = min(G(x + a, z + b) for a in (-B, B) for b in (-B, B)) - .3
         hn, hs = (rise, 0) if mono else (0, 0); rt = 0 if mono else rise
         T.face(p, [(-L, B, lo), (L, B, lo), (L, B, y + hs), (-L, B, y + hs)], col, (0, 1, 0)); T.face(p, [(-L, -B, lo), (L, -B, lo), (L, -B, y + hn), (-L, -B, y + hn)], col, (0, -1, 0))
         for u in (-1, 1): T.face(p, [(u * L, -B, lo), (u * L, B, lo), (u * L, B, y + hs), *([] if mono else [(u * L, 0, y + rt)]), (u * L, -B, y + hn)], dim(col, .96), (u, 0, 0))
@@ -395,7 +417,7 @@ class East:
         self.S.solid(x, z, deg, l / 2, w / 2, y)
 
     def glasshouse(self, x, z, deg, l=4, w=2.5, h=1.7):
-        T, g = self.put(x, z, deg); L, B = l / 2, w / 2; y = g + h; t = y + .7; c = 0xd9dad6
+        x, z = self.off(x, z, math.hypot(l, w) / 2); T, g = self.put(x, z, deg); L, B = l / 2, w / 2; y = g + h; t = y + .7; c = 0xd9dad6
         for v in (-1, 1): T.face('clear', [(-L, v * B, g), (L, v * B, g), (L, v * B, y), (-L, v * B, y)], 0xdfe6e0, (0, v, 0)); T.face('clear', [(-L, v * B, y), (L, v * B, y), (L, 0, t), (-L, 0, t)], 0xdfe6e0, (0, v * .7, B))
         for u in (-1, 1): T.face('clear', [(u * L, -B, g), (u * L, B, g), (u * L, B, y), (u * L, 0, t), (u * L, -B, y)], 0xdfe6e0, (u, 0, 0))
         for u in np.linspace(-L, L, max(2, round(l / 1.0) + 1)): T.tube('metal', [(u, -B, g), (u, -B, y), (u, 0, t), (u, B, y), (u, B, g)], .025, c, 4)
@@ -403,7 +425,7 @@ class East:
         self.S.solid(x, z, deg, L, B, y)
 
     def trampoline(self, x, z, r=1.8):
-        T, g = self.put(x, z); n = 16; R = lambda q, y: [(q * math.cos(i * math.tau / n), q * math.sin(i * math.tau / n), y) for i in range(n + 1)]
+        x, z = self.off(x, z, r); T, g = self.put(x, z); n = 16; R = lambda q, y: [(q * math.cos(i * math.tau / n), q * math.sin(i * math.tau / n), y) for i in range(n + 1)]
         T.face('wood', R(r * .84, g + .8)[:-1], 0x3b3a3c, (0, 0, 1)); a, b = R(r, g + .82), R(r * .82, g + .84)
         for i in range(n): T.face('paint', [a[i], a[i + 1], b[i + 1], b[i]], 0x7f9a78, (0, 0, 1))
         T.tube('metal', a, .03, 0x9a9b9c, 4)
@@ -413,11 +435,11 @@ class East:
         self.S.post(x, z, r, g + 2.4)
 
     def pool(self, x, z, r=2.2, h=1.1, col=0xb9c4c0):
-        T, g = self.put(x, z); T.lathe('sheet', 0, 0, [(r, g - .1), (r, g + h), (r - .12, g + h), (r - .12, g + h - .15)], col, 20, cap=False); n = 20
+        x, z = self.off(x, z, r); T, g = self.put(x, z); T.lathe('sheet', 0, 0, [(r, g - .1), (r, g + h), (r - .12, g + h), (r - .12, g + h - .15)], col, 20, cap=False); n = 20
         T.face('pool', [((r - .1) * math.cos(i * math.tau / n), (r - .1) * math.sin(i * math.tau / n), g + h - .15) for i in range(n)], 0x9fc4c4, (0, 0, 1)); self.S.post(x, z, r, g + h)
 
     def table(self, x, z, deg=0, col=0x8c7358):
-        T, g = self.put(x, z, deg); F = T.small(); F.box('wood', -.9, .9, -.38, .38, g + .7, g + .75, col, '')
+        x, z = self.off(x, z, 1.1); T, g = self.put(x, z, deg); F = T.small(); F.box('wood', -.9, .9, -.38, .38, g + .7, g + .75, col, '')
         for v in (-.72, .72): F.box('wood', -.9, .9, v - .14, v + .14, g + .42, g + .46, col, '')
         for u in (-.65, .65): F.bar('wood', (u, -.72, g + .05), (u, .2, g + .7), .07, .07, dim(col, .85)); F.bar('wood', (u, .72, g + .05), (u, -.2, g + .7), .07, .07, dim(col, .85)); F.box('wood', u - .035, u + .035, -.8, .8, g + .36, g + .43, dim(col, .85), '')
 
@@ -431,7 +453,7 @@ class East:
 
     def logs(self, x, z, deg, l=3, h=1.3, d=.5):
         """Split firewood under a strip of roof."""
-        T, g = self.put(x, z, deg); T.box('wood', -l / 2, l / 2, -d / 2, d / 2, g, g + h, 0xa98f6d, 'b'); F = T.small(); rr = np.random.RandomState(int(abs(x) * 7 + abs(z)))
+        x, z = self.off(x, z, l / 2); T, g = self.put(x, z, deg); T.box('wood', -l / 2, l / 2, -d / 2, d / 2, g, g + h, 0xa98f6d, 'b'); F = T.small(); rr = np.random.RandomState(int(abs(x) * 7 + abs(z)))
         for i in range(int(l / .19)):
             for j in range(int(h / .17)):
                 u, y, q, c = -l / 2 + .1 + i * .19 + (.05 if j % 2 else 0), g + .09 + j * .17, .07 + .018 * rr.rand(), mixed(0xc9ac84, 0x93795c, rr.rand()); F.face('wood', [(u + q * math.cos(a), d / 2 + .015, y + q * math.sin(a)) for a in (.3, 1.5, 2.7, 3.9, 5.1)], c, (0, 1, 0))

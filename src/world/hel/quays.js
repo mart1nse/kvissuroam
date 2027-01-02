@@ -12,7 +12,7 @@ import { DATA as CITY_DATA, NEW_PREVIEW, RIGA } from '../../city.js';
 import { jobs } from '../../jobs.js';
 import { haze, still } from '../../still.js';
 import { TILES, askTiles, tiled, tilesReady } from '../tiles.js';
-import { unpacked } from '../tln/greenfile.js';
+import { unzipped } from '../../unzip.js';
 import { cardOnly } from '../cardonly.js';
 
 const DATA = `${CITY_DATA}quays/`, S = 640, G0 = -800;
@@ -90,7 +90,7 @@ async function ask(s) {
   if (!has.has(key)) return null;
   return fetch(`${DATA}${key}.bin`).then(async (r) => {
     if (!r.ok) throw new Error(r.status);
-    squares.set(s.sx * 1000 + s.sz, read(await unpacked(await r.arrayBuffer()), G0 + s.sx * S, G0 + s.sz * S));
+    squares.set(s.sx * 1000 + s.sz, read(await unzipped(await r.arrayBuffer()), G0 + s.sx * S, G0 + s.sz * S));
   }).catch((e) => console.warn(`quays ${key}: ${e.message}`));
 }
 

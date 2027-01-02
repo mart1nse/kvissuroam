@@ -94,6 +94,7 @@ const RULES = {
   'window-size': 'The renderer or the camera sized from innerWidth/innerHeight: the picture\'s size comes from fitView in main.js only (29 Nov).',
   'loose-picture': 'A picture file of over a megapixel in public/ with no .ktx2 beside it: pack it for the card (tools/bake/ortho-ktx2.mjs, basisu) or make it smaller. A JPG is 4 bytes a pixel on the card; KTX2 ETC1S an eighth to a quarter.',
   'cut-out-of-file': 'A piece cut out of a picture by createImageBitmap(file, x, y, w, h): given a file, each call unpacks the whole of it anew, and Safari\'s engine keeps every one of those as long as the piece is there (the towns\' plants: 60 MB of an iPhone\'s page for the 1.7 it draws, 26 Dec). Unpack the file once, cut the pieces out of that and close it: src/world/leafpic.js.',
+  'own-unzip': 'A packed file opened by a DecompressionStream of its own: `await unzipped(buf)` of src/unzip.js does it, one file after another, and lets every piece go at once. The short way has each file four times over in an iPhone\'s browser, and all that came together (130 MB in the middle of a jump into Riga\'s Old Town, 2 Jan 2027).',
   'model-pictures': 'A GLB\'s pictures over its 16 Dec total (a new model: over 6.5 megapixels, or a picture over 2048 on a side). A car body is one 2048 picture and small ones (the car skill); every megapixel is 4 MB on a phone\'s card, and twice while it is unpacked.',
 };
 
@@ -105,6 +106,8 @@ for (const f of SRC) {
   if (r !== 'src/warm.js') add('compile-in-frame', r, count(b, /\brenderer\.compile\(/g));
   add('fixed-big-canvas', r, count(b, /\.(?:width|height)\s*=\s*(?:\d{5,}|[1-9]\d{3})\s*[;,)\n]/g) + count(b, /new OffscreenCanvas\(\s*[1-9]\d{3}\b/g) + count(b, /\bcanvas\(\s*[1-9]\d{3}\s*[,)]/g));
   if (r !== 'src/world/leafpic.js') add('cut-out-of-file', r, count(b, /\bcreateImageBitmap\((?:[^,(){}]|\([^()]*\))+(?:,(?:[^,(){}]|\([^()]*\))+){4}/g));
+  // (replay.js opens one short replay, baked.js is the car worker's and its text stands for the parked cars' files)
+  if (!['src/unzip.js', 'src/race/replay.js', 'src/cars/models/legends/baked.js'].includes(r)) add('own-unzip', r, count(b, /\bnew DecompressionStream\(/g));
   if (r !== 'src/main.js') add('window-size', r, count(b, /setSize\([^)]*\binner(?:Width|Height)/g) + count(b, /\.aspect\s*=\s*[^;\n]*\binner(?:Width|Height)/g));
   // functions too big for the browser's fast code (any named function whose text is long enough to come near)
   for (const m of b.matchAll(/\b(?:async\s+)?function\s*\*?\s*([A-Za-z_$][\w$]*)\s*\(/g)) {

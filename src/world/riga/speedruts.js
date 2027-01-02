@@ -5,6 +5,8 @@
 //   at(x, z)     metres over the ground, 0 off the shale and until its file is in: a bump of the world's
 //   even(x, z)   the same over some 40 cm, what is drawn
 //   tug(out, ...) every step of the physics (src/cars/physics.js): the push to the car's right on its front and its rear axle, out[0], out[1], as a share of the weight there
+import { unzipped } from '../../unzip.js';
+
 export const RUTS = !/[?&]swruts=0/.test(globalThis.location?.search || '');
 const ALONG = 2048, OUT = 128, WIDE = 16, UP = 1 / 2000, SOFT = 1.8, STEEP = 0.15, FOOT = 0.1;     // (points along the lap and out over WIDE m, m a step; the steepest side that counts, half of what a tyre looks across)
 
@@ -50,7 +52,7 @@ export function createRuts({ find, L, RX, RZ, WL, WR }) {
         const r = await fetch(`${import.meta.env.BASE_URL}data/riga/bake/speedway-ruts.bin`);
         if (!r.ok) throw new Error(`${r.status}`);
         let b = await r.arrayBuffer();
-        if (new Uint8Array(b, 0, 1)[0] === 0x1f && b.byteLength !== ALONG * OUT) b = await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+        if (new Uint8Array(b, 0, 1)[0] === 0x1f && b.byteLength !== ALONG * OUT) b = await unzipped(b);
         if (b.byteLength !== ALONG * OUT) throw new Error('not whole');
         H = new Uint8Array(b);
       } catch (e) { gone = true; console.warn('speedway-ruts.bin', e?.message || e); }

@@ -229,11 +229,12 @@ function lineMaterial(sheet, K) {
   m.customProgramCacheKey = () => `${K.name} lines`;
   return m;
 }
-// the liveries' picture, as sharp as the device wants it (a phone's made half as wide by the browser, beside the page), packed for the card
+// the liveries' picture, as sharp as the device wants it (a phone has files of its own half as wide, tools/bake/leaf-small.py: an iPhone's browser unpacks the whole
+// of a picture first when it is asked for a smaller one, 29 MB in the middle of a jump into Riga's Old Town, 2 Jan 2027), packed for the card
 function* picture(K, k) {
   const files = K.pictures || [[K.picture, K.size[1]]];
   let bits;
-  Promise.all(files.map(([name, high]) => fetch(`${DATA}bake/${name}.webp`).then((r) => (r.ok ? r.blob() : Promise.reject(new Error(`${r.status}`)))).then((b) => createImageBitmap(b, k < 1 ? { resizeWidth: K.size[0] * k, resizeHeight: high * k, resizeQuality: 'high' } : undefined)))).then((b) => { bits = b; }, (e) => { bits = null; console.warn(`${K.name}: the trams' picture could not be loaded (${e.message})`); });
+  Promise.all(files.map(([name]) => fetch(`${DATA}bake/${name}${k < 1 ? '-s' : ''}.webp`).then((r) => (r.ok ? r.blob() : Promise.reject(new Error(`${r.status}`)))).then((b) => createImageBitmap(b)))).then((b) => { bits = b; }, (e) => { bits = null; console.warn(`${K.name}: the trams' picture could not be loaded (${e.message})`); });
   while (bits === undefined) yield 'wait';
   if (!bits) return white();
   yield 'frame';

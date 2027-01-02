@@ -8,21 +8,17 @@
 import * as THREE from 'three';
 import { jobs } from '../jobs.js';
 import { canvasPage, frontPacking } from './packfront.js';
+import { unzipped } from '../unzip.js';
 
 const MADE = 3;                                                  // (raise it when the files change: a browser keeps what it has)
 const files = new Map();
 
-async function unpacked(r) {
-  if (!r.ok) throw new Error(r.status);
-  const b = await r.arrayBuffer(), u = new Uint8Array(b, 0, 2);
-  return u[0] === 0x1f && u[1] === 0x8b ? new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : b;
-}
 export function* figureSteps(name, small = false) {
   let f = files.get(name);
   if (!f) {
     files.set(name, f = { name, ready: false, failed: false });
     const at = `/data/heroes/${name}`;
-    Promise.all([fetch(`${at}.bin?v=${MADE}`).then(unpacked), fetch(`${at}.webp?v=${MADE}`).then((r) => { if (!r.ok) throw new Error(r.status); return r.blob(); }).then((b) => createImageBitmap(b))])
+    Promise.all([fetch(`${at}.bin?v=${MADE}`).then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then(unzipped), fetch(`${at}.webp?v=${MADE}`).then((r) => { if (!r.ok) throw new Error(r.status); return r.blob(); }).then((b) => createImageBitmap(b))])
       .then(([buf, img]) => { f.buf = buf; f.img = img; }).catch((e) => { console.warn('hero stays plain:', name, e.message); f.failed = true; });
     while (!f.buf && !f.failed) yield 'wait';
     if (f.failed) return null;

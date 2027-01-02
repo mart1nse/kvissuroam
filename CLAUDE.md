@@ -169,6 +169,14 @@ line and again before the PR. The sections under it say why and how; this is wha
     `src/world/leafpic.js`, for any picture of leaves with its own smaller copies under it). `createImageBitmap(file, x, y, w, h)` unpacks the whole file for each piece, and that engine
     keeps every one of those as long as the piece is there: the towns' plants were 60 MB of such a page from its first drive away from a lap, for the 1.7 it draws. light-lint fails
     another. A phone has a file without the largest copy (`-s.webp`): after a new bake of `greens`, `plants` or `creeper` run `python3 tools/bake/leaf-small.py`.
+  - A packed file is opened by `await unzipped(buf)` (`src/unzip.js`; 2 Jan 2027, Martin: "iphone 13 chroem refresh when going to old town in riga"): one after another, each piece let go at once. That engine frees a list of
+    numbers only when it next clears up, some hundreds of MB later, and the short way (`new Response(stream).arrayBuffer()`) has each file there four times over: 130 of the 325 MB that a jump into the Old Town put on the page.
+    A list nobody wants any more and nothing else looks into goes at once by `drop(buf)`. A Blender place's file stays packed until its build is near (`openBake` in `src/world/tln/bake.js`), so a new place needs nothing for it. light-lint
+    fails another `DecompressionStream`.
+  - A picture a phone draws smaller is a file of that size (`-s.webp`; the same day): `createImageBitmap(blob, { resizeWidth })` unpacks the whole of it there first, 29 MB for Riga's trams and trains in the middle of that
+    jump. After a new paint of a city's trams or trains `python3 tools/bake/leaf-small.py` too (light-lint says so).
+  - What a worker draws on a canvas of the page waits for the page's word before its next picture (the line of the loading screen, `index.html`; the same day, #2973): that engine hands each one over as a whole copy, which stays until
+    the page has a moment for it. 1,483 MB at most in a start for two days, in every city, 1,088 since.
   - No sheet as big as the screen lies over the 3D view: it is 10 MB there, two or three times over while it changes. Each thing on `#hud` and
     `#touch` has a small one of its own (`src/style.css`, iPhones and iPads alone), and those two have none.
   - What the screen has said and is sent only later is kept in the browser until the server has answered it, and what a page did not live to send the next one sends (the same
@@ -3281,7 +3289,8 @@ artsy vaporwave look ... llight falling through the trees in a dramatic way ... 
 `?riga=1&city=riga`, 514 map squares inside his outline; `RIGA`, `RIGA_FLAG` in `src/city.js` (`&blender=0` the plain map). `tools/riga/README.md` has the frame, every source
 and all tools in order, `tools/riga/parts/` each part's. A key of its own: `?fin=1` does not show it, and no other page lists it.
 - Its pages send nothing to /stats while it is hidden, but an iPhone's page of it that died leaves its one line there (30 Dec 2026; `dtx` in `/api/stats?days=N`, shown nowhere): as `dth`, but what was being built is `t3`
-  at the speedway, `t2` the rallycross, `t1` the circuit, `t0` elsewhere, then the graphics level (`hiddenAt` in `src/main.js`).
+  at the speedway, `t2` the rallycross, `t1` the circuit, `t0` elsewhere, then the graphics level (`hiddenAt` in `src/main.js`), and `h` with a number where the browser gave
+  that page no process of its own: how many changes of page the one it is in has seen since it was new (2 Jan 2027).
 - Made as Helsinki was, of the city's own open data (laser scan, 3D houses, land register, OpenStreetMap), so a fault is mended in a tool or its list and the squares made
   again, never in the game: a house's look is a line in `tools/riga/looks.txt`, a street's width and kerb height `widths.py`, a brook on a slope `BROOKS` in `ground.py`.
 - Its five points are the House of the Blackheads, the Freedom Monument, the Central Market, the National Library and Alberta iela (stars in `PLACES` in `src/world/riga/world.js`):

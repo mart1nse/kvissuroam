@@ -228,6 +228,7 @@ any second: from the clock all players share and nothing else, so everybody sees
     python3 -I tools/riga/boats.py                            15 s: the boats' rounds under the bridges -> public/data/riga/boats.json
     <venv python> tools/riga/blender/trams.py                 1 min: the trams' paint, dirt and shade baked into one picture -> public/data/riga/bake/trams.webp
     <venv python> tools/riga/blender/trains.py                2 min: the trains' the same way -> public/data/riga/bake/trains.webp
+    python3 tools/bake/leaf-small.py                          some seconds, after either: the same pictures half as wide and high for phones -> trams-s.webp, trains-s.webp (light-lint asks for it)
     <venv python> tools/riga/blender/lines.py                 15 s: the sections and the boats, near, middle and far -> public/data/riga/bake/lines.bin
 
 - A tram is three sections (an old one two cars, a train four or five), each stood on two points of its line: a wrong place is mended in `lines.py`, a wrong shape of a tram

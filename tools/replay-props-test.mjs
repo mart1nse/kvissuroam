@@ -61,7 +61,8 @@ if (C.rows) check(s.up === 1, 'a rallycross replay: the rows stand from its firs
 await wait(1500);
 s = await S();
 check(s.halo === 'all' && !s.edges, 'its own glowing edges all round, the circuit\'s none', s);
-if (C.rows) check(s.off === own.off, 'and none of the rows is solid', s.off);
+// (at least as many walls let a car through as before: Biķernieki's soft walls that stand for whoever just comes by are not met while one watches either, bikswitch.js)
+if (C.rows) check(s.off >= own.off, 'and none of the rows is solid', [s.off, own.off]);
 const least = await p.evaluate(async () => { let m = 1, n = 0; const o = __game.mp().replay; for (const f of [0.1, 0.35, 0.6, 0.85, 0.2]) { o.rp.t = o.rp.ms / 1000 * f; for (let k = 0; k < 12; k++) { await new Promise((r) => requestAnimationFrame(r)); m = Math.min(m, S().up ?? 1); n++; } } return { m, n }; });
 if (C.rows) check(least.m === 1, 'wound along the lap: they stay', least);
 await p.keyboard.press('Space'); await wait(700);

@@ -23,7 +23,7 @@ const cut = BASE.glsl.indexOf('#ifdef STONY'), end = BASE.glsl.indexOf('void bea
 const now = { pic: null, was: null, at: new THREE.Vector4(), have: 0, deep: 0 };
 
 export const WORLD_BEAMS = {
-  defines: BASE.defines, size: BASE.size,
+  defines: { ...BASE.defines, WORLDLIT: '' }, size: BASE.size,
   uniforms: () => { const b = BASE.uniforms(), u = { uBeams: b.uBeams, tWorld: { value: null }, tWorldWas: { value: null }, uWorldAt: { value: new THREE.Vector4() }, uWorldHave: { value: 0 } }; for (const k of ['tStones', 'uMapX', 'uMapZ', 'uStony']) if (b[k]) u[k] = b[k]; return u; },
   glsl: /* glsl */ `
 uniform float uBeams, uWorldHave;
@@ -46,6 +46,21 @@ void beamsAt(vec3 v, float d, out vec3 now, out vec3 was) {
   if (uWorldHave > 0.0) { vec4 s = uWas * vec4(v, 1.0); vec2 u = s.xy / s.w * 0.5 + 0.5; if (s.w > 0.0 && all(greaterThan(u, vec2(0.0))) && all(lessThan(u, vec2(1.0)))) was = textureLod(tWorldWas, u * uSize / (2.0 * uWorldAt.xy), 0.0).rgb; }
   // (where the light differs from one dot to the next, the last frame's looked at other leaves: its difference to this one's says nothing of how the beams went on, and what is kept is left as it is)
   was = mix(was, now, smoothstep(0.15, 0.45, (hi - lo) / (hi + 0.02)));
+}
+// The same light for each of two surfaces that meet here: on the one that c lies on (it faces n), and on what stands out of it (src/temporal.js, where a wall meets the pavement)
+void beamsApart(ivec2 at, vec3 c, vec3 n, float off, out vec3 own, out vec3 far) {
+  own = far = vec3(0.0);
+  float a = 1e-6, b = 1e-6;
+  ivec2 end = ivec2(uSize) - 1, last = ivec2(uWorldAt.xy) - 1, mid = at >> 1;
+  for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
+    ivec2 m = clamp(mid + ivec2(i, j), ivec2(0), last), q = min(m * 2 + ivec2(uWorldAt.zw), end);
+    vec2 d = vec2(q - at);
+    float w = exp(-0.5 * dot(d, d)), e = abs(dot(n, spot(q) - c));
+    vec3 one = texelFetch(tWorld, m, 0).rgb;
+    if (e < off) { own += one * w; a += w; } else { w /= 1.0 + e * e * 100.0; far += one * w; b += w; }
+  }
+  own /= a; far /= b;
+  if (a < 1e-5) own = far; else if (b < 1e-5) far = own;
 }
 `,
   // (the same call as the plain lamps': where the picture lies, and which stones this frame shows)
@@ -89,6 +104,7 @@ uniform vec4 uWall[${WALLS}], uWallK[${WALLS}], uWallAt[${WALLS}];      // a wal
 ${BEAM}
 // (by the frame's own dots, never by shares of the screen: where the frame's height is odd, this picture's middle row looked right between two rows of dots, a real card
 // took one row for both, the road there faced the eye and a bright line lay across it before the car, on in one frame and off in the next; 30 Dec 2026, Martin, in Rapla)
+float deepAt(ivec2 q) { return texelFetch(tDepth, clamp(q, ivec2(0), textureSize(tDepth, 0) - 1), 0).r; }
 vec3 spotAt(ivec2 q) {
   ivec2 size = textureSize(tDepth, 0);
   vec4 e = uInv * vec4((vec2(q) + 0.5) / vec2(size) * 2.0 - 1.0, min(texelFetch(tDepth, clamp(q, ivec2(0), size - 1), 0).r, 0.99999) * 2.0 - 1.0, 1.0); return e.xyz / e.w;
@@ -105,7 +121,11 @@ void main() {
   if (z >= uBeams) { outColor = vec4(0.0); return; }
   vec3 c = spotAt(at);
   vec3 r = spotAt(at + ivec2(1, 0)) - c, l = c - spotAt(at - ivec2(1, 0)), u = spotAt(at + ivec2(0, 1)) - c, o = c - spotAt(at - ivec2(0, 1));
-  vec3 n = cross(abs(r.z) < abs(l.z) ? r : l, abs(u.z) < abs(o.z) ? u : o); n /= max(length(n), 1e-9);
+  // (to which side the surface goes on as a plane, by two dots each way: what the depth picture holds runs straight along one. By the nearer of two neighbours alone the
+  // pavement's last row before a wall faced half the lamps, as the wall does)
+  vec4 k1 = vec4(deepAt(at + ivec2(1, 0)), deepAt(at - ivec2(1, 0)), deepAt(at + ivec2(0, 1)), deepAt(at - ivec2(0, 1)));
+  vec4 k2 = abs(vec4(deepAt(at + ivec2(2, 0)), deepAt(at - ivec2(2, 0)), deepAt(at + ivec2(0, 2)), deepAt(at - ivec2(0, 2))) - 2.0 * k1 + z);
+  vec3 n = cross(k2.x < k2.y ? r : l, k2.z < k2.w ? u : o); n /= max(length(n), 1e-9);
   vec4 here = texelFetch(tNow, at, 0);
   #ifdef WET
   float wet = 1.0 - here.a;

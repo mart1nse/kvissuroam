@@ -753,6 +753,13 @@ export class Lobby extends DurableObject {
       this.sql.exec("DELETE FROM meta WHERE k = 'board'");
       this.setMeta('riga-unchecked', '1');
     }
+    // One-off (Martin, 2 Jan 2027: "in bikernieki RX, delete only Juhannus laps"): that driver's three laps on the rallycross board,
+    // nobody else's and none of theirs on the other tracks (a copy is in the project's riga/removed-laps folder; no drive was kept of any).
+    if (this.city === 'riga' && !this.meta('cleanup-2027-01-02-rx')) {
+      this.sql.exec("DELETE FROM laps WHERE track = ? AND name = 'Juhannus' AND id IN (25, 26, 28)", RX_TRACK);
+      this.sql.exec("DELETE FROM meta WHERE k = 'board'");
+      this.setMeta('cleanup-2027-01-02-rx', '1');
+    }
     // One-off (Martin, 3 Dec 2026, "why dnf? i won"): honest quarter miles refused as "fast" after the strip opened,
     // read by the room's clock while the room stood still (src/race/dragrules.js SEEN_LAG). Each such time from the
     // launch on goes on the board as it was refused (its ET; reaction, splits and control not kept with a refusal),

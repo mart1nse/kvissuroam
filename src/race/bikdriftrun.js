@@ -42,4 +42,4 @@ export const COURSE = driftCourse({
 export const { ZONES, LEGS, GATE, FINISH, onCourse, wayAt, driftJudge, runOf, runTrail } = COURSE;
 export const FORK = DRIFT.fork;                           // m along it: where the loop leaves the circuit
 // what the board's server goes by (worker/driftruns.js); round: m, the corners of its zones' lights (driftzonelights.js)
-export const RULES = { ...COURSE, RUN_V, RUN_TOP, RUN_LEAST, track: 'driftrun', round: 0.35 };
+export const RULES = { ...COURSE, RUN_V, RUN_TOP, RUN_LEAST, track: 'driftrun', round: 0.35, lines: [DRIFT.line, DRIFT.finish] };      // (lines: the two bars of light across the road, where the scoring begins and ends)

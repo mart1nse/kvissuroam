@@ -3309,6 +3309,7 @@ and all tools in order, `tools/riga/parts/` each part's. A key of its own: `?fin
   `SKY_THEMES` in its `src/cities/<city>.js`. The page opens with STAR SILK (Martin, 30 Dec 2026: "super beautiful, lets put that one as default"; AFTER RAIN before). The wet streets are the look's `rain` (`RAIN_GLSL` in `src/world/terrain.js`, in the place of the
   tracks' damp picture, so the ground's program is a picture short of the card's 16 there; `wettop.js` the stone streets, pavements and tram strips), for the eye alone:
   the grip is the dry road's. `lamps` is how strongly the street lamps shine, in every city.
+  STAR SILK's own are his line of 2 Jan 2027 ("new riga defaults ( not bikernieki)"): a new line for the city goes into that style's `look`, one for the circuit into `biklook.js`.
   AFTER RAIN's own values are Martin's line of 28 Dec 2026 ("lets try new latvia defaults"): what differs from the page's own stands in that style's `look`, a phone's car mirror as it was.
   Their clouds no weather makes come as three files, each with its one piece, only to a page under a sky that has them (`dream`, `vision`, `galaxy` in a style; `src/sky/dreamclouds.js`; `tools/sky/README.md`, "The dream clouds"): a new
   formation goes into one of those, never into the live cities' great clouds. The galaxy's are lit in Blender with the sun behind them (`tools/sky/blendclouds.py`: a thin natural edge of silver, which our own light drew broad), move in
@@ -3444,6 +3445,7 @@ the sources, the tools in order and the checks.
 - What stands beside both tracks is worn and painted by one picture made in Blender (30 Dec 2026; Martin: "aim for the same realism as was with th erx inner corner tires and grass"; `blender/gear.py`, laid on
   by `dress.py`): a new thing takes the usual paints and has it by itself, no picture of its own. And it falls by its weight in `src/world/riga/bikloose.js`; one with boxes in the plan names them in `FEET` there.
 - The forest is the laser's trees one by one. Something that stands up by itself (a mast, a stand) reads as a tree there: `plan.py` says where none may stand.
+- The houses, containers and yards on the left after the spawn are one recipe, `tools/riga/blender/bikyard.py` (2 Jan 2027, Martin; its README, "The houses on the left after the spawn"); what the laser took for trees on their roofs is left out there (`fell`, and `BARE` in `tools/race/track-woods.py`).
 - The recordings and street photographs are for looking at only; no people, no real firm's name, the graffiti all invented.
 - Its beds of loose sand and pebbles hold a car back and lie in soft waves it nods and leans over (30 Dec 2026, Martin; `src/world/riga/biksand.js`; `?biksand=0`), since 31 Dec so hard that no car gathers speed there (the drag grows with speed): by each wheel's own place (`world.verge`), on every device alike, and the ground's
   program lights the same waves, so a figure is changed there alone. A new bed is a `gravel` or `sand` area of the plan. Not the rallycross's fields nor the speedway. `node tools/bik-sand-test.mjs` (no page, seconds).
@@ -3507,6 +3509,8 @@ frunitture to be event specific". The Riga round's course of July 2026, 476 m, s
   soon as i have not turned to the dirft bend"), and on a run the rallycross's panel keeps quiet, as the loop is driven against that track's way (`hidden` and `onrx` in `src/main.js`): `bikernieki-drift-test.mjs only=ways`.
   H after a drift goes to the drift's start whatever way the car looks by then (`lastDrift` in `src/main.js`; the same day, he: "if i finish a drift and click H then it puts me on rallycross"), until the car is 45 m from the
   course, on a rallycross lap or put elsewhere. And a zone along a border is one even strip (`even_strip` in `drift/course.py`), its corners softened by `round` in the rules: never each edge drawn by itself.
+  The gold edge beside that strip lies on the strip's own outer side (the same day, he: "align the right yellow line also w the blue edge"; `driftEdges` in `src/world/riga/bikdrifthalo.js`). And where the scoring begins and ends a bar of light lies
+  across the road ("show drift finish line aswell"; `lines` of the rules, read by `driftzonelights.js`): a course that hands over none, as Ahvenisto, draws what it drew.
 
 ## The Biķernieki speedway, behind `?riga=1` (27 Dec 2026)
 Martin, with two recordings: "build also the speedway track. go frame by frame and all in blender". The shale oval beside the circuit's start straight, 383 m, track `speed` of Riga's room: laps and
@@ -3556,6 +3560,8 @@ switch of its own beside it, and a page without `NEW_LOOK` draws as it did.
   desktop flickering too. greass, marbles mainly"): told by the kept picture's mean there being the frame's. A wider bound for what is kept without asking that leaves a trail behind whatever goes by.
   And whatever corrects what is kept (`by`: a car's shade, its mirror in a wet street) believes a difference only where the kept mean over the frame's own pixels has it too (`byW`; the same day, Martin:
   "flickering in riga"): without that a tram's rails and wet stones in its mirror were a weave of dots. To see it follow a driving tram (`railLines().at` is its clock).
+  And where two surfaces meet without a step in depth (a wall and the pavement, a kerb, a sill) each is lit by itself (`meets` in `src/temporal.js`, `beamsApart`; the same day, Martin: "just a otuch remaining on the transomation form wall
+  to pavement"): told by the plane the point lies on, never by how far off it is. A way of facing worked out of a frame's depths goes to the side that runs on straight over two dots, or the last row of a pavement faces as its wall does.
 - Corner shade and the light between trees (`src/corner.js`; `&corner=0`; the look's `corner` CORNER SHADE and `airsun` LIGHT
   BETWEEN TREES): one pass at half the frame each way, out of the depths the frame leaves and the sun's shadow picture, a few
   reads a frame laid into a picture kept over the frames. On the rungs with the effects; the light on a computer with the sun's

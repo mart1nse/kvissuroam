@@ -188,6 +188,10 @@ void main() {
   // (what stands as far off as the pixel's middle, apart from what stands before or behind it: at a leaf's edge the lamps light the one and not the other)
   float own1 = 1.0 - texelFetch(tDepth, clamp(at, ivec2(0), end), 0).r, wo = 0.0;
   vec3 fineOwn = vec3(0.0), wideOwn = vec3(0.0);
+  #ifdef WORLDLIT
+  float shaded = 1.0;
+  vec2 bent = vec2(-2.0 * own1);      // (how far the depth is from running straight on here, along the picture and up it)
+  #endif
   #endif
   for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
     #ifdef FIVE
@@ -207,6 +211,10 @@ void main() {
     if (1.0 - zq < 1.12 * own1 && own1 < 1.12 * (1.0 - zq)) { fineOwn += c.rgb * w; wideOwn += c.rgb * v; wo += v; }
     #endif
     if (i == 0 && j == 0) zc = zq;
+    #ifdef WORLDLIT
+    if (j == 0 && i != 0) bent.x += 1.0 - zq;
+    if (i == 0 && j != 0) bent.y += 1.0 - zq;
+    #endif
   }
   wide /= ww;
   #ifdef CARLIT
@@ -226,6 +234,9 @@ void main() {
       fine.rgb *= k; wide.rgb *= k;
       #ifdef CARLIT
       fineOwn *= k; wideOwn *= k;
+      #ifdef WORLDLIT
+      shaded = k;
+      #endif
       #endif
       m1.xyz *= k; m2.xyz *= k * k; lo.xyz *= k; hi.xyz *= k;
     }
@@ -261,6 +272,33 @@ void main() {
     beamsAt(ec.xyz / ec.w, zc, lit, litWas);
     float zo = own1 * 1.12 > 1.0 - z ? zf : z;      // (the other side's depth: behind, or before)
     if (rim && zo < uBeams) { vec4 eo = uInv * vec4(at2, zo * 2.0 - 1.0, 1.0); beamsAt(eo.xyz / eo.w, zo, far, farWas); }
+    #ifdef WORLDLIT
+    // Where a wall meets the pavement there is no step in depth, but the one faces the lamps and the other lies flat. The point a frame looks at is the one's or the other's by turns, all
+    // nine were lit as that point, and what is kept was held to it: light and dark dashes changed places along the foot of every wall. So the nine are told apart by the plane
+    // the point lies on, and each part has its own light, as at an edge (2 Jan 2027, Martin: "just a otuch remaining on the transomation form wall to pavement")
+    bool meets = !rim && max(lit.r, litWas.r) > 0.01 && max(abs(bent.x), abs(bent.y)) > 0.001 * own1;
+    if (meets) {
+      vec3 c = spot(at), r = spot(at + ivec2(1, 0)) - c, l = c - spot(at - ivec2(1, 0)), u = spot(at + ivec2(0, 1)) - c, d = c - spot(at - ivec2(0, 1));
+      vec4 k1 = vec4(texelFetch(tDepth, min(at + ivec2(1, 0), end), 0).r, texelFetch(tDepth, max(at - ivec2(1, 0), ivec2(0)), 0).r, texelFetch(tDepth, min(at + ivec2(0, 1), end), 0).r, texelFetch(tDepth, max(at - ivec2(0, 1), ivec2(0)), 0).r);
+      vec4 k2 = abs(vec4(texelFetch(tDepth, min(at + ivec2(2, 0), end), 0).r, texelFetch(tDepth, max(at - ivec2(2, 0), ivec2(0)), 0).r, texelFetch(tDepth, min(at + ivec2(0, 2), end), 0).r, texelFetch(tDepth, max(at - ivec2(0, 2), ivec2(0)), 0).r) - 2.0 * k1 + zc);
+      vec3 n = cross(k2.x < k2.y ? r : l, k2.z < k2.w ? u : d); n /= max(length(n), 1e-9);
+      float off = 0.0004 * -c.z, w1 = 0.0;
+      vec3 f1 = vec3(0.0), v1 = vec3(0.0);
+      for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
+        #ifdef FIVE
+          if (i != 0 && j != 0) continue;
+        #endif
+        ivec2 q = clamp(at + ivec2(i, j), ivec2(0), end);
+        if (abs(dot(n, spot(q) - c)) > off) continue;
+        vec2 d = o + vec2(float(i), float(j));
+        float dd = dot(d, d), v = exp(-1.7 * dd);
+        vec3 one = texelFetch(tNow, q, 0).rgb;
+        f1 += one * exp(-2.3 * uFine * dd); v1 += one * v; w1 += v;
+      }
+      w1 /= ww;
+      if (w1 < 0.999) { rim = true; wo = w1; fineOwn = f1 * shaded; wideOwn = v1 * shaded / ww; beamsApart(at, c, n, off, lit, far); litWas = lit; } else meets = false;
+    }
+    #endif
     if (max(max(lit.r, litWas.r), far.r) > 0.01) {      // (less is under half a step of eight bits)
       vec3 mine = rim ? wideOwn / wo : wide.rgb;
       vec3 l = max(mine * mine, 1e-5), bare = litBy(l, lampS, lampK, dim), own = ownLight(l) * shyOf(bare), now3 = litBy(l, lampS + lit * own, lampK + lit.r, dim), was3 = litBy(l, lampS + litWas * own, lampK + litWas.r, dim);
@@ -276,6 +314,9 @@ void main() {
       // (ground lies flat, and the stones are this pixel's: taken off what is kept and laid on again at the end, they stay as sharp as they are)
       // Where the light is too faint for them to show they are not asked for
       float lies = mix(uStony.x, uStony.y, smoothstep(6.0, 22.0, -ec.z / ec.w)) * smoothstep(0.02, 0.06, max(lit.r, litWas.r));
+      #ifdef WORLDLIT
+      if (meets) lies = 0.0;
+      #endif
       if (lies > 0.0) {
         vec3 here = ec.xyz / ec.w, n = faceAt(at, here);
         lies *= smoothstep(0.86, 0.96, dot(n, uGround.xyz));

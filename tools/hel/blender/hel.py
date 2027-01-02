@@ -114,7 +114,7 @@ class Site(place.Place):
     def drop(self, base, x0, z0, x1, z1): self.plan['drop'].append([base, *R2((x0, z0, x1, z1))])
     def off(self, a, b, y): self.plan['bare'].append([*R2((*a, *b)), round(y, 2)])       # (the map's own wall from a to b, a on the left from the street, is not drawn up to y: src/world/tartu/bare.js)
     def clear(self, *poly): self.plan['clear'].append(R2([q for p in poly for q in p]))       # (no tree, bush or lamp of the map's inside)
-    def ground(self, kind, *poly): self.plan['ground'].append([kind, *R2([q for p in poly for q in p])])       # ('gravel', 'grass', 'setts', 'pavers', 'tarmac': the map's own ground there, for the eye and for the wheels)
+    def ground(self, kind, *poly): assert kind in ('gravel', 'grass', 'setts', 'pavers', 'tarmac'), kind; self.plan['ground'].append([kind, *R2([q for p in poly for q in p])])       # ('gravel', 'grass', 'setts', 'pavers', 'tarmac': the map's own ground there, for the eye and for the wheels)
     def plant(self, x, z, h, crown, kind): self.plan['trees'].append([*R2((x, z)), round(h, 1), round(crown, 1), 16 + kind])       # (a tree of the map's kinds, its stem met as any: src/trees/kinds.js)
 
     def save(self, kits, name=None, **o):

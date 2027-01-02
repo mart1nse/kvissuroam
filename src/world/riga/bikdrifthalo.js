@@ -6,6 +6,7 @@ import { createRxHalo } from '../prn/rxhalo.js';
 import DRIFT from './bikernieki-drift.json';
 
 const COLOURS = [new THREE.Color(0xff6c3a), new THREE.Color(0xffcf45)];
+const GAP = 0.15, LEAD = 8;                                    // m a zone's outline stands inside its border (drift/course.py); m over which the band comes onto a zone's own edge
 const FACE = 0.9, OPEN = 6.2, MOST = 11, LOOSE = 7.7;           // m the band stands off the loop's wall, past the rubber at its foot; half the road where nothing bounds it; no border further off than this; past this far inside the loop it is the apron's corner, no edge
 
 // where a line across the course from its middle meets a border: m, 0 none
@@ -51,6 +52,16 @@ export function driftEdges(circuit) {
     // (a step between two borders is led over some metres)
     for (let r = 0; r < 14; r++) for (let s = 1, p = Q[0]; s < len - 1; s++) { const v = (p + Q[s] * 2 + Q[s + 1]) / 4; p = Q[s]; Q[s] = v; }
   }
+  // Beside the long zone on the straight the band goes along that zone's own outer side, one even curve where the painted border has a corner (Martin, 2 Jan 2027: "align the
+  // right yellow line also w the blue edge"; `even_strip` in tools/riga/bikernieki/drift/course.py), and comes onto it over some metres from both ends.
+  const Z = DRIFT.zones.find(([n]) => n === 4)[1], rim = Z.slice(0, Z.length / 2), add = new Float64Array(len);
+  let first = -1, last = -1;
+  for (let s = 0; s < len; s++) {
+    const w = Math.hypot(rim[0][0] - pts[s][0], rim[0][1] - pts[s][1]) < 80 ? across(rim, pts[s][0], pts[s][1], N[s][0], N[s][1]) : 0;
+    if (w) { if (first < 0) first = s; last = s; add[s] = w + GAP - W[1][s]; }
+  }
+  for (let j = 1; j < LEAD; j++) { const u = j / LEAD, k = 1 - u * u * (3 - 2 * u); add[first - j] = add[first] * k; add[last + j] = add[last] * k; }
+  for (let s = 0; s < len; s++) W[1][s] += add[s];
   const side = (k) => pts.map(([x, z], s) => [x + N[s][0] * W[k][s] * (k ? 1 : -1), z + N[s][1] * W[k][s] * (k ? 1 : -1)]), L = side(0), R = side(1);
   // Nothing of it lies across the circuit's road, neither where the course leaves it nor where it comes back to it: a border ends at the road's edge (Martin, 2 Jan 2027: "drift
   // track halos extend to the main track and go over it to the grass"). Down to the fork it is the road's own edge.

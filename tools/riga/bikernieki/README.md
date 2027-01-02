@@ -156,6 +156,15 @@ the rallycross 154 m, ahead of its last hairpin (`SPAWN` in `rx/course.py`; it f
 `src/world/riga/bikmarbles.js` lays loose rubber outside the driven line of the circuit and of the rallycross's tarmac, by the code of the Estonian laps (`src/world/ee/lapbits.js`: how much is `MUCH`, how
 black `SOOT`). For the eye alone; `?lapbits=0` without. It reads the lines' own files, so nothing runs after a new line.
 
+## The houses on the left after the spawn (2 Jan 2027)
+
+Martin, with eight pictures from the air: "model these houses in blender. location on the left after spawn in bikernieki ... the yellow outlien actually seems to be two seac containers side by side not a house". One recipe,
+`tools/riga/blender/bikyard.py` (seconds; the place `bikyard`): the white workshops, the storey over them, the round tower, the hall under its curved roof, the small block at the yard's end, two pairs of containers, the yards' lines, beds and 25
+parked cars. Everything stands in the houses' own frame (u across, v along the track; origin and turn at the file's head), heights are the laser flight's. The map's houses 706, 750 and 782 give way to it.
+- The survey's trees on the roofs and in the yards are left out one by one (`fell`), and the wood floor keeps out of the yards (`BARE` in `tools/race/track-woods.py`).
+- Nothing of it stands on the track's side of its wire fence. Invented: what the graffiti on the small block shows. Left off: the names on two containers.
+- After a bake: `node tools/loose/plan.mjs riga`, `node tools/coplanar.mjs public/data/riga/bake bikyard`, `CITY=riga node tools/hel/marks-test.mjs only=bikyard`.
+
 ## The drift course (1 Jan 2027)
 
 Martin: "review the dirft masters 2026 layout and check would it be possible to add also drift track here ... create it in maximum relaism in blender ... regular circuit track spawn i think works for drift

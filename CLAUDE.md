@@ -3447,7 +3447,7 @@ the sources, the tools in order and the checks.
 
 ## Biķernieki's rallycross track, behind `?riga=1`, and Riga's races on it (27 Dec 2026)
 Martin: "build also the bikernieki rx track. joker not needed. go frame by frame in the videos and build everythign with high detail in blender. also shift the race part of bikernieki to this smaller track", and of its
-pale part: "still some kind of gravel. something very flat and firm it seems". 1,282 m inside the circuit, track `rx` of Riga's room; `tools/riga/bikernieki/README.md`, "The rallycross track".
+pale part: "still some kind of gravel. something very flat and firm it seems". 1,313 m inside the circuit, track `rx` of Riga's room; `tools/riga/bikernieki/README.md`, "The rallycross track".
 - A timed lap of the circuit starts on a clean road (29 Dec 2026, Martin; Audru too): `sweepTyres` in `src/cars/tyrewall.js` takes loose tyres and shoved stacks off it as the clock starts. Another circuit that shares
   its road with a rallycross says so where main.js calls it.
 - What stands beside it is `rx/survey.py`, its course `rx/course.py` (both in `tools/riga/bikernieki/`), its shapes `blender/rx*.py`: a wrong thing is mended there and `rx/plan.py` run, never in `src/world/riga/`.
@@ -3466,9 +3466,10 @@ pale part: "still some kind of gravel. something very flat and firm it seems". 1
 
 ## Biķernieki's drift course, behind `?riga=1` (1 Jan 2027)
 Martin: "review the dirft masters 2026 layout and check would it be possible to add also drift track here ... the drift track shoudl be open by defaul ... creativity needed on how to and when change the track
-frunitture to be event specific". The Riga round's course of July 2026, 475 m, six zones, a run board of Riga's room's own; `tools/riga/bikernieki/README.md`, "The drift course", has the tools in order.
-- Walls that belong to one of its tracks come up or go down by the way one drives (`src/world/riga/bikswitch.js`), never by a mode: a run of bays with a `set` in `bikplan.js`. Nothing of it may change a lap of the circuit or
-  the rallycross.
+frunitture to be event specific". The Riga round's course of July 2026, 476 m, six zones, a run board of Riga's room's own; `tools/riga/bikernieki/README.md`, "The drift course", has the tools in order.
+- The corner by the loop is one place for circuit, rallycross and drift (2 Jan 2027; Martin: "Do a whole full detailed audit ... Make sure there is a logical possibility to do both the Rx and the drift"): where a kerb, wall or line
+  there really is stands in `tools/riga/bikernieki/corner.py` alone, which all three tracks' tools read; its README, "The shared corner", says which of them run after a change, and what stands for whom.
+- Walls that belong to one of its tracks come up or go down by the way one drives (`src/world/riga/bikswitch.js`), never by a mode: a run of bays with a `set` in `bikplan.js`. Nothing solid of it may stand on another track's road.
 - A drift course is figures over one judge, one box and one set of lights, every city's (`src/race/driftrun.js`, `driftlap.js`, `driftzonelights.js`; its worn lines `src/world/driftrubber.js`): Ahvenisto's rules live there too
   and real records stand on them, so a wish for one course is a figure it hands over, never a change in those files. After any change there `tools/ahvenisto-run-test.mjs` and `tools/bikernieki-drift-test.mjs`.
 

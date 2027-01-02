@@ -36,7 +36,8 @@ const FULL = 38, NONE = 8;                                // degrees: all of the
 const SLIPS = 9;                                          // under this where a slide is asked for: straight
 const SPIN = 115, SPIN_HOLD = 0.4;
 const SLOW = 3;                                           // m/s: as good as standing
-const EDGE = 0.35;                                        // m past the road's edge before a wheel is off it
+const EDGE = 0.35;                                        // m past the border where a wheel no longer counts as running along it
+const WHEELS = 1;                                         // m past the road's edge before a wheel is off it (0.35 until 2 Jan 2027, Martin: "moving from 35cm to 1m")
 const OVER = 1;                                           // m past it with the part of the car nearest to it: off the track
 const NOSE = 0.85, FLANK = 0.13;                          // m of body past the wheels' middles, ahead and behind and to the sides (physics.js halfLen, halfWid)
 const LEFT = 40, LEFT_S = 3;                              // m from the course, s: gone from it for good
@@ -222,7 +223,7 @@ export function driftCourse({ mid: M, edge: E, marks, back = 36, zones, legs, ro
             const a = q < 2 ? f : -r, b = q & 1 ? h : -h, c = a + (q < 2 ? NOSE : -NOSE), g = b + (q & 1 ? FLANK : -FLANK);
             place(x + fx * a - fz * b, z + fz * a + fx * b, here.i - 4, here.i + 5, w);
             const e = E[w.i], m = w.off < 0 ? e[0] : e[1];
-            if (m < 9 && Math.abs(w.off) > m + EDGE) off++;
+            if (m < 9 && Math.abs(w.off) > m + WHEELS) off++;
             place(x + fx * c - fz * g, z + fz * c + fx * g, here.i - 4, here.i + 5, w);
             const l = E[w.i][out];
             past = Math.min(past, l < 9 ? (out ? w.off : -w.off) - l : 0);

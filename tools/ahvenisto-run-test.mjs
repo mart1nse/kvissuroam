@@ -119,6 +119,9 @@ if (ONLY.includes('rules')) {
   ok('the whole car over 1 m past the white line loses what is at stake, and the run goes on', o1.fin && o1.loss.includes('OFF THE TRACK') && o1.spun.length === 1 && o1.spun[0] > 200, `lost ${o1.spun.join(' + ')}, ${o1.end} at the end (${o1.loss.join(', ')})`);
   ok('0.6 m past it loses none, only a step of the combo', o2.fin && !o2.spun.length && o2.loss.includes('WHEELS OFF') && o2.end < w0.end, `${o2.end} (${o2.loss.join(', ')})`);
   ok('nor a car with a part of it still on the road', o3.fin && !o3.spun.length, `${o3.end} (${o3.loss.join(', ')})`);
+  // (two wheels off is 1 m past the edge, 0.35 until 2 Jan 2027: the car's nearest corner 1.6 m inside it was a step of the combo then)
+  const o4 = watch(wide(FROM, -1.6)), o5 = watch(wide(FROM, -0.8));
+  ok('two wheels less than 1 m past the edge cost nothing, further out a step of the combo', !o4.loss.includes('WHEELS OFF') && o5.loss.includes('WHEELS OFF') && !o5.spun.length, `${o4.loss.join(', ') || 'nothing'}; ${o5.loss.join(', ')}`);
   // across the grass of the loop to its other side: what is left out is worth nothing, what is at stake is lost, the rest counts
   const from = GOOD[119], to = GOOD[230], over = Math.ceil(Math.hypot(to[0] - from[0], to[1] - from[1]) / 100 / 1.5);
   const cut = watch([...GOOD.slice(0, 120), ...Array.from({ length: over }, (_, k) => [from[0] + (to[0] - from[0]) * (k + 1) / (over + 1), from[1] + (to[1] - from[1]) * (k + 1) / (over + 1), from[2]]), ...GOOD.slice(231)]);

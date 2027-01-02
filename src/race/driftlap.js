@@ -17,6 +17,7 @@ const DRIFTED = 1, AT_ANGLE = 20, FLICK = 0.8;     // (see the head)
 const INTO = 12;                          // m along the loop past the fork: turned into it
 const OUT = 18;                           // m past the finish: out of the loop
 const FAR = 45, FAR_S = 1.5;              // m from the course for so long: no longer on it
+const BEFORE = 30;                        // m before the fork: whoever went on past the loop has it before him again
 // race: the timed lap (src/race/race.js); rec: a recorder of the runs' own (replay.js); racing(): in an online race;
 // onMark(e, ms): 's' a slide has begun, ms after the gate, 'f' the finish, 'x' given up; onRun(run, trace, best): a run came to its finish;
 // silent(): the car is on the rallycross's way, where there is no run; lapsOff(asked): the laps' clocks stop, THRUST having been used,
@@ -24,9 +25,11 @@ const FAR = 45, FAR_S = 1.5;              // m from the course for so long: no l
 // H: the course. RULES its judge and figures (driftCourse in driftrun.js, with its RUN_V), mid its middle line, cue what its box says before the slide;
 // fork: m along it where a lap goes on along the circuit, sign: from where to where the sign over that fork shows (null none); inLane(x, z): on the loop's own
 // ground; otherTurn(): one car's way off onto another road (reset, step); gateV: m/s it has to have over the gate; mouth: no further past the fork may a way into the loop begin (m; a road that
-// runs along the loop's end is no way in); near(v): what the box calls a wheel v of the way to a zone's border (null nothing)
+// runs along the loop's end is no way in); near(v): what the box calls a wheel v of the way to a zone's border (null nothing);
+// past(): a car gone on along the circuit where the loop leaves it, for the screen alone and sooner than otherTurn is sure of it (reset, step; null: no such rule); stays: the circuit's own
+// road goes on from the loop's end, so what a run came to stands its time on that road too
 export function createDriftRuns(H, { scene, world, race, rec, screenAt, sound, racing, onMark, onRun, onEvent = null, silent = () => false, look = () => null, lapsOff = () => {}, halo = null, sign = null }) {
-  const { driftJudge, onCourse, wayAt, ZONES, GATE, FINISH, RUN_V } = H.RULES, { inLane, otherTurn, fork: FORK, sign: SIGN, cue: BY_CONE, gateV = 4, mouth = Infinity, near: nearly = () => null } = H;
+  const { driftJudge, onCourse, wayAt, ZONES, GATE, FINISH, RUN_V } = H.RULES, { inLane, otherTurn, fork: FORK, sign: SIGN, cue: BY_CONE, gateV = 4, mouth = Infinity, near: nearly = () => null, past = null, stays = false } = H;
   const KEY = `kvissuroam.driftRuns.${H.city}`, load = () => { try { const l = JSON.parse(localStorage.getItem(KEY)); return Array.isArray(l) ? l.filter((r) => r.v === RUN_V) : []; } catch { return []; } };      // (his runs by the rules of now: points of others do not compare)
   const X0 = Math.min(...H.mid.map((p) => p[0])) - FAR, X1 = Math.max(...H.mid.map((p) => p[0])) + FAR, Z0 = Math.min(...H.mid.map((p) => p[1])) - FAR, Z1 = Math.max(...H.mid.map((p) => p[1])) + FAR;
   const J = driftJudge(), panel = document.querySelector('#lap'), runs = load();
@@ -41,7 +44,8 @@ export function createDriftRuns(H, { scene, world, race, rec, screenAt, sound, r
   let lostN = 0, bankedN = 0, loss = '';          // (since the last frame: points lost, made safe, and what went wrong)
   let ended = 0, stood = 0, beside = false, alone = false, held = 0, sideT = -9, into = 0;       // (ended: the last run's points while they stand; stood: 1 finished, 2 over; held: s of this run sideways; into: m along the loop with no lap on)
   const tyT = { road: 0, gravel: 0 }, inpT = {};
-  const at = { s: 0, off: 0, i: 0, d: 0 }, turned = otherTurn();
+  const at = { s: 0, off: 0, i: 0, d: 0 }, turned = otherTurn(), goneOn = past ? past() : null;
+  let passed = false;           // (gone on past the loop: no lines of it on the road, until the car is before the fork again, or in the loop)
   // (the pill's own view of the run: what goes on stands still once the run has ended)
   const score = {
     step() {}, reset() {},
@@ -103,9 +107,9 @@ export function createDriftRuns(H, { scene, world, race, rec, screenAt, sound, r
     get noFlip() { return J.on || (armed && rec.on); },
     judge: J,
     // the DRIFT button and H after it: the car stands on the grid before the line, the box shows at once
-    begin() { giveUp(); fresh(); armed = asked = true; prev = null; until = 0; farT = 0; say(BY_CONE); },
+    begin() { giveUp(); fresh(); armed = asked = true; prev = null; until = 0; farT = 0; passed = false; say(BY_CONE); },
     // put anywhere else: whatever was on is off
-    off() { away(); prev = null; },
+    off() { away(); prev = null; passed = false; },
     // a lap has begun over the line, which all of it starts from: a run that has come round to it ends there, by the next tenth of a second of its
     // drive (its finish is that line); one left lying half way is no longer on
     line() { if ((!J.on && !rec.on) || (J.on && J.s > FINISH - HOME)) return; giveUp(); if (armed) { fresh(); say(BY_CONE); } },
@@ -121,13 +125,14 @@ export function createDriftRuns(H, { scene, world, race, rec, screenAt, sound, r
       // (THRUST is no part of a timed lap: the clocks beside the run are over with its first breath)
       if (armed && car.thrustN > 0) lapsOff(asked);
       world.softWalls = near && farT < 1 && (!race.running || (J.on && clock - sideT < FLICK));
-      if (!near) { if (J.on || rec.on) giveUp(); farT = 9; }
+      if (!near) { if (J.on || rec.on) giveUp(); farT = 9; passed = false; }
       else {
         const s0 = at.s, was = prev;
         onCourse(x, z, at);
         farT = Math.abs(at.off) > FAR ? farT + (clock - prevT) : 0;
         if (was && Math.hypot(x - was.x, z - was.z) > 12) { if (J.on || rec.on) giveUp(); }
-        else if (was && (armed || until || J.on || into > INTO) && turned.step(x, z, x - was.x, z - was.z, at.d)) away();
+        else if (was && goneOn && !passed && goneOn.step(x, z, x - was.x, z - was.z, at)) { away(); passed = true; }
+        else if (was && (armed || until || J.on || into > INTO) && turned.step(x, z, x - was.x, z - was.z, at.d)) { if (stays && stood === 1 && until) { armed = asked = false; into = 0; turned.reset(); } else away(); }
         // the gate: forwards over it on the road, along the course, not standing and not in the air (come back to it, a run begins anew)
         else if (was && s0 < GATE && at.s >= GATE && at.s - s0 < 12 && Math.abs(at.off) < 6 && Math.cos(car.yaw - wayAt(at.i)) > 0.85 && car.vx > gateV) {
           giveUp(); tyT.road = tyT.gravel = 0; for (const k in inpT) inpT[k] = 0;
@@ -138,6 +143,7 @@ export function createDriftRuns(H, { scene, world, race, rec, screenAt, sound, r
         if (race.running) into = 0;
         else if (was && into <= INTO) { const m = at.s - s0; if (at.s > FORK && (into > 0 || at.s < FORK + mouth) && m > -1 && m < 12 && inLane(x, z)) into = Math.max(0, into + m); else into = 0; }
         if (mouth < Infinity && at.s > FINISH + OUT) into = 0;
+        if (passed && (into > INTO || at.s < FORK - BEFORE)) { passed = false; goneOn.reset(); }
         prev = was || {}; prev.x = x; prev.z = z;
       }
       const ran = rec.on, dt = Math.max(0, clock - prevT);
@@ -173,7 +179,7 @@ export function createDriftRuns(H, { scene, world, race, rec, screenAt, sound, r
         }
       }
       prevT = clock;
-      if (farT > FAR_S) { armed = asked = false; into = 0; }
+      if (farT > FAR_S) { armed = asked = passed = false; into = 0; }
       if (until && clock > until) { until = 0; if (!armed) stood = 0; else if (!J.on) { J.reset(); fresh(); say(BY_CONE); } }
       // ---- the box
       if (J.on && J.live) { held += Math.min(0.1, dt); if (asked || (held > DRIFTED && Math.abs(J.angle) >= AT_ANGLE)) sideT = clock; }
@@ -185,7 +191,7 @@ export function createDriftRuns(H, { scene, world, race, rec, screenAt, sound, r
       // the zone he is in fills on the road and in the box as the wheel goes through it, and answers the first touch at once
       if (J.on) touch(J.next);
       // the edges: with no lap on, or on one that has yet to come to the fork, the loop's; with the track to himself all of them
-      const here = farT < 1 && !other, early = race.running && at.s < FORK && Math.abs(at.off) < 14;
+      const here = farT < 1 && !other && !passed, early = race.running && at.s < FORK && Math.abs(at.off) < 14;
       alone = here && (race.running ? asked : shown || into > INTO);
       // (another car watched: round a drift run's replay all of it, its nine zones lit with it, on a lap's none; look() in main.js, seenTrack)
       const L = look(), run = L?.lap === 'driftrun';

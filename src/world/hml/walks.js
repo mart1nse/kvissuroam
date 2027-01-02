@@ -26,6 +26,7 @@ import { calmAt } from '../terrain.js';
 import { underLeaves } from '../leaftop.js';
 import { outside } from '../../hitches.js';
 import { cardOnly } from '../cardonly.js';
+import { unzipped } from '../../unzip.js';
 
 export const WALKS = !(typeof location !== 'undefined' && /[?&]walks=0/.test(location.search));
 
@@ -482,7 +483,7 @@ export function createWalks(scene, world, { phone = false, shadows = true, keep 
 }
 
 // (a whole city's file is sent packed; a server may have unpacked it for us)
-const plain = (buf) => (buf && new DataView(buf).getUint16(0) === 0x1f8b ? new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : buf);
+const plain = (buf) => (buf ? unzipped(buf) : buf);
 export const walksFile = (file = `${DATA}walks.bin`) => (WALKS ? fetch(file).then((r) => (r.ok ? r.arrayBuffer() : null)).then(plain).catch(() => null) : null);
 // (a city whose kerbs come with its map squares: the list of those that have any)
 export const walksList = (url) => (WALKS ? fetch(`${url}list.json`).then((r) => (r.ok ? r.json() : null)).then((list) => (list?.length ? { url, list } : null)).catch(() => null) : null);

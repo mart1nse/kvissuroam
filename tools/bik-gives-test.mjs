@@ -42,8 +42,8 @@ const endOf = (b, K, way) => ({ ...b, x: b.x + way * b.half * Math.cos(b.yaw) + 
 function hit(world, r, b, id, kmh, angle, gas, secs, along = false, bare = false) {
   if (bare) world.runs[r].W.off = true;
   const bx = Math.sin(b.yaw), bz = Math.cos(b.yaw), run = world.runs[r], bays = b.of ? [b] : run.bays;
-  // (along the wall the way its longer part lies)
-  const way = b === bays[0] || bays.indexOf(b) < bays.length / 2 ? (b.back ? -1 : 1) : (b.back ? 1 : -1), tx = bz * way, tz = -bx * way, a = angle * Math.PI / 180, dx = bx * Math.sin(a) + tx * Math.cos(a), dz = bz * Math.sin(a) + tz * Math.cos(a);
+  // (along the wall the way its longer part lies; a set's run is another world's than the list's, so its bay is known by its place)
+  const way = bays.findIndex((q) => q === b || (q.x === b.x && q.z === b.z)) < bays.length / 2 ? (b.back ? -1 : 1) : (b.back ? 1 : -1), tx = bz * way, tz = -bx * way, a = angle * Math.PI / 180, dx = bx * Math.sin(a) + tx * Math.cos(a), dz = bz * Math.sin(a) + tz * Math.cos(a);
   const car = createCar(CARS[id], { x: 0, z: 0, yaw: Math.atan2(dx, -dz), y: 0 }), far = 0.3 + Math.sin(a) * car.halfLen + Math.cos(a) * car.halfWid;
   car.crashDice = 0.3; car.x = b.x - bx * far; car.z = b.z - bz * far; car.vx = kmh / 3.6;
   let most = 0, deep = -9, jolt = 0, v = car.vx;

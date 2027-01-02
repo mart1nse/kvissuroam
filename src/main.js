@@ -1035,8 +1035,10 @@ function deathClue() {
     o: mp?.count || 0, k: mp?.kinds || 0, w: RIGA ? hiddenAt() : carModels?.carWork?.() || jobs.first, e: EARLY, l: LIGHTER, n: PAGES, c: OWN_PROCESS };
 }
 // (a city still behind its key is named nowhere on /stats, nor what is built there: which of its tracks the car is at as a number, 1 the circuit, 2 the rallycross, 3 the speedway, 0 none of
-// them; the graphics level; `b` while something is being built. 30 Dec 2026, Martin: "iphone 13, speedway, with chrome crashed unfortunately", and such a page had left no word)
-const hiddenAt = () => `t${speedLap && speedLap.away(car.x, car.z) < 320 ? 3 : rx?.on ? 2 : race?.near ? 1 : 0} l${gfx.level}${jobs.first ? ' b' : ''}`;
+// them; the graphics level; `b` while something is being built; and where the browser gave the page no process of its own, `h` with how many pages that one has held since it was new, 2 Jan 2027.
+// 30 Dec 2026, Martin: "iphone 13, speedway, with chrome crashed unfortunately", and such a page had left no word)
+const hops = (() => { try { return IOS && !OWN_PROCESS ? ` h${sessionStorage.getItem('kvissuroam.went') || 0}` : ''; } catch { return ''; } })();
+const hiddenAt = () => `t${speedLap && speedLap.away(car.x, car.z) < 320 ? 3 : rx?.on ? 2 : race?.near ? 1 : 0} l${gfx.level}${jobs.first ? ' b' : ''}${hops}`;
 // how far the camera sees (the extra low level pulls it in): the haze ends just before it, the sky dome follows
 // A place's own haze (Martin, 14 Dec 2026: "Distance haze tuned per place, so detail fades out before it's needed",
 // tried in Rapla; ?haze=0 the one haze of everywhere else). Rapla's kart track lies in a clearing of the woods: the
@@ -1722,7 +1724,8 @@ const LOOK_OPTS = {
 // line, and the map loads no further than the haze's end); his shafts 3.8 since the lens shuts down for an open sun)
 // (20 Dec 2026, 12:34 Tallinn, his "pärnu only defaults:" with this line, exactly: the haze thick by 420 m, far things to 490)
   // (20 Dec 2026, 21:09 Tallinn, his "drop fog shadows every where, set to 0. in compensation bump up fog darkness by 0.1 in all cities")
-if (PARNU) LOOK_OPTS[2] = 'curve:0.46,sat:0.99,green:0.22,vig:1.26,grain:0.012,dusk:0,glow:0,knee:0.87,spread:0,blur:0.35,dof:0.2,lenstype:0,btone:0.35,bgrain:0.5,bgsize:1,droad:4.8,dahead:1,dside:0.75,lens:0,sunh:21,amber:0.15,cloud:1.2,shaft:3.8,srays:2,crays:2.25,mrays:3,dapple:1,cdapple:0.75,haze0:0,haze1:420,haze2:490,ftone:0.95,bhaze:0.9,bcool:0.12,mist:0.04,fdark:0.3,fsat:1,fgrain:0.05,fshadow:0,fslit:0.3,lowc:3,lowh:13,lowt:0,lowsat:1,cshade:2,gmist:0.05,gmsize:1.4,gmwide:4,gmmid:0.15,gmmidh:20,gmmidv:0.75,gmmidsz:3,mdark:0.2,msat:1,mirror:2.8,rroad:2.2,sroad:3.2,froad:3.6,topsky:1.6,gloss:0,streak:1.2,lgloss:1,film:0.45,line:0.2,rough:1,patch:0.65,damp:0.1,puddle:0.75,pudamt:0.4,dew:0.4,dewamt:0.7,gravel:0.2,gpatch:0.35,tcon:1,tsat:0.6,tfit:0.06,autumn:1.3,bare:0.95,wfloor:1,mfloor:1.2,dust:3.1,speck:0.1,leaves:1';
+// (2 Jan 2027, Martin: "change pärnu low mist to 0.1", 0.05 before)
+if (PARNU) LOOK_OPTS[2] = 'curve:0.46,sat:0.99,green:0.22,vig:1.26,grain:0.012,dusk:0,glow:0,knee:0.87,spread:0,blur:0.35,dof:0.2,lenstype:0,btone:0.35,bgrain:0.5,bgsize:1,droad:4.8,dahead:1,dside:0.75,lens:0,sunh:21,amber:0.15,cloud:1.2,shaft:3.8,srays:2,crays:2.25,mrays:3,dapple:1,cdapple:0.75,haze0:0,haze1:420,haze2:490,ftone:0.95,bhaze:0.9,bcool:0.12,mist:0.04,fdark:0.3,fsat:1,fgrain:0.05,fshadow:0,fslit:0.3,lowc:3,lowh:13,lowt:0,lowsat:1,cshade:2,gmist:0.1,gmsize:1.4,gmwide:4,gmmid:0.15,gmmidh:20,gmmidv:0.75,gmmidsz:3,mdark:0.2,msat:1,mirror:2.8,rroad:2.2,sroad:3.2,froad:3.6,topsky:1.6,gloss:0,streak:1.2,lgloss:1,film:0.45,line:0.2,rough:1,patch:0.65,damp:0.1,puddle:0.75,pudamt:0.4,dew:0.4,dewamt:0.7,gravel:0.2,gpatch:0.35,tcon:1,tsat:0.6,tfit:0.06,autumn:1.3,bare:0.95,wfloor:1,mfloor:1.2,dust:3.1,speck:0.1,leaves:1';
 // (Tartu's trial, ?rich=1 on a Tartu page: Rapla's line with the haze of a town, thick by 600 m and the far things kept
 // thinly to 900, for him to tune with ?tune=1; of its values those of the parts a Tartu page has not are left out)
 // (and Tallinn's, the same line: Martin, 15 Dec 2026 late, "add everything in the same way to tallinn too, with same
@@ -2606,9 +2609,11 @@ function seenTrack() {
 // The second tracks' glowing edges (src/world/prn/rxhalo.js; Martin 8 Dec 2026): all round on a lap of theirs, none on a circuit lap or in a race, else their own
 // stretches beside the circuit's while the car is near. (Rapla's SUPERMOTO as Audru's rallycross; Ahvenisto's: src/race/ahvtracks.js)
 const haloMode = (all, none, near) => (all ? 'all' : none || !near ? 'off' : 'own');
+// (Biķernieki's from its spawn on, not from the line: the circuit's edges led straight past its first bend; Martin, 2 Jan 2027)
+const bikRxOn = () => RIGA && !!bikernieki?.rxOn && !race?.running;
 function trackHalos() {
   const L = seenTrack(), at = L || car, x = at.x, z = at.z, ours = !L, racing = ours && !!(raceMode?.ghost || raceMode?.holding);
-  const all = ours ? rx.running : L.lap === 'rx', none = racing || (ours ? !!race?.running : !!L.lap);
+  const all = ours ? rx.running || bikRxOn() : L.lap === 'rx', none = racing || (ours ? !!race?.running : !!L.lap);
   if (rplSm) rplSm.halo.mode(haloMode(all, none, smNear(x, z, 60)));
   if (rxPlace) rxPlace.halo.mode(haloMode(all, none, rxBox(x, z) || rxNear(x, z)));
   if (vantaa) vantaa.halo.mode(haloMode(all, none, RX_FAR && rxBox(x, z, 100)));
@@ -3808,7 +3813,7 @@ async function boot() {
     silent: () => !!ways?.on,
     // (Pärnu: on a rallycross lap only the rallycross's halo shows, src/world/prn/rxhalo.js)
     look: seenTrack,      // (another car watched: its lap's edges, not ours)
-    edgesOff: () => !!rx?.running || !!speedLap?.running || !!ways?.on || !!driftRuns?.alone || (RIGA && !!(raceMode?.ghost || raceMode?.holding)),
+    edgesOff: () => !!rx?.running || bikRxOn() || !!speedLap?.running || !!ways?.on || !!driftRuns?.alone || (RIGA && !!(raceMode?.ghost || raceMode?.holding)),
     // (Riga's races are the rallycross's: no lap of the circuit begins in one)
     noLap: () => RIGA && !!raceMode?.ghost,
     // (where a point of the world is on the screen, for the drift score's fly-up marks; null behind the camera)
@@ -3911,7 +3916,8 @@ async function boot() {
     // before the end decide to drive over to the rallycross track, then cancel my circuit lap and start my cross lap when going
     // over the start line of the cross track". Never in a race: raceMode.ghost)
     canStart: () => mode === 'drive' && !watch?.active && (RIGA || !raceMode?.ghost) && !raceMode?.holding,
-    hidden: () => !HML && !!race?.running,
+    // (nor on a drift run at Biķernieki, whose loop is driven against the rallycross's way: its panel took the screen there with WRONG WAY · TURN ROUND; Martin, 2 Jan 2027)
+    hidden: () => !HML && (!!race?.running || (RIGA && !!driftRuns?.drifting)),
     // (the banners of a record or a personal best; never during a race of ours, where a lap is the race's finish)
     onLap: (lap, info) => {
       timedOn('rx');
@@ -5598,7 +5604,7 @@ function place(pose, keep = false) {
 // Raadi, Martin 23 Nov; the TOOMEMÄGI button still goes to Küüni from there)
 function homeHere() {
   if (stage && mode === 'drive' && atRaadi()) { raceMode?.out('map'); stage.goStart(); }
-  else if (RIGA && mode === 'drive' && driftRuns?.armed && performance.now() - driftT < 20000) goDrift();      // (the end of its loop is the rallycross's road too)
+  else if (RIGA && mode === 'drive' && ((driftRuns?.armed && performance.now() - driftT < 20000) || (driftRuns?.drifting && !race?.running))) goDrift();      // (its loop is the rallycross's road too)
   else if (mode === 'drive' && (RX_FAR || HML || RIGA) && rxBack()) goRx();        // (on Tapa's autocross, Vantaa's kart track, Ahvenisto's or Biķernieki's rallycross: back before its line)
   else if (mode === 'drive' && veloBack()) goVelo();
   else if (mode === 'drive' && speedLap?.back) goSpeed();                     // (on Biķernieki's speedway: before its tapes)
@@ -6227,7 +6233,7 @@ async function dropAt(x, z, at = null) {
   stats.count('mapjump');
   lapMove = 'map';
   getReady();                                      // (at once: the click is answered before the map is read)
-  parked.hold(8);
+  parked.hold(smallPhone ? 20 : 8);                // (as after DRIVE)
   // a pose that is safe to drop on (see respawn.js), with the height to drop at; on a bridge, the deck
   const ok = (p) => {
     if (!p) return null;
@@ -7716,7 +7722,7 @@ function frame(ts) {
       hmlTrack?.tick(hitCar, dt, audio, car);                        // the tyres and posts beside Ahvenisto's rallycross (src/world/hml/rxside.js)
       vantaa?.tick(hitCar, dt, audio, car);                          // Vantaa's 2,100 stacks of tyres (src/world/hel/vantaatyres.js)
       thunder?.tick(hitCar, dt, audio, car, mp.remotes());           // Helsinki Thunder's tyres and cones (src/world/hel/thundertyres.js)
-      bikernieki?.tick(hitCar, dt, audio, car, { lap: !!race?.running, run: !!driftRuns?.loop });                      // Biķernieki's free stacks of tyres (src/world/riga/biktyres.js)
+      bikernieki?.tick(hitCar, dt, audio, car, { lap: !!race?.running, run: !!driftRuns?.loop, drift: !!driftRuns?.on });                      // Biķernieki's free stacks of tyres (src/world/riga/biktyres.js)
       speedway?.tick(car, dt);                                      // the speedway's tapes and cones (src/world/riga/speedway.js)
       rplKart?.tick(hitCar, dt, audio, car);                         // Rapla's wrapped tyre bundles shoved about (src/world/rpl/wraps.js)
       rxPlace?.tick(hitCar, dt, audio, car);                         // the Audru rallycross's lorry tyre walls giving (Pärnu)
@@ -7829,7 +7835,7 @@ function frame(ts) {
     if (rx) {
       if (!HML) rx.update(car, carId, s0Short(), inpNow());
       if (!speedLap?.running) tyreNag(rx.running && !watch?.active, car.surface);
-      const on = HML ? ways.on : (rx.on || rx.running) && !race?.running;
+      const on = HML ? ways.on : (rx.on || rx.running) && !race?.running && !(RIGA && driftRuns?.drifting);
       if (on !== onRx) { onRx = on; document.body.classList.toggle('onrx', on); }
       // (for H, audruBack: the rallycross's own part, or the circuit's road well away from it; neither where they meet or
       // share, nor round the spawn. Its clock runs only while driving: the garage's minutes do not count)

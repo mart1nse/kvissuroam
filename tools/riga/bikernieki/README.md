@@ -170,11 +170,12 @@ photographs. All for looking at only. The names on walls, arch and balloon are i
 | the way, its borders, zones, fork | `drift/course.py` | `src/world/riga/bikernieki-drift.json` |
 | what stands beside it, a car's boxes | `drift/plan.py` (after course.py, plan.py, rx/plan.py) | `src/world/riga/bikdrift-plan.json` |
 | its shapes | `blender/drift.py` | `public/data/riga/bake/bikdrift.bin` |
+| the loop's long concrete wall, what stands on it and lies at its foot | `blender/loopmarks.py` (its pictures; a row's name alone paints that row), then `tools/bake/leaf-small.py`, then `blender/loop.py` (its shapes) | `bake/bikloop.webp`, `-n`, `-s`, `bikwire.webp`, `bikrope.webp`, `bikspray.webp`, `bikloop.bin` |
 | the black lines worn in | `drift/rubber.py` | `public/data/riga/drift-rubber.webp`, `src/world/driftrubber.js` |
 
 - Nobody says which track is meant: what stands when is "The shared corner" below. By itself the drift course is open.
 - Its borders, kerbs and walls are the shared corner's (below), its square and loop tarmac (`pad` in the course's file, out of `FLOOR` in `corner.py`; laid in `bikernieki.js` under both tracks' own).
-- The judge is Ahvenisto's, made general (`src/race/driftrun.js`, `driftlap.js`, `driftzonelights.js`): a course is its figures, `bikdriftrun.js`. Raise `RUN_V` there with any figure or after course.py moves a zone.
+- The judge is Ahvenisto's, made general (`src/race/driftrun.js`, `driftlap.js`, `driftzonelights.js`): a course is its figures, `bikdriftrun.js`. Raise `RUN_V` there with any figure or after course.py moves a zone. Two wheels off is 1 m past the edge on both courses (`WHEELS`; 2 Jan 2027).
   Here alone a zone also pays for how near its border the rear wheel runs (`CLOSE`, `J.close`): on Ahvenisto's board all good runs fill every zone alike, and the event's judges ask for just that.
 - It starts from the circuit's own start: whoever slides over the score line has a run, whoever drives on has a lap. The DRIFT button and the garage's card open the run's box at once.
 - `node --import ./tools/draw-nothing.mjs tools/bikernieki-drift-test.mjs [only=rules|page]` (`page`: dev server, 20 s) after any change to the course, the walls or the rules.
@@ -183,6 +184,22 @@ The tyre walls give (2 Jan 2027; he, with a picture of the long black one: "soft
 belted rows by the last corner (`survey/sec6.json`). Each is a ring of points round a firm core, or a line of points with nothing firm in it, 36 to 64 cm of give, two fifths of a dent kept until the garage; `bikpacks.js` has the
 figures, `SOFT` in `drift/plan.py` the same for the cores, `bikgive.js` draws them pressed. A cloth hung before one goes with it. Nothing of it costs a run or a lap: a car pressed in as deep as it goes still has a wheel on
 the course. `node tools/bik-gives-test.mjs` presses a car into every bay from both sides.
+
+The loop's long concrete wall (2 Jan 2027; he, with five stills and a recording: "there is no fence inside the concrete barrier long clip zone. however on top of the concrete barrier there is a fence. see the yellow
+stripes i draw ... the long conrete barrier in the clipping zone has quite a bit of tire marks and rubber laying inthe corner etc."). All by metres along `LOOP` of `corner.py`, from its north end (152.7 m):
+
+- The fence stands on the concrete, never before it, along two stretches: m 30 to 42 (three fields; his rough stripe there was drawn at 23 to 38, two of his stills say where the posts are) and m 70.5 to 126.
+  Square zinc posts bolted to the blocks' joints, bent in over the track, chain link, eight ropes of twisted wire and two pipes. Wire is two tiling pictures laid on by how much of a dot they cover, never shapes: it would blink.
+- The blocks go from hardly touched (`looppale`) over the first scrapes (`loopworn`) to black (`loopdark`, `loopeast`) as the cars reach them, each a picture Blender lit; `loopheap`, `loopthin` is the rubber heaped at
+  their foot, `loopbits1` to `3` the soft cones left standing up there, `loopplate` a number on the net. What stands on a block is a bay over that block's own, so they lean and sink together.
+- Its clipping zone is measured off the same stills (`ZONE_OFF`: the white line stands 2.8 m from the concrete where it begins, 2.25 through the middle, 1.9 at its end), its line sprayed anew with a closing line at each end. What is sprayed is strips
+  out of one picture (`spray` in `blender/loopmarks.py`; the looks `sprayed` and `zone` in `bikrx.js`): a soft line in a clear band, faint streaks along it on the wall's side, and on its last 12 m the wet paint that tyres dragged off towards
+  the wall, a rung a tyre. For whoever drives the rallycross it goes with the black of the drift's tyres (`fades`, `bikswitch.js`). The black round the loop (`drift/rubber.py`) is laid by metres from that wall, so its arcs run as even as the wall does.
+- All but the bare blocks is of the set `norx`: on the rallycross its own printed cloth hangs before them (`stays` in `drift/plan.py` keeps the two's joints together).
+
+The glowing edges end where the course leaves the circuit's road and where it comes back to it (2 Jan 2027; he: "drift track halos extend to the main track and go over it to the grass"): a course that is no lap says
+`open` to `createRxHalo` and hands over `keep`, how much of each border shows by the metre (`bikdrifthalo.js`). Its right border round the loop's end is one even curve (`RIGHT` in `corner.py`; "right hand side yellow
+kink is not needed"). `tools/bik-halo-test.mjs` says whether any of it lies across that road.
 
 The steering there (2 Jan 2027; he: "when coming from the general spawn and if you have driven past the portas by 20m, the quick steering is enabled ... crossing start/finish puts your steering back to normal",
 and of timed laps "let it be on from that point until the start line"): `src/race/bikdriftsteer.js`. Simulated on keys (a hold of 5 s and a change of side, the M3, the Carrera GT, the GT3 RS and the 190E): half the
@@ -202,17 +219,24 @@ other way, and the gates to the speedway lie across the road.
 
 | Set | Stands | What |
 |---|---|---|
-| none | always | the west wall of strapped tyres with its end blocks, the loop's concrete wall and fence, the near wall between the loop's two roads, the kerbs |
+| none | always | the loop's concrete wall from (7861.5, -1523.7) to (7880.5, -1520), the near wall between the loop's two roads, the kerbs |
+| `norx` | for all but the rallycross | the loop's wall on from there to the pit wall and the pit wall's last 10 m, the fence on the loop's wall, the white cloth on the near wall's face, and the west side: the loop's wall back along the access road, the long strapped tyres with their end blocks, the drift crowd's fences, stand, lounge, tents and flags |
 | `pit` | on a timed lap of the circuit | its concrete pit wall with the fence, the belted tyres before it |
-| `rx` | for a car on the rallycross's way | the black strapped wall over the start straight and its piece by the stands' yard, the white barriers on the verge, the printed cloths on the near wall |
+| `rx` | for a car on the rallycross's way | the black strapped wall over the start straight, the white barriers on the verge, the printed cloth down the near wall's back (`dmback`), its face bare black belt with one white strip (`dmstrip`) before the white end; the loop's wall printed from end to end and on over the lawn in the west, one short block on the point of the grass by the access road |
 | `crowd` | else | the drift event's crowd triangle with its printed belts |
 | `loop` | on a drift run that has turned into the loop | the loop's wall over the start straight, the cloth row by the stands |
 
   Whoever drives shows it by 14 m of their way. Whoever is put on the rallycross with the nose its way is on it at once, and the sets stand so in that very frame (the same day; Martin, of "when I am on RX spawn and
   lap": "it seems to still have some parts of the drift layout"): its spawn, R and H, the portal's way out, a race's grid (`faces` in `src/world/riga/bikrxrise.js`, `cut` in `bikswitch.js`). While a car is on
   it the drift's zones show no outlines (`silent` of `createDriftRuns`) and the black of the drift's tyres is off the road, fading over a second (`strong` of `driftRubber`).
+  The west side is the rallycross's own since that day too (he, with three more recordings: "review and chekc if it looks right now"): in all three there is lawn west of the loop's road, no crowd, no long tyres, and the printed wall
+  goes straight on over that lawn (`RXWALL`, `TONGUE` in `corner.py`). What of a set a car may knock over (the lounge, tents, flags) is met while its set stands and no longer (`given` in `bikswitch.js`, `off` of a
+  `world.giveWay` list). Its course, borders and length are as they were.
+  Its first corner too, by the pits (the same day; he, with pictures: "frist corner turnign left looks different in vids"): one smooth black wall with big round signs runs before the pit wall's last stretch and round past its
+  end (`BLACK` in `corner.py`, `rxblack` in `blender/packs.py`; its end solved out of two frames' cameras to a metre), the tall fence goes on behind it, the kerb begins at its end and widens round the point (a kerb's tenth
+  figure in `rx/survey.py`), and between it and the loop's wall (`OPEN`) it is open tarmac back to the lane behind the pits, where the photo of 2016 has lawn (a `paved` area in `survey/sec6.json`: no tile painted).
   What is half up stops nobody, and nothing comes up within 3.4 m of the car. Nothing solid may stand in the access road's two openings nor in the gates to the speedway (`../between/README.md`).
-- **Order** after a change in `corner.py`: `rx/course.py`, `rx/ground.py`, `drift/course.py`, `blender/drift.py` (bakes `blender/packs.py`, the strapped walls, end blocks, cloths and the marquee, too), then the three plans in
+- **Order** after a change in `corner.py`: `rx/course.py`, `rx/ground.py`, `drift/course.py`, `blender/drift.py` (bakes `blender/packs.py`, the strapped walls, end blocks, cloths and the marquee, too), `blender/loop.py`, then the three plans in
   this order, `plan.py`, `rx/plan.py`, `drift/plan.py`; `drift/rubber.py`, `rx/line.py` and `rx/marks.py` if a course moved. Raise `RUN_V` with a moved zone.
 - A cloth's print runs over two bays (`biksides.js`: `pairs` of `baysOf`), so a run with a print is an even number of bays long; `joints` in `drift/plan.py` keeps its seams together round a bend.
 - Checks: the four of "Checks", `bikernieki-drift-test`, `tapa-cuts-test track=bikrx` (four parts side by side), `bik-gate-test`, `between-test`, `replay-props-test city=riga`.

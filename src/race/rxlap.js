@@ -295,7 +295,7 @@ export function createRxLap({ toast, rec = null, onLap, onEvent, onPart = null, 
 
       const show = (st.on || st.running) && !hidden() && !quiet();
       panel.classList.toggle('hidden', !show);
-      if (!show) return;
+      if (!show) { if (hidden()) { st.wi = -1; st.wrong = 0; } return; }       // (nothing of what is driven while it is hidden is the wrong way)
       panel.classList.toggle('idle', !st.running);
       if (clockDue(elTime, st.running)) setText(elTime, st.running ? fmtTime(time - st.t0 - st.loopT + st.j.pen) : st.last && !brief ? fmtTime(st.last.ms / 1000) : '0:00.00');
       renderBest(carId, carShort);

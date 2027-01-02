@@ -3,7 +3,6 @@ it in maximum relaism in blender"), read off his recordings; every word on it is
 
     /path/to/python-with-bpy tools/riga/bikernieki/blender/drift.py        -> public/data/riga/bake/bikdrift.bin
 
-    dmwall      4.0   the loop's outer wall: pale old panels, 0.95 m, black with rubber a hand over the road, their top edge worn round
     dmclothw, t, p, c   5.0   a printed cloth over a low fence of tubes, sandbags on its feet: white, teal, pink, coral
     dmrow       2.0   a low wall of tyres two high under a black belt, round the lawn inside
     dmtree            the start's lights on a pole by the score line       dmcone, dmconeo   tall cones, yellow and orange
@@ -11,13 +10,13 @@ it in maximum relaism in blender"), read off his recordings; every word on it is
     dmcan             a can of oil as big as a van, blown up                dmarch            the blown up arch over the start
     dmwedge1, 2, 3    low wedges of foam with a print, on the grass         dmflag            a white feather flag
     dmlounge          red tub chairs under a sunshade                       dmtruss           a camera's tower of scaffolding, nobody on it
-    (and the walls of tyres round the corner all three tracks share: packs.py)
+    (and the walls of tyres round the corner all three tracks share: packs.py; the loop's long concrete wall: loop.py)
 
 A bay lies as walls.py's do; a thing stands on its own foot, v = 0 its front, looking to -v. <name>far is the plain form."""
 from rxthings import *
 from rxthings import cloth, done, dress, hems, pic, pipe, printed, rod, skin, tint, tubes, wheel, slab, bagof, disc
 from rxwalls import CELLS, uvs
-from walls import panel, rubber, tyres_row, BLACKS, tyre
+from walls import tyres_row, BLACKS, tyre
 import walls
 import packs
 AIR = 'weave'                                                       # (what blown up things are sewn of)
@@ -42,17 +41,6 @@ def guy(k, a, b): pipe(k, [a, b], 0.008, 0xe9e2d2, AIR, 3); bagof(k, b[0], b[1],
 
 
 # ---------------------------------------------------------------- the walls
-@lru_cache(None)
-def dmwall1():
-    k = panel(4.0, 0.95, 211, 0xc2bfb5, drips=5, chips=3, uneven=0.012, wear=0.07, chamfer=0.035, scuffs=rubber(31, -1.95, 1.9, 0.18, 0.66, 22, 0.75), foot=(0x3f3d3a, 0.24, 0.72), drip=0x77736a)
-    return shaded(k, ground=UNDER)
-@lru_cache(None)
-def dmwall2():
-    k = panel(4.0, 0.95, 223, 0xb6b2a6, drips=7, chips=5, uneven=0.016, wear=0.09, chamfer=0.045, scuffs=rubber(37, -1.95, 1.2, 0.14, 0.58, 16, 0.6) + rubber(38, 0.2, 1.95, 0.4, 0.8, 9, 0.5), foot=(0x4a4741, 0.2, 0.6), drip=0x6d695f)
-    return shaded(k, ground=UNDER)
-def dmwallfar(): return walls.lit(walls.far([dmwall1(), dmwall2()], 4.0, [(0, UNDER), (0, 0.2), (0, 0.62), (0, 0.95)], 0.20, gap=0.014), 0.965)
-
-
 def clothfence(name, seed, tall=1.1):
     def make():
         k = Kit(seed=seed); L = 5.0; e = L / 2; ph = seed * 1.7
@@ -263,6 +251,6 @@ def dmtruss(near=True):
 
 EVENT = (dmtree, dmcone, dmconeo, dmext, dmball, dmcan, dmarch, dmwedge1, dmwedge2, dmwedge3, dmflag, dmlounge, dmtruss)
 if __name__ == '__main__':
-    M = {'dmwall1': dmwall1, 'dmwall2': dmwall2, 'dmwall1far': dmwallfar, 'dmwall2far': dmwallfar, 'dmrow': dmrow, 'dmrowfar': dmrowfar}
+    M = {'dmrow': dmrow, 'dmrowfar': dmrowfar}
     for x, n, s in (('w', 'white', 3), ('t', 'teal', 5), ('p', 'pink', 8), ('c', 'coral', 11)): M[f'dmcloth{x}'], M[f'dmcloth{x}far'] = clothfence(n, s)
     bake('drift', M | packs.UNITS | {n: m for f in EVENT for n, m in ((f.__name__, f), (f.__name__ + 'far', lambda f=f: f(False)))})

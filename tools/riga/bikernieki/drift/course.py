@@ -59,9 +59,9 @@ pts = lambda *l: np.array(l, float)
 rim = lambda m, side: F.at(m, side * F.W[(m / 2).astype(int) % F.N] / 2)
 met = lambda q: F.of(pts(q[0]), pts(q[1]))[0][0]                 # the circuit's metre beside a place
 # its borders. Left: the circuit's, the painted curve off the stand side, the grass triangle's kerb, the painted arc round inside the loop, the finish.
-# Right: the circuit's, the curved kerb at its end, the white line before the tyre wall, over the access road's mouth, the worn strip, the line along the wall
+# Right: the circuit's, the curved kerb at its end, then one even curve: the white line before the tyre wall, over the access road's mouth, off the kerb and along the loop's wall
 edgeL = np.r_[rim(np.arange(M0 - 8, met(C.NORTH[0]) - 3, 2), -1), pts(*C.NORTH), pts(*C.TIP), pts(*C.ARC)[1:], pts([7895.3, -1549.5], [7893.5, -1555.2], [7893.0, -1558.0])]
-edgeR = np.r_[rim(np.arange(M0 - 8, met(C.ENTRY[0]) - 1, 2), 1), pts(*C.ENTRY), pts(*C.WEST)[1:], pts(*C.STRIP), pts(*C.INNER)[1:], pts([7904.2, -1555.8])]
+edgeR = np.r_[rim(np.arange(M0 - 8, met(C.ENTRY[0]) - 1, 2), 1), pts(*C.ENTRY), pts(*C.RIGHT)[1:], pts([7904.2, -1555.8])]
 WALL = pts(*C.WALL)
 FINISH = pts([7893.5, -1555.2], [7904.2, -1555.8])
 
@@ -141,12 +141,13 @@ TIP = even(np.r_[pts(*C.NORTH)[-1:], pts(*C.TIP)], 0.5)
 at_z = lambda l, z: l[int(np.argmin(np.abs(l[:, 1] - z)))]
 loop = WALL[np.nonzero(WALL[:, 1] > -1554)[0][0] - 1:]         # (from where the worn strip at its foot ends)
 loop = loop[:np.nonzero(loop[:, 1] < -1550.4)[0][-1] + 1]
+ALONG = np.linspace(C.ZONE_OFF[0][0], C.ZONE_OFF[-1][0], 81)
 zones = {
     1: strip(edgeL, sm(3172), sm(3255), 1.7, -1),
     2: strip(edgeR, sm(3300), sm(3322), 1.3, 1),
     4: strip(edgeR, sm(3415), sof(at_z(edgeR, -1645.5))[0], 1.4, 1),
     5: strip(TIP, sof(at_z(TIP, -1609.0))[0], sof(at_z(TIP, -1601.2))[0], 2.2, -1, 1.0, 0.1),        # the white box painted beside the triangle's kerb
-    6: strip(WALL, sof(pts(7847.5, -1550.0))[0], sof(pts(7903.5, -1550.2))[0], 1.9, 1, 1.0, 0.35),      # between the wall and the line along it
+    6: np.round(np.r_[C.along(C.LOOP, ALONG, 0.35), C.along(C.LOOP, ALONG, C.zone_off(ALONG))[::-1]], 2).tolist(),      # between the wall and the white line sprayed along it (../corner.py)
 }
 a = F.at([3368.0], [-F.W[1684] / 2 + 1.3])[0]
 t = F.T[1684]

@@ -1129,7 +1129,7 @@ export function createProps(world, opts = {}) {
         const rec = live.get(`${ax}_${az}`);
         if (rec) meet(rec);
       }
-      for (const rec of guests.values()) if (car.x > rec.box[0] - 8 && car.x < rec.box[2] + 8 && car.z > rec.box[1] - 8 && car.z < rec.box[3] + 8) meet(rec);
+      for (const rec of guests.values()) if (!rec.off && car.x > rec.box[0] - 8 && car.x < rec.box[2] + 8 && car.z > rec.box[1] - 8 && car.z < rec.box[3] + 8) meet(rec);
       if (took > 0) {
         car.vx = cvx * fx + cvz * fz; car.vy = cvx * rx + cvz * rz;
         car.hit = Math.max(car.hit, Math.min(3, took / M * 6));
@@ -1174,7 +1174,7 @@ export function createProps(world, opts = {}) {
   attach.update = update;
   // a file's things that give way (`guests` above): `list` of { id, x, y, z, mass, reach, hide(), stands: [half its width, height], up: on a bridge,
   // span: feet of its own as SPAN's, and sh (with cs, sn: which way its arm points) or make() and, for what is tall and thin, long; feel: the corners it lies on, [along, up, through]; lies: a length of a fence, pressed over and driven over }. The knocked ones among them lie where they came to
-  // rest at once. Said again with the same key, or with no list, the ones before go
+  // rest at once. Said again with the same key, or with no list, the ones before go. What it gives back: `off` true, and nobody meets them (they are away just then)
   attach.guests = (key, list) => {
     const old = guests.get(key);
     if (old) { for (const b of old.loose) { b.geos.forEach((g) => g.dispose()); moving.delete(b); } opts.scene?.remove(old.group); guests.delete(key); }
@@ -1189,6 +1189,7 @@ export function createProps(world, opts = {}) {
     for (const b of rec.loose) { const p = b.obj.position; box[0] = Math.min(box[0], p.x); box[1] = Math.min(box[1], p.z); box[2] = Math.max(box[2], p.x); box[3] = Math.max(box[3], p.z); }
     guests.set(key, rec);
     opts.scene?.add(rec.group);
+    return rec;
   };
   world.giveWay = attach.guests;               // (a place built before there are props, or on a page without, stays solid: it asks whether this is there)
   attach.guest = (x, z) => { let best = null, bd = Infinity; for (const rec of guests.values()) for (const e of rec.entries) { const d = Math.hypot(e.x - x, e.z - z); if (!e.gone && d < bd) { bd = d; best = e; } } return best; };      // (for tests)
@@ -1227,7 +1228,7 @@ export function createProps(world, opts = {}) {
       }
     }
     for (const rec of guests.values()) {
-      if (cx < rec.box[0] - r || cx > rec.box[2] + r || cz < rec.box[1] - r || cz > rec.box[3] + r) continue;
+      if (rec.off || cx < rec.box[0] - r || cx > rec.box[2] + r || cz < rec.box[1] - r || cz > rec.box[3] + r) continue;
       for (let i = 0, l = rec.entries; i < l.length; i++) { const e = l[i]; if (!e.gone && e.stands && Math.abs(e.x - cx) < r && Math.abs(e.z - cz) < r) fn(e.x, e.y, e.z, e.stands[0], e.stands[1]); }
     }
   };

@@ -14,7 +14,7 @@ import LAP from './bikernieki.json';
 import { driftCourse } from './driftrun.js';
 import { RUN_TOP, RUN_LEAST } from './driftruns.js';
 
-export const RUN_V = 4;                                   // the rules' number: the server counts its kept runs again when it changes
+export const RUN_V = 6;                                   // the rules' number: the server counts its kept runs again when it changes
 
 // On along the circuit where the loop leaves it is no run any more: so many metres of it driven, OFF m from the course's middle
 const OFF = 10, SURE = 10, WIDE = 3;

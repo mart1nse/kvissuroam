@@ -45,9 +45,17 @@ BLOCK = [(7854.55, -1611), (7854.95, -1606), (7854.95, -1604.7)]                
 END = [(7855.0, -1604.3), (7854.9, -1601.7)]                                                       # and a small block before that at the access road's mouth, its foot on the white line
 NOSE = [(7825.3, -1655.5), (7826, -1657), (7829, -1662), (7832.5, -1663.6), (7835.6, -1662.6), (7837.2, -1660.5)]      # the way round the wall's north end, to the old concrete wall behind it
 FAR = [(7898.2, -1579), (7901.4, -1572.9), (7904.3, -1567.5)]                                       # across the start straight, beside the drift's finish
-YARD = [(7926.4, -1536), (7918.9, -1541.5)]                                                         # the rallycross's: a strapped row out from the end of the long tyres by the stands' yard,
+# the rallycross's black wall: along before the pit wall's last stretch from the building on, a stride off it, and round to the left at its end, a good
+# metre behind the kerb. Its end is where the on-board recording has it (two frames' cameras solved off the grid's painted boxes: to a metre)
+BLACK = [(7914.8, -1506.7), (7912.8, -1510.6), (7911.0, -1514.3), (7909.3, -1517.8), (7907.9, -1520.5), (7906.8, -1522.6), (7905.5, -1524.4), (7904.3, -1525.8), (7903.0, -1526.9)]
+# and how near the loop's printed wall comes to it there: between the two it is open tarmac, back to the lane behind the pits
+OPEN = 7880.5
 CROSS = [(7916.1, -1552.9), (7908.5, -1555.6), (7900, -1556.7), (7889.7, -1557.3)]                 # one over the whole start straight on from the near wall's end, black, a metre high: what a car meets that does not turn in (TV, both finals),
 WATER = [(7909.3, -1563), (7912.7, -1562.6), (7917.3, -1555.9)]                                     # and white plastic barriers on the verge behind it (in life they go on over the yard's opening, which stays open here)
+# the rallycross's alone, off three recordings of May 2026: where the loop's road turns north its wall does not turn with it but goes on over the lawn in the west, printed cloth
+# on it from end to end, and of the long tyres on the west side there is only one short block on the point of the grass beside the access road, its face to the north
+RXWALL = [(7831, -1541), (7837.2, -1538.7), (7843, -1536), (7847.7, -1533.2), (7852, -1530.5), (7856.8, -1526.9), (7861.5, -1523.7)]      # its last point is one of WALL's: from there on the two are one
+TONGUE = [(7851.45, -1606.5), (7855.0, -1606.35)]
 CROWD_W = [(7823.3, -1642.8), (7837.2, -1616.1), (7842.2, -1604.4), (7842.2, -1598.9), (7840.3, -1574.4), (7837.8, -1551.1), (7832.2, -1541.1)]       # the crowd's fences: along the access road
 CROWD_S = [(7850, -1515.6), (7858, -1513.2), (7870, -1510.6), (7883, -1509.5)]                      # and behind the loop
 
@@ -79,4 +87,29 @@ def beside(line, d):
     return p + np.c_[t[:, 1], -t[:, 0]] * d
 
 
-EDGE = WEST + [(7853.2, -1589.6)] + [tuple(v) for v in beside(STRIP, 0.35)[3:-3:4]] + INNER[1:]       # all of the west side's white line, in one from the entry kerb's end round the loop
+# ---- the drift course's own, off the stills of 2026 Martin sent of the loop's wall (a drone's laid on the map by the wall, its fence and the white arc: 0.1 to 0.2 m)
+# its right border from the last bend over the access road's mouth and on along the loop: one even curve, a hand's breadth off the kerb. WEST, the kerb and INNER each end by themselves, and
+# joined as they are they made a kink (Martin, 2 Jan 2027: "right hand side yellow kink is not needed")
+RIGHT = WEST[:-1] + [(7854.2, -1593.8), (7853.5, -1589), (7852.8, -1584), (7852.05, -1579), (7851.25, -1574.5), (7850.35, -1570.6), (7849.4, -1567), (7848.6, -1563.5), (7847.9, -1560), (7847.4, -1556.5), (7847.2, -1553),
+                     (7847.35, -1549.5), (7847.9, -1546), (7849, -1541.5)] + INNER[4:]
+STRIP_END = [(7848.2, -1563.5), (7847.63, -1561.3)]                                                # the kerb at the wall's foot ends here, where the zone begins
+EDGE = [q for q in RIGHT if q[1] < -1562] + [(7848.2, -1561.6)]                                    # the white line painted along it from the entry kerb's end to the kerb's; none of it round the loop
+LOOP = np.vstack([np.array(HEAD[:-1], float), soft(WALL)])                                         # the loop's concrete in one, from its corner on the access road: "m" below are metres along it (drift/plan.py's too)
+ZONE_OFF = [(39.7, 2.8), (42.5, 2.74), (45, 2.63), (47.8, 2.51), (50.2, 2.29), (56, 2.25), (90, 2.25), (106, 2.18), (114, 2.13), (117, 2.04), (119.9, 1.9)]      # m, and how far off the wall the clipping zone's white line lies there
+
+
+def along(line, m, off=0.0):
+    """The places `m` metres along a line and `off` metres to the left of its way (the road's side of the loop's wall)."""
+    p = np.asarray(line, float)
+    s = np.r_[0, np.cumsum(np.hypot(*np.diff(p, axis=0).T))]
+    at = lambda v: np.c_[np.interp(v, s, p[:, 0]), np.interp(v, s, p[:, 1])]
+    m = np.atleast_1d(np.asarray(m, float)); t = at(m + 0.9) - at(m - 0.9); t /= np.hypot(*t.T)[:, None]
+    return at(m) + np.c_[t[:, 1], -t[:, 0]] * np.broadcast_to(off, m.shape)[:, None]
+
+
+zone_off = lambda m: np.interp(m, *zip(*ZONE_OFF))
+_m = np.r_[np.arange(ZONE_OFF[0][0], ZONE_OFF[-1][0], 1.0), ZONE_OFF[-1][0]]
+ZONE = along(LOOP, _m, zone_off(_m))                                                               # that line, sprayed anew for the event, whole from end to end
+ZONE_ENDS = [along(LOOP, [m, m], [0.3, zone_off(m)]) for m in (ZONE_OFF[0][0], ZONE_OFF[-1][0])]   # and the two that close it across to the wall
+LOWER_LINE = beside(LOWER, -0.28)                                                                  # along the lower green's kerb
+ACROSS = [(7857.6, -1574.65), (7862.8, -1572.25)]                                                  # an old one between it and the arc

@@ -29,6 +29,7 @@ import { LOWLIGHT, LOW_UNIFORMS } from '../lowlight.js';
 import { ALONG, ALONG_VERTEX, WALL_ALONG } from '../alongwall.js';
 import { bareTo } from './bare.js';
 import { doorsIn, hollowOut } from './hollow.js';
+import { unzipped } from '../../unzip.js';
 
 // by kind (tools/tartu/houses.py KIND)
 export const KIND = { shed: 0, timber: 1, cottage: 2, stonetimber: 3, classic: 4, plaster: 5, block: 6, silicate: 7, redbrick: 8, element: 9, modern: 10, modernwood: 11, hall: 12, office: 13, funkis: 14 };
@@ -51,9 +52,7 @@ export const hash = (a, b) => { let x = (a * 73 + b * 151 + 17) | 0; x ^= x >> 5
 async function unpack(name) {
   const r = await fetch(`${DATA}${TOWN_DIR}/houses/${name}.bin`);
   if (!r.ok) throw new Error(`${name}: ${r.status}`);
-  const buf = await r.arrayBuffer(), u8 = new Uint8Array(buf, 0, 2);
-  if (u8[0] !== 0x1f || u8[1] !== 0x8b) return buf;                       // (a server that unpacked it for us)
-  return new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+  return unzipped(await r.arrayBuffer());
 }
 
 // a square's file (its order: tools/tartu/houses.py)

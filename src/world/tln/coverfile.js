@@ -4,6 +4,7 @@
 // the yards of paving stones are painted into its road picture (src/world/roadtex.js). A square whose file does not come goes on
 // without it.
 import { BASEMAP, DATA } from '../../city.js';
+import { unzipped } from '../../unzip.js';
 
 export const COVER = BASEMAP && !(typeof location !== 'undefined' && /[?&]cover=0/.test(location.search));
 export const OTHER = 0, LOOSE = 1, EARTH = 2, STONES = 3, HANDS = 4, FLOOR = 5;
@@ -14,9 +15,7 @@ export function askCover(sx, sz) {
   const key = `${sx}_${sz}`;
   return fetch(`${DATA}cover/${key}.bin`).then(async (r) => {
     if (!r.ok) throw new Error(r.status);
-    let buf = await r.arrayBuffer();
-    const top = new Uint8Array(buf, 0, 2);
-    if (top[0] === 0x1f && top[1] === 0x8b) buf = await new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();    // (else the server unpacked it)
+    const buf = await unzipped(await r.arrayBuffer());
     const v = new DataView(buf), n = v.getUint32(0, true), runs = new Uint8Array(buf, 4, n * 4), shapes = [];
     let o = 4 + n * 4;
     const k = v.getUint16(o, true); o += 2;

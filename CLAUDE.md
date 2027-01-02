@@ -169,6 +169,14 @@ line and again before the PR. The sections under it say why and how; this is wha
     `src/world/leafpic.js`, for any picture of leaves with its own smaller copies under it). `createImageBitmap(file, x, y, w, h)` unpacks the whole file for each piece, and that engine
     keeps every one of those as long as the piece is there: the towns' plants were 60 MB of such a page from its first drive away from a lap, for the 1.7 it draws. light-lint fails
     another. A phone has a file without the largest copy (`-s.webp`): after a new bake of `greens`, `plants` or `creeper` run `python3 tools/bake/leaf-small.py`.
+  - A packed file is opened by `await unzipped(buf)` (`src/unzip.js`; 2 Jan 2027, Martin: "iphone 13 chroem refresh when going to old town in riga"): one after another, each piece let go at once. That engine frees a list of
+    numbers only when it next clears up, some hundreds of MB later, and the short way (`new Response(stream).arrayBuffer()`) has each file there four times over: 130 of the 325 MB that a jump into the Old Town put on the page.
+    A list nobody wants any more and nothing else looks into goes at once by `drop(buf)`. A Blender place's file stays packed until its build is near (`openBake` in `src/world/tln/bake.js`), so a new place needs nothing for it. light-lint
+    fails another `DecompressionStream`.
+  - A picture a phone draws smaller is a file of that size (`-s.webp`; the same day): `createImageBitmap(blob, { resizeWidth })` unpacks the whole of it there first, 29 MB for Riga's trams and trains in the middle of that
+    jump. After a new paint of a city's trams or trains `python3 tools/bake/leaf-small.py` too (light-lint says so).
+  - What a worker draws on a canvas of the page waits for the page's word before its next picture (the line of the loading screen, `index.html`; the same day, #2973): that engine hands each one over as a whole copy, which stays until
+    the page has a moment for it. 1,483 MB at most in a start for two days, in every city, 1,088 since.
   - No sheet as big as the screen lies over the 3D view: it is 10 MB there, two or three times over while it changes. Each thing on `#hud` and
     `#touch` has a small one of its own (`src/style.css`, iPhones and iPads alone), and those two have none.
   - What the screen has said and is sent only later is kept in the browser until the server has answered it, and what a page did not live to send the next one sends (the same
@@ -2354,7 +2362,8 @@ build, no relaxed budgets. `tools/fin/README.md` has the data, the frame, the to
   hit is flown by the graphics card from sixteen figures; the fine ones are strips on the road (`litterfine.js`), the dust a pool of puffs. Three programs, all made with the place. What lies at
   which metre is the place's own (`src/world/hml/tracklitter.js`: rubber out of the bends off the worn line, stones where cars run wide, earth and turf where they cut in, needles by the
   woods, two faint powder streaks). Another track gives its own list and, for its own things, a file of units and a kind's figures; never a mesh of its own. Only for the eye: no grip,
-  no lap knows of it. The dust never makes the road paler: what lies fine is as dark as the tarmac, only what is thrown up is lighter.
+  no lap knows of it. Loose rubber and every far form leave no depth (`flat` there; `?bitdepth=1` as before; 2 Jan 2027, Martin: "marbles still are doing it to some extent"): what is under a pixel and has a
+  depth of its own is lit by itself by all that works out of the frame's depths (the cars' lamps), and blinks. A new kind of small dark bits on the road says `flat: true`. The dust never makes the road paler: what lies fine is as dark as the tarmac, only what is thrown up is lighter.
   Since 29 Dec 2026 (Martin: "the main asphalt road is failry dusty ... reduce it on the asphalt circuit everywhere. add it however to the rallycross parts") a wheel raises an eighth of that dust at
   most on the circuit's tarmac (`airy`), and the rallycross's gravel has a cloud and small stones of its own (`BED`, `bed` of `createLitter`; `gravelUnder` in `rallycross.js`: on the stretch it shares
   with the drift loop only for whoever sees gravel there), out of the same pool of puffs. A place with loose gravel off its lap says `bed` the same way; how strong it is anywhere is `BED`.
@@ -3280,7 +3289,8 @@ artsy vaporwave look ... llight falling through the trees in a dramatic way ... 
 `?riga=1&city=riga`, 514 map squares inside his outline; `RIGA`, `RIGA_FLAG` in `src/city.js` (`&blender=0` the plain map). `tools/riga/README.md` has the frame, every source
 and all tools in order, `tools/riga/parts/` each part's. A key of its own: `?fin=1` does not show it, and no other page lists it.
 - Its pages send nothing to /stats while it is hidden, but an iPhone's page of it that died leaves its one line there (30 Dec 2026; `dtx` in `/api/stats?days=N`, shown nowhere): as `dth`, but what was being built is `t3`
-  at the speedway, `t2` the rallycross, `t1` the circuit, `t0` elsewhere, then the graphics level (`hiddenAt` in `src/main.js`).
+  at the speedway, `t2` the rallycross, `t1` the circuit, `t0` elsewhere, then the graphics level (`hiddenAt` in `src/main.js`), and `h` with a number where the browser gave
+  that page no process of its own: how many changes of page the one it is in has seen since it was new (2 Jan 2027).
 - Made as Helsinki was, of the city's own open data (laser scan, 3D houses, land register, OpenStreetMap), so a fault is mended in a tool or its list and the squares made
   again, never in the game: a house's look is a line in `tools/riga/looks.txt`, a street's width and kerb height `widths.py`, a brook on a slope `BROOKS` in `ground.py`.
 - Its five points are the House of the Blackheads, the Freedom Monument, the Central Market, the National Library and Alberta iela (stars in `PLACES` in `src/world/riga/world.js`):
@@ -3472,12 +3482,23 @@ frunitture to be event specific". The Riga round's course of July 2026, 476 m, s
   there really is stands in `tools/riga/bikernieki/corner.py` alone, which all three tracks' tools read; its README, "The shared corner", says which of them run after a change, and what stands for whom.
 - Walls that belong to one of its tracks come up or go down by the way one drives (`src/world/riga/bikswitch.js`), never by a mode: a run of bays with a `set` in `bikplan.js`. Nothing solid of it may stand on another track's road.
   Whoever is put on the rallycross with the nose its way (its spawn, the portal, a grid) is on it in that very frame, and the drift's outlines and black are gone there (2 Jan 2027, Martin: "when I am on RX spawn and lap"; `faces` in `bikrxrise.js`).
+  What stands for everybody but the rallycross is the set `norx` (the same day; he, with three more recordings of its first bend: "review and chekc if it looks right now"): the west side there is lawn in a rallycross, its printed wall goes
+  on over it. What of a set falls when hit (`bikloose.js`) is a `world.giveWay` list whose `off` says it is away.
+  A wall that comes and goes has a `low` side in its boxes (the switch gives it) or says `removable`: without either `addSolids` writes it into the map's field of distances for good, and an unseen wall stays on the road once it is
+  down (the same day; he, stopped on the start straight on a hot lap: "invisibel barrier here"). And a set on its way up that finds a car beside it goes down again, it never waits half way.
+  Its edge lights are on all round from its spawn, the circuit's off then, and twice as wide where the road turns into the loop (`inBend` in `src/cities/riga.js`; the same day, he: "implement 3 too").
 - Every wall of strapped tyres there, its white blocks and the three belted rows by the circuit's last corner give from all sides and spring back but for some two fifths of the dent, until the garage (2 Jan 2027, Martin: "bie drift. soften the
   tire stacks"; `src/world/riga/bikpacks.js`, a survey's row by `"soft":1`): the plan hands over no boxes for such a wall but a firm core (`SOFT` in `drift/plan.py`, the same figures). After a change `node tools/bik-gives-test.mjs` (no page, seconds).
+- The loop's long concrete wall (2 Jan 2027, Martin, with five stills: "there is no fence inside the concrete barrier long clip zone. however on top of the concrete barrier there is a fence", "quite a bit of tire marks and
+  rubber laying inthe corner"): which block is how black, where the fence stands on it, where rubber is heaped and where the clipping zone's sprayed line runs are metres along `LOOP` (`corner.py`, `drift/plan.py`), what each looks like is
+  Blender's (`blender/loop.py`, `loopmarks.py`): a wish is a figure or a row there. For the rallycross all of it but the bare blocks goes, the sprayed line too. And a glowing edge of a course that is no lap says `open`
+  (`createRxHalo`) and ends where it joins a road ("drift track halos extend to the main track and go over it to the grass"): `node --import ./tools/draw-nothing.mjs tools/bik-halo-test.mjs`.
 - A drift course is figures over one judge, one box and one set of lights, every city's (`src/race/driftrun.js`, `driftlap.js`, `driftzonelights.js`; its worn lines `src/world/driftrubber.js`): Ahvenisto's rules live there too
   and real records stand on them, so a wish for one course is a figure it hands over, never a change in those files. After any change there `tools/ahvenisto-run-test.mjs` and `tools/bikernieki-drift-test.mjs`.
   A tail that brushes a wall in the slide costs no points on either (2 Jan 2027, Martin: "not to delete the points if you brush the wall a bit"; `BRUSH` there), and Ahvenisto's long right barrier on the drift course has no bumps and lets a
   sliding tail along it freely (`TAIL_SOFT` in `src/world/hml/seen.js`, `tailSlides` in `src/cars/softwall.js`): a nose into it is held as by any wall.
+  Here a run, its box and its outlines end where the grass between loop and circuit begins, for whoever has not turned in (`goneOn` in `src/race/bikdriftlap.js`, handed over as `past`; the same day, he: "perhaps cancel drift earlier, as
+  soon as i have not turned to the dirft bend"), and on a run the rallycross's panel keeps quiet, as the loop is driven against that track's way (`hidden` and `onrx` in `src/main.js`): `bikernieki-drift-test.mjs only=ways`.
 
 ## The Biķernieki speedway, behind `?riga=1` (27 Dec 2026)
 Martin, with two recordings: "build also the speedway track. go frame by frame and all in blender". The shale oval beside the circuit's start straight, 383 m, track `speed` of Riga's room: laps and
@@ -3875,3 +3896,6 @@ Focus, Impreza), the GT3 RS the sixth; only the Murciélago's stood still.
   shape in a place's own `Parts`; a tyre much narrower or wider than today's says so in `TYRES` (`src/world/parked.js`), or the shade at its foot has a hole.
 - Every car stands equally far before CHASE and CLOSE, measured from its own back end (30 Dec 2026, Martin, the Subaru the benchmark; `src/cars/viewdist.js`, where both views' distances by speed are too). A new or
   longer car gets its line in `REAR` there; `node tools/view-dist-test.mjs page` (dev server, half a minute) says the figure.
+- The GT3 RS's back has a finer picture on the player's own car, computers alone (2 Jan 2027, Martin: "any options for fully sharp car from the near chase visible parts"; `rearOf` in `src/cars/models/glbbody.js`; `?rearfine=0`): the scan's has some
+  170 dots a metre there where that view shows 450. `tools/cars/gt3rs/rear.py` draws one of 1024 a metre with the seams set anew, and says which triangles wear it, over the same corners: a picture, a drawing, no program. After a change to
+  the GLB's body run it again (light-lint says so). Another car: a tool like it and `rear: true`. A thin line drawn there has to be deep with a bright lip, or the paint's mirror takes it away.

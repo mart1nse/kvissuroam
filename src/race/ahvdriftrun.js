@@ -14,7 +14,7 @@
 // They are at stake while the combo lives (Martin, the same night: "get it more like the most popular drift games, socring and limitds and
 // run over wise", then "perhaps you lose the points not banked when you crash, spin or go more than 1m over the white lines with the closest
 // part of the car to the white line"): a car that goes straight for the seconds a combo lives banks them, and so does the finish. A crash (HIT),
-// a spin or the whole car over OVER m past the road's painted edge loses what is not banked; two wheels over the edge cost a step of the
+// a spin or the whole car over OVER m past the road's painted edge loses what is not banked; two wheels 1 m over the edge cost a step of the
 // combo, and a brush of a wall nothing.
 //
 // JUDGES, out of 100, beside it: as the real thing is judged there (Drift Masters 2026: the round's qualifying briefing and the
@@ -53,7 +53,7 @@ import { RUN_TOP, RUN_LEAST } from './driftruns.js';
 export { RUN_TOP, RUN_LEAST, fmtRun } from './driftruns.js';
 export { MAX_S, BLOWS, HOME, LINE_MAX, ANGLE_MAX, STYLE_MAX, SIDE, LOST, HIT, RUN_COMBO, PERFECT, ZONE_OUT, ZONE_IN, SWITCH } from './driftrun.js';
 
-export const RUN_V = 7;                                   // the rules' number: the server counts its kept runs again when it changes
+export const RUN_V = 8;                                   // the rules' number: the server counts its kept runs again when it changes
 
 // (once round, and some metres past the line, where the course begins again: a place there is its beginning's, the first of two alike is taken)
 const PAST_LINE = 6;

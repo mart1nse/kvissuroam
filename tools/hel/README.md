@@ -230,6 +230,7 @@ home's windows) and `wear` (WORN WALLS, 1) are sliders in `?tune=1`.
 
     <venv python> tools/hel/blender/railcars.py               3 min: the paint with the shade where shapes meet -> public/data/hel/bake/railcars.webp, then the shapes -> railcars.bin
     ... shapes | paint | view <dir> [plain] [names]           the shapes alone; the paint without the shade; pictures of them in a small studio
+    python3 tools/bake/leaf-small.py                          some seconds, after a new paint: the same picture half as wide and high for phones -> railcars-s.webp (light-lint asks for it)
 
 - Four kinds: the low green tram, the older jointed one with the low middle, the purple commuter train, the orange metro, each its sections in three forms by distance. `railcars.py` has the shapes,
   `railpaint.py` the paint (dirt, joints, doors, what of a pane is clear); both read one bent skin (Riga's kit, `tools/riga/blender/trams.py`), so paint lies where the shape has it.

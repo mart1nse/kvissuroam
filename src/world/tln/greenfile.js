@@ -7,6 +7,7 @@
 //   ...; beds: [{ look, p: x, z ..., rows: ax, az, bx, bz ... }]; whole: its lines are the laser flight's (Tapa's squares on Tallinn's map too) }; a square past the city's own map has EMPTY: gardens at its houses only,
 //   one by a race track null, and one whose file is on its way undefined
 import { DATA, TOWN_GREEN } from '../../city.js';
+import { unzipped } from '../../unzip.js';
 
 export const CELLS = 160;                        // (of 4 m, a square's side)
 const S = 640, FROM = -800;
@@ -64,12 +65,6 @@ export function read(buf, x0, z0) {
   return { v: new Uint8Array(buf, 8, CELLS * CELLS), lines, bushes, beds, whole: dv.getUint16(6, true) === 1 };
 }
 
-export function unpacked(buf) {
-  const top = new Uint8Array(buf, 0, 2);
-  if (top[0] !== 0x1f || top[1] !== 0x8b) return buf;                       // (the server unpacked it)
-  return new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
-}
-
 // What somebody saw with their own eyes in a garden (src/world/rongu/gardens.js): f(green, square) puts it right as the file comes. It may
 // give a hedge what it is of (cell) and the square single plants, green.plants: [cell of greens.js, x, z, wide, high, over the ground, flowers].
 // Several places of a map may each have theirs (Rõngu's gardens and Äksi's, src/world/aksigardens.js).
@@ -84,7 +79,7 @@ async function ask(s) {
   if (!HAS.has(key)) { s.green = BARE.has(key) ? EMPTY : null; return null; }
   return fetch(`${DATA}green/${key}.bin`).then(async (r) => {
     if (!r.ok) throw new Error(r.status);
-    s.green = read(await unpacked(await r.arrayBuffer()), FROM + s.sx * S, FROM + s.sz * S);
+    s.green = read(await unzipped(await r.arrayBuffer()), FROM + s.sx * S, FROM + s.sz * S);
     for (const f of hands) f(s.green, s);
   }).catch((err) => { console.warn(`gardens ${key}: ${err.message}`); s.green = EMPTY; });
 }

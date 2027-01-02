@@ -22,7 +22,7 @@ const ACROSS = [[0, 0.05], [0.14, 0.3], [0.5, 0.74], [0.88, 1], [1, 0.97]];
 const LOOKS = { redwhite: [0, 1, 0.95], worn: [4, 1, 0.95], white: [1, 1, 0.93], bare: [2, 2, 0.95], yellow: [3, 3, 0.95] };     // (the picture's columns block by block, how clean)
 
 // (T: the track whose border it lies along; the rallycross track's own are the second list, tools/riga/bikernieki/rx/plan.py)
-const made = (T, list) => list.map(([side, from, to, begins, wide, top, block, look, level]) => {
+const made = (T, list) => list.map(([side, from, to, begins, wide, top, block, look, level, grow = 0]) => {
   const n = Math.max(1, Math.round((to - from) / STEP)), X = new Float64Array(n + 1), Z = new Float64Array(n + 1), OX = new Float64Array(n + 1), OZ = new Float64Array(n + 1), M = new Float64Array(n + 1);
   for (let j = 0; j <= n; j++) {
     const [x, z, ox, oz] = T.border(from + ((to - from) * j) / n, side);
@@ -31,7 +31,7 @@ const made = (T, list) => list.map(([side, from, to, begins, wide, top, block, l
   }
   let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
   for (let j = 0; j <= n; j++) for (const d of [begins, begins + wide + BACK]) { const x = X[j] + OX[j] * d, z = Z[j] + OZ[j] * d; x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }
-  return { T, box: [x0, z0, x1, z1], white: look === 'white', side, from, to, begins, ends: begins + wide, wide, top, block: block || 1, look: LOOKS[look] ? look : 'redwhite', level: !!level, n, X, Z, OX, OZ, M, len: M[n], head: 0, tail: 0 };
+  return { T, box: [x0, z0, x1, z1], white: look === 'white', side, from, to, begins, ends: begins + wide, wide, grow, top, block: block || 1, look: LOOKS[look] ? look : 'redwhite', level: !!level, n, X, Z, OX, OZ, M, len: M[n], head: 0, tail: 0 };
 });
 // a kerb of the corner the three tracks share that is on nobody's border (tools/riga/bikernieki/drift/plan.py): its line [x, z, ...] as a track with that one border
 function along(flat) {
@@ -57,6 +57,7 @@ for (const K of KERBS) for (const o of KERBS) if (o !== K && o.T === K.T && o.si
 }
 // a white tail runs out to a point: how wide a kerb is m along it
 function wideAt(K, m) {
+  if (m < K.grow) return K.wide * (0.35 + 0.65 * (m / K.grow));          // (one that widens from a narrow beginning)
   if (!K.white || K.len > 9 || !K.head === !K.tail) return K.wide;
   return K.wide * (1 - 0.8 * (K.head ? m : K.len - m) / K.len);
 }

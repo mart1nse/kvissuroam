@@ -184,7 +184,7 @@ def settle(f, sh, x, z, r=170):
         L = (outline(f, P, q['N'][a:e]) + sh - [X0, Y0]) / 2 - [x0, y0]
         if not len(L):
             continue
-        dx, dy, a1, b1 = match(im.crop((x0, y0, x1, y1)), L, 22, 0, [m[y0:y1, x0:x1] for m in E])
+        dx, dy, a1, b1 = match(im.crop((int(x0), int(y0), int(x1), int(y1))), L, 22, 0, [m[y0:y1, x0:x1] for m in E])
         got.append(((x0 + x1) / 2 - im.width / 2, (y0 + y1) / 2 - im.height / 2, dx, dy, max(0.1, a1 - b1)))
     if len(got) < 3:
         return lambda p: sh, len(got), 9.0

@@ -65,6 +65,7 @@ import BIK from '../race/bikernieki.json';
 import BIKRX from '../race/bikrx.json';
 import SPEEDWAY from '../race/speedway.json';
 import { createRxHalo } from '../world/prn/rxhalo.js';
+import { roundEdge } from '../world/riga/bikrxglow.js';
 import { createBikDriftHalo as driftEdgesHalo } from '../world/riga/bikdrifthalo.js';
 import { behind } from '../world/riga/biksides.js';
 // (the pines' floor along the Biķernieki lap, its plants behind the walls: src/world/trackwoods.js, tools/race/track-woods.py bikernieki)
@@ -73,7 +74,7 @@ export { drivenCover } from '../world/riga/dry.js';      // (its roads round the
 const SMALL = /[?&]smallhalo=0/.test(globalThis.location?.search || '') ? null : { band: 0.45, fence: 0, lift: 0.03, spread: 0.1, bandA: 0.65, smooth: 1, edge: 1.5, inset: 0.14 };
 // (from the start straight into the drift loop and out of it, m 30 to 200, they are twice as wide and brighter, as nothing else says there which way the road goes: Martin, 2 Jan 2027)
 const inBend = (i) => Math.max(0, Math.min(1, (i - 24) / 14, (206 - i) / 14));
-export const createBikRxHalo = (scene, world) => createRxHalo(scene, world, { course: BIKRX, circuit: BIK, name: 'bikernieki rallycross halo', ...SMALL, whole: true, ...(SMALL && { wide: (i) => 1 + inBend(i), keep: (i) => 1 + 0.45 * inBend(i) }) });
+export const createBikRxHalo = (scene, world) => createRxHalo(scene, world, { course: { ...BIKRX, R: roundEdge(BIKRX.R) }, circuit: BIK, name: 'bikernieki rallycross halo', ...SMALL, whole: true, ...(SMALL && { wide: (i) => 1 + inBend(i), keep: (i) => 1 + 0.45 * inBend(i) }) });
 // its drift course's (Martin, 1 Jan 2027), and the runs on it: the score, the box, the board's trail
 export const createBikDriftHalo = (scene, world) => driftEdgesHalo(scene, world, BIK, SMALL);
 export const createSpeedHalo = (scene, world) => (SMALL ? createRxHalo(scene, world, { course: SPEEDWAY, circuit: { pts: [], hw: [] }, name: 'speedway halo', ...SMALL, inset: 0.24, top: shaleTop(world), may: shaleKnown }) : null);

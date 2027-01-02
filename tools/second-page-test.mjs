@@ -1,6 +1,6 @@
 // On an iPhone each page of the game gets a process of its own, the page before it gone with all it held: the game stands at two addresses, / and /play, and every change of page goes to the
 // other one (goPage in src/iphone.js, the first script of index.html, public/turned.html, tools/vite-second.mjs).
-//   node --import ./tools/draw-nothing.mjs tools/second-page-test.mjs [only=city|again|old|turned|other] [port=5198]
+//   node --import ./tools/draw-nothing.mjs tools/second-page-test.mjs [only=city|again|died|old|turned|other] [port=5198]
 //     (dev server: npx vite --port 5198; or the built game, whose garage stands over the change of city as well: npm run build, npx wrangler dev --port 8787, port=8787. A minute a part, side by side)
 // Chromium knows that header too and starts such a page anew, its name gone. That is looked at here, and all that could go wrong on the way: round and round, the page before taken for one that
 // died or for ANOTHER TAB, a wrong address. How much Safari's engine lets go of is weighed apart (/mnt/project-files/perf/webkit-iphone, README).
@@ -38,7 +38,7 @@ async function drive(f, city) {
 }
 // how the page stands: its address, whether it thinks another tab plays, and what it has kept of the pages before
 const now = (f) => f.evaluate(() => ({ at: location.pathname + location.hash, second: !!window.__page?.second, used: !!window.__page?.used, back: history.length, aside: !document.getElementById('othertab').classList.contains('hidden'),
-  died: ['kvissuroam.early', 'kvissuroam.glLosses', 'kvissuroam.gfxCap2'].filter((k) => localStorage.getItem(k)), went: sessionStorage.getItem('kvissuroam.went') }));
+  died: ['kvissuroam.early', 'kvissuroam.glLosses', 'kvissuroam.gfxCap2'].filter((k) => localStorage.getItem(k)), went: sessionStorage.getItem('kvissuroam.went'), pages: +sessionStorage.getItem('kvissuroam.pages'), lost: JSON.parse(localStorage.getItem('kvissuroam.glLosses') || '[]').length }));
 const fresh = (t) => t.name === '' && !t.mark;
 const paths = (told) => told.map((t) => t.path).join(' ');
 
@@ -84,6 +84,38 @@ if (part('again')) {
   await ctx.close();
 }
 
+// The last page's marks still there as the next one begins. It died, or somebody loaded it again by hand, or left it for an address typed in, and it is only being put away yet (2 Jan 2027: fifteen
+// "deaths" in three days that were none). Whether it lives says the lock with its name. Chromium puts a page away before the next one begins, Safari's engine does not, so here the page before is played:
+// its marks put back from a page that is none of the game's, and its lock held in another tab while it is to live. The real order is looked at in that engine (the README named above)
+if (part('died')) {
+  const { ctx, p, told } = await open(), other = await ctx.newPage();
+  await other.goto(`${WS}/robots.txt`);
+  await garage(p);
+  await p.waitForFunction(() => sessionStorage.getItem('kvissuroam.alive2'), null, { timeout: 30000 });      // (the crash guard writes it every 10 s)
+  const marks = await p.evaluate(() => Object.fromEntries(['kvissuroam.alive2', 'kvissuroam.alive', 'kvissuroam.open'].map((k) => [k, sessionStorage.getItem(k)])));
+  for (let n = 0; n < 4; n++) {
+    await p.goto(`${WS}/robots.txt`);
+    const was = await p.evaluate((m) => {
+      for (const k in m) if (m[k]) sessionStorage.setItem(k, k.endsWith('2') ? JSON.stringify({ ...JSON.parse(m[k]), t: Date.now() }) : m[k]);
+      window.name = '';      // (its process gone with it)
+      return { page: sessionStorage.getItem('kvissuroam.page'), pages: +sessionStorage.getItem('kvissuroam.pages') };
+    }, marks);
+    if (!n) await other.evaluate((name) => new Promise((ok) => { navigator.locks.request(`linnaring-page-${name}`, () => { ok(); return new Promise(() => {}); }); }), was.page);
+    const from = told.length;
+    await p.goto(`${WS}/`, { waitUntil: 'commit' });
+    if (n === 3) await p.waitForFunction(() => window.__page?.second, null, { timeout: 30000 }).catch(() => {});
+    await garage(p);
+    const s = await now(p), q = await p.evaluate(() => location.search);
+    if (!n) ok(!!told.at(-1).mark && !s.died.length && !s.aside && s.pages === was.pages + 1, 'a page that is alive yet, its marks there, is none that died', [told.slice(from), s]);
+    else ok(s.died.includes('kvissuroam.early') && s.died.includes('kvissuroam.glLosses') && s.lost === n && s.pages === 1 && !s.aside, `one that is gone is counted (${n})`, s);
+    if (n < 3) ok(told.length === from + 1 && !q, 'the next is there at once, with the whole look', [told.slice(from), q]);
+    // (the switches are read as a page begins)
+    else ok(paths(told.slice(from)) === '/ /play' && q === '?newlook=0&taa=0&lighter=newlook.taa', 'the third in a day: the next goes on once to the other address, without the newest look', [told.slice(from), q]);
+    if (!n) await other.close();
+  }
+  await ctx.close();
+}
+
 // an iPhone that does not know the header (before iOS 15.2): on twice at the most, then one page after another as it always was
 if (part('old')) {
   const { ctx, p, told } = await open();
@@ -103,7 +135,7 @@ if (part('old')) {
 // the game lying on its side in a frame: the page round it goes to the other address
 if (part('turned')) {
   const { ctx, p, told } = await open({ w: 390, h: 780 });
-  const game = async (n) => { for (let i = 0; i < 600; i++) { const f = p.frames().find((x) => x.parentFrame() === p.mainFrame() && new URL(x.url(), WS).pathname === '/'); if (f && told.length >= n) return f; await p.waitForTimeout(100); } throw new Error(`no game in a frame (${JSON.stringify(told)})`); };
+  const game = async (n) => { for (let i = 0; i < 600; i++) { const f = p.frames().find((x) => x.parentFrame() === p.mainFrame() && x.url() && new URL(x.url()).pathname === '/'); if (f && told.length >= n) return f; await p.waitForTimeout(100); } throw new Error(`no game in a frame (${JSON.stringify(told)})`); };      // (a frame with no address yet is empty: what is asked of it is lost as the game comes in)
   await p.waitForFunction(() => document.getElementById('turnbtn') && getComputedStyle(document.getElementById('rotate')).display !== 'none', null, { timeout: 60000 });
   await p.waitForLoadState('load');
   await p.tap('#turnbtn');

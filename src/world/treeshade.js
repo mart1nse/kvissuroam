@@ -91,6 +91,7 @@ const LEAVES_LIGHTS = (at) => `
   vec3 tpQ = treePicPlace(${at});
   vec3 tpU = vec3(tpQ.xy * vec2(textureSize(uTreePic, 0)) * exp2(-uTreePicH.w) * vec2(${(1 / LEAF_M).toFixed(4)}, ${(LEAF_FLAT / LEAF_M).toFixed(4)}), ${LEAF_LAYER}.0);
   vec2 tpX = dFdx(tpU.xy), tpY = dFdy(tpU.xy);
+  heldStep(tpX, tpY, FOOT_STEP * ${(LEAF_FLAT / LEAF_M).toFixed(4)}, FOOT_FLAT);
   if (tpQ.z > 0.0) tpW = textureLod(uTreePic, tpQ.xy, uTreePicH.w + 2.3);
   if (tpW.r > 0.0) tpL = farFade(${LEAF_FAR}) * smoothstep(0.0, 0.3, tpQ.z);
   #if NUM_DIR_LIGHTS > 0

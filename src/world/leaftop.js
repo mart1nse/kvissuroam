@@ -11,6 +11,7 @@
 //
 // It costs a material a program of its own where it had the plain one, no picture made and no drawing. `?leaftop=0` as it was.
 import { LEAF_EDGE } from '../city.js';
+import { PIXEL } from './footstep.js';
 import { LEAF_PILE } from './leafedge.js';
 import { MOVING_PIC, TREE_SHADE_DECL, LEAF_DECL, leafLights, treeShadeGround, treeShadeUniforms } from './treeshade.js';
 import { DAPPLE, FAR_DECL, dappleTop } from './terrain.js';
@@ -19,7 +20,7 @@ export const LEAF_TOP = LEAF_EDGE && MOVING_PIC && !(typeof location !== 'undefi
 
 // the lines into a plain (Lambert) material's program
 export function leafTop(sh) {
-  sh.uniforms.uGravel = LEAF_PILE; sh.uniforms.uDapple = DAPPLE.on;
+  sh.uniforms.uPixel = PIXEL; sh.uniforms.uGravel = LEAF_PILE; sh.uniforms.uDapple = DAPPLE.on;
   treeShadeUniforms(sh);
   sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vLeafP;').replace('#include <project_vertex>', `#include <project_vertex>
     vLeafP = (modelMatrix *
@@ -30,7 +31,7 @@ export function leafTop(sh) {
   dappleTop(sh, true);
   sh.fragmentShader = leafLights(sh.fragmentShader
     .replace('#include <common>', `#include <common>\n#define LEAF_GROUND\nuniform sampler2DArray uGravel;\nuniform vec4 uDapple;\nvarying vec3 vLeafP;\n${FAR_DECL}${TREE_SHADE_DECL}${LEAF_DECL}`)
-    .replace('#include <lights_fragment_begin>', 'gM = max(length(dFdx(vLeafP)), length(dFdy(vLeafP)));\n#include <lights_fragment_begin>')
+    .replace('#include <lights_fragment_begin>', 'gM = min(max(length(dFdx(vLeafP)), length(dFdy(vLeafP))), 2.5 * FOOT_STEP);\n#include <lights_fragment_begin>')
     .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\n${treeShadeGround('vLeafP')}`), 'vLeafP');
 }
 // a material whose lines it is to have, whatever lines of its own it has already (said once, before it is first drawn)

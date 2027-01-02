@@ -3718,6 +3718,11 @@ given another course (`rxRules(course, options)` in `src/race/rxrules.js`; Rapla
   `node tools/rapla-sm-board-test.mjs` the laps into Rapla's room and its board. The perf check drives the lap as
   `raplasm` (route `rplsm`).
 
+## A step from pixel to pixel is held to what the place allows (2 Jan 2027)
+Martin, his Xiaomi 17T in Tapa: "Quite a bit of flickering": dark dashes two pixels high along the edges of the ground's triangles, others in every frame. That phone's card gives a `dFdx` many times too long there, and the road was
+read from its smallest copy. So a program of the ground, or of what lies on it, that works out a level for `textureLod` itself holds its steps first: `heldStep(a, b, FOOT_STEP, FOOT_FLAT)` (`src/world/footstep.js`; `?heldstep=0`),
+`uPixel` among its uniforms. The card's own level (a plain read) needs nothing. The test machine never shows it: make the steps a thousand times too long in some blocks of 2 x 2 pixels to see it.
+
 ## Nothing stands on a road (25 Dec 2026)
 Martin, with a picture of a bench and two signs in the mouth of a street in Tartu: "you can check perhaps other cities too for stuff on road?" Some 15,800 lamps,
 signs, benches, bins and posts and 300 bus shelters of all seven cities went to the side of their road, 3,000 with no place beside it are left out: each survey and tool had held them

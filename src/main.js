@@ -166,7 +166,7 @@ import { setPaintScale } from './world/paintscale.js';
 import { createSpectate } from './spectate.js';
 import { createSideCam } from './sidecam.js';
 import { createDrone, T0 as SCENE_T0 } from './drone.js';
-import { longLens, asSeen } from './longlens.js';
+import { longLens, asSeen, lensMist, lensMistAt } from './longlens.js';
 import { createProbe } from './scenic.js';
 import { createCarCams } from './carcams.js';
 import { createIdlePark, alwaysJudged, REST_S } from './idlepark.js';
@@ -911,7 +911,7 @@ const MOTES_AT = EE_MORE ? parts[CITY].MOTES_AT : null;
 const motes = (RICH || MOTES_AT) && params.get('dust') !== '0' ? createRaplaMotes(scene, { phone: isTouch, ...(MOTES_AT ? MOTES_AT : PARNU ? { at: [7, 215], reach: 600, mask: { n: 128, m: 900 } } : HML ? { at: [-148, 164], reach: 650, mask: { n: 128, m: 900 } } : {}) }) : null;
 // (and low mist drifting over the ground round the camera, every page with the richer look: src/world/groundmist.js; the
 // look's gmist LOW MIST, gmsize LOW MIST SIZE and gmwide LOW MIST WIDTH; ?gmist=0 without)
-const groundMist = LIGHT_LOOK && !LEAN && params.get('gmist') !== '0' ? createGroundMist(scene, MIST_COL, { phone: isTouch }) : null;
+const groundMist = LIGHT_LOOK && !LEAN && params.get('gmist') !== '0' ? createGroundMist(scene, MIST_COL, { phone: isTouch, least: isTouch ? 0 : 0.3 }) : null;
 // (and mist lying over the pond by the Ahvenisto circuit, whose look has no low mist elsewhere; Martin, 22 Dec 2026, the ten
 // things: "the pond: morning mist, a pair of swans, a flock of birds over the wood": wide low sheets of the same program that
 // show only round the pond; ?pondmist=0 without)
@@ -919,7 +919,7 @@ const pondMist = HML && LIGHT_LOOK && params.get('pondmist') !== '0' ? createGro
 if (pondMist) pondMist.spot = { x: -355, z: 277, r: 118, add: 1.7 };
 // (the medium mist, Martin 17 Dec: "add medium mist? so the floor of that one is higher": the same, its floor 4 m up,
 // bigger patches; the look's gmmid MEDIUM MIST, gmmidh MEDIUM MIST FLOOR, gmmidsz MEDIUM MIST SIZE; ?gmmid=0 without)
-const midMist = LIGHT_LOOK && !LEAN && params.get('gmist') !== '0' && params.get('gmmid') !== '0' ? createGroundMist(scene, MIST_COL, { phone: isTouch, lift: 4, big: 1.8, seed: 9277, amount: 0.3, spread: 0.6, name: 'medium mist' }) : null;
+const midMist = LIGHT_LOOK && !LEAN && params.get('gmist') !== '0' && params.get('gmmid') !== '0' ? createGroundMist(scene, MIST_COL, { phone: isTouch, lift: 4, big: 1.8, seed: 9277, amount: 0.3, spread: 0.6, name: 'medium mist', least: isTouch ? 0 : 0.28, under: 6 }) : null;
 sky.scale.setScalar(quality.far * 0.9);
 scene.add(sky);
 const lights = createLights(scene, quality.shadow);
@@ -1724,7 +1724,8 @@ const LOOK_OPTS = {
 // line, and the map loads no further than the haze's end); his shafts 3.8 since the lens shuts down for an open sun)
 // (20 Dec 2026, 12:34 Tallinn, his "pärnu only defaults:" with this line, exactly: the haze thick by 420 m, far things to 490)
   // (20 Dec 2026, 21:09 Tallinn, his "drop fog shadows every where, set to 0. in compensation bump up fog darkness by 0.1 in all cities")
-if (PARNU) LOOK_OPTS[2] = 'curve:0.46,sat:0.99,green:0.22,vig:1.26,grain:0.012,dusk:0,glow:0,knee:0.87,spread:0,blur:0.35,dof:0.2,lenstype:0,btone:0.35,bgrain:0.5,bgsize:1,droad:4.8,dahead:1,dside:0.75,lens:0,sunh:21,amber:0.15,cloud:1.2,shaft:3.8,srays:2,crays:2.25,mrays:3,dapple:1,cdapple:0.75,haze0:0,haze1:420,haze2:490,ftone:0.95,bhaze:0.9,bcool:0.12,mist:0.04,fdark:0.3,fsat:1,fgrain:0.05,fshadow:0,fslit:0.3,lowc:3,lowh:13,lowt:0,lowsat:1,cshade:2,gmist:0.05,gmsize:1.4,gmwide:4,gmmid:0.15,gmmidh:20,gmmidv:0.75,gmmidsz:3,mdark:0.2,msat:1,mirror:2.8,rroad:2.2,sroad:3.2,froad:3.6,topsky:1.6,gloss:0,streak:1.2,lgloss:1,film:0.45,line:0.2,rough:1,patch:0.65,damp:0.1,puddle:0.75,pudamt:0.4,dew:0.4,dewamt:0.7,gravel:0.2,gpatch:0.35,tcon:1,tsat:0.6,tfit:0.06,autumn:1.3,bare:0.95,wfloor:1,mfloor:1.2,dust:3.1,speck:0.1,leaves:1';
+// (2 Jan 2027, Martin: "change pärnu low mist to 0.1", 0.05 before)
+if (PARNU) LOOK_OPTS[2] = 'curve:0.46,sat:0.99,green:0.22,vig:1.26,grain:0.012,dusk:0,glow:0,knee:0.87,spread:0,blur:0.35,dof:0.2,lenstype:0,btone:0.35,bgrain:0.5,bgsize:1,droad:4.8,dahead:1,dside:0.75,lens:0,sunh:21,amber:0.15,cloud:1.2,shaft:3.8,srays:2,crays:2.25,mrays:3,dapple:1,cdapple:0.75,haze0:0,haze1:420,haze2:490,ftone:0.95,bhaze:0.9,bcool:0.12,mist:0.04,fdark:0.3,fsat:1,fgrain:0.05,fshadow:0,fslit:0.3,lowc:3,lowh:13,lowt:0,lowsat:1,cshade:2,gmist:0.1,gmsize:1.4,gmwide:4,gmmid:0.15,gmmidh:20,gmmidv:0.75,gmmidsz:3,mdark:0.2,msat:1,mirror:2.8,rroad:2.2,sroad:3.2,froad:3.6,topsky:1.6,gloss:0,streak:1.2,lgloss:1,film:0.45,line:0.2,rough:1,patch:0.65,damp:0.1,puddle:0.75,pudamt:0.4,dew:0.4,dewamt:0.7,gravel:0.2,gpatch:0.35,tcon:1,tsat:0.6,tfit:0.06,autumn:1.3,bare:0.95,wfloor:1,mfloor:1.2,dust:3.1,speck:0.1,leaves:1';
 // (Tartu's trial, ?rich=1 on a Tartu page: Rapla's line with the haze of a town, thick by 600 m and the far things kept
 // thinly to 900, for him to tune with ?tune=1; of its values those of the parts a Tartu page has not are left out)
 // (and Tallinn's, the same line: Martin, 15 Dec 2026 late, "add everything in the same way to tallinn too, with same
@@ -2306,6 +2307,7 @@ function skyTonePut(t) {
   carLights?.night(t.haze);
   if (SUN_AIR) [SUN_AIR.x, SUN_AIR.y, SUN_AIR.z] = t.air;
   if (sunRays) sunRays.air = t.air;
+  if (t.ray) parts[CITY].RAYS_LIGHT?.uniforms.uRayCol.value.fromArray(t.ray);
   // (a light with less red in it than green, the northern lights' alone so far: a kart track's own fresh blades stood emerald in it beside the grey lawn. Martin
   // of Ahvenisto, 24 Dec 2026: "reduce just a touch the greenness in the world")
   const cold = Math.min(1, Math.max(0, 1 - (t.hemi[0] * t.hemiK + t.sun[0] * t.sunK) / (t.hemi[1] * t.hemiK + t.sun[1] * t.sunK)) * 5);
@@ -7969,7 +7971,7 @@ function frame(ts) {
   sky.position.copy(camera.position);
   sky.material.uniforms.uTime.value = elapsed;
   motes?.update(camera, elapsed, world);
-  skyClouds?.update(camera, elapsed, scene.fog.far, world); newSky?.update(camera, elapsed, world, sky); groundMist?.update(camera, elapsed, world); midMist?.update(camera, elapsed, world); pondMist?.update(camera, elapsed, world);
+  skyClouds?.update(camera, elapsed, scene.fog.far, world); newSky?.update(camera, elapsed, world, sky); if (drone) lensMistAt(camera, drone.sight); groundMist?.update(camera, elapsed, world, lensMist); midMist?.update(camera, elapsed, world, lensMist); pondMist?.update(camera, elapsed, world);
   if (north) northFrame(dt, elapsed);
   if (RAYS_ANEW) sunRays.update(camera, world, intro ? introFocus : WF, jobs.live); else sunRays?.update(camera, world);
   sunRays?.cloudBeams(skyClouds, camera, midMist);      // (beams under the clouds towards the sun: after both are placed)

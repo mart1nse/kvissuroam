@@ -6,7 +6,7 @@ corner" and "The drift course"; the looks are blender/drift.py's).
 Every wall, tyre row, kerb and white line of the corner is laid here and nowhere else, off the one list of true places (../corner.py). Most of it stands
 always. What only one discipline has is a set of its own, and comes up out of the ground or goes down with the way one drives (src/world/riga/bikswitch.js):
   rx      what the rallycross puts up: printed cloth on the near wall and all round the loop's, which goes on over the lawn in the west, a short block by the access
-          road, the strapped rows over the start straight and out from the stands' yard
+          road, the strapped row over the start straight
   crowd   the place where the crowd of a drift weekend stands: away for the rallycross, which drives there, and for a timed lap of the circuit, whose pit wall does
   norx    what stands on the west side on every other day: the wall back along the access road, the long tyres, the crowd with its stand, lounge and tents. In the
           rallycross there is lawn
@@ -25,7 +25,7 @@ D = json.load(open(f'{F.ROOT}/src/world/riga/bikernieki-drift.json')); LANE = sh
 CIRC = json.load(open(f'{F.ROOT}/src/world/riga/bikernieki-plan.json')); RALLY = json.load(open(f'{F.ROOT}/src/world/riga/bikrx-plan.json'))
 CLOTH = (5, 0, 0.1, 1.1)
 # a bay's length, its face and back from the line (m, away from the road), its height
-DEEP = {**{k: (3.8, 0, 0.375, 0.95) for k in ('looppale', 'loopworn', 'loopdark', 'loopeast')}, 'dmrow': (2, 0, 0.66, 0.65), 'dmpack': (2.5, 0, 1.9, 1.0), 'dmpack1': (1.3, 0, 0.66, 1.0), 'dmnear': (2.5, 0, 2.2, 0.9), 'rxbluewall': (4, 0, 0.2, 0.95), 'dmlow': (2, 0, 0.66, 0.42), 'rxwater1': (2, 0, 0.5, 0.84), 'dmthin': (2.5, 0, 0.16, 0.9),
+DEEP = {**{k: (3.8, 0, 0.375, 0.95) for k in ('looppale', 'loopworn', 'loopdark', 'loopeast')}, 'dmrow': (2, 0, 0.66, 0.65), 'dmpack': (2.5, 0, 1.9, 1.0), 'dmpack1': (1.3, 0, 0.66, 1.0), 'dmnear': (2.5, 0, 2.2, 0.9), 'rxbluewall': (4, 0, 0.2, 0.95), 'rxblack': (2.5, 0, 0.16, 1.0), 'catch': P.RUN['catch'], 'dmlow': (2, 0, 0.66, 0.42), 'rxwater1': (2, 0, 0.5, 0.84), 'dmthin': (2.5, 0, 0.16, 0.9),
         'dmprint': (2.5, -0.05, 0, 0.9), 'dmback': (2.5, -0.05, 0, 0.9), 'dmstrip': (2.5, -0.05, 0, 0.9), 'dmclothw': CLOTH, 'dmclotht': CLOTH, 'dmclothp': CLOTH, 'dmclothc': CLOTH}
 ROOM = {**{k: P.ROOM[k] for k in ('open4', 'open3', 'open2', 'cov4', 'cov1', 'tyreheap')}, 'chequer': P.ROOM.get('chequer', []), 'rxlift': [(-1.35, 1.35, 0, 1.15, 5)],
         'dmball': [(-1.45, 1.45, -1.45, 1.45, 4)], 'dmcan': [(-1.3, 1.3, 0.05, 1.4, 3.5)], 'dmarch': [(-11, -9.4, -0.75, 0.75, 4), (9.4, 11, -0.75, 0.75, 4)], 'dmtruss': [(-1.1, 1.1, -0.05, 2.2, 5)], 'dmlounge': [(-0.3, 0.3, -0.3, 0.3, 0.3)],
@@ -134,18 +134,21 @@ def bays(flat, long=3.8):
 def on(kind, flat, set_=None, bay=None):
     if bay is not None: q = bays(flat); i = range(len(q) - 1)[bay]; flat = [r3(v) for v in q[i:i + 2].reshape(-1)]
     out['runs'].append([kind, 1, flat, 1, 1] + ([set_] if set_ else []))
+# (from the block's joint next after x = C.OPEN on to the pit wall it is away for the rallycross too: open tarmac in all its recordings)
+q = bays([v for p in part(west, 122.0) for v in p]); joint = int(np.argmax(q[:, 0] >= C.OPEN)); op = west + (122.0 - west) * joint / (len(q) - 1)
 # (its blocks, the rubber at its foot, the fence on its top, and which block has what else on it)
 for a, b, blocks, heap, fence, more, set_ in (
         (0, 12.14, 'looppale', '', '', {}, 'norx'), (12.14, 30.2, 'looppale', 'loopthin', '', {'loopbits2': -1}, 'norx'),
         (30.2, 41.6, 'loopworn', 'loopthin', 'loopfence', {'loopbits1': -1, 'loopend': -1}, 'norx'), (41.6, 70.5, 'loopdark', 'loopheap', '', {}, 'norx'),
-        (70.5, west, 'loopdark', 'loopheap', 'loopfence', {'loopplate': 1}, 'norx'), (west, 122.0, 'loopeast', 'loopheap', 'loopfence', {'loopplate': 6, 'loopend': -1}, None),
+        (70.5, west, 'loopdark', 'loopheap', 'loopfence', {'loopplate': 1}, 'norx'), (west, op, 'loopeast', 'loopheap', 'loopfence', {'loopplate': min(6, joint - 1)}, None),
+        (op, 122.0, 'loopeast', 'loopheap', 'loopfence', {'loopend': -1}, 'norx'),
         (122.0, 999, 'looppale', 'loopthin', '', {'loopfencez': 0, 'loopbits3': 0}, 'loop')):
     run(blocks, 1, part(a, b), set_=set_, circuit=-99, rx=-99 if set_ == 'loop' else 0.3, lane=-99, old=False); flat = out['runs'][-1][2]
     if not set_: stays = flat
     for k in (heap, fence):
         if k: on(k, flat, set_ or 'norx')
     for k, i in more.items(): on(k, flat, set_ or 'norx', i)
-run('looppale', 1, [W[cut], (7899.6, -1529.9), (7902.3, -1530.5)], old=False, circuit=-99, rx=0.3, lane=-99)
+run('looppale', 1, [W[cut], (7899.6, -1529.9), (7902.3, -1530.5)], old=False, circuit=-99, rx=0.3, lane=-99, **NORX)
 # ---- between the lower green and the loop: two rows of tyres with a strip of cloth between, which both the rallycross and the drift drive along, its end a block
 # with a white board. The cloth on its face is the drift's: for the rallycross that is bare black belt, and its own cloth hangs down the back, to the start straight. The other two sides of the triangle are the drift crowd's
 near = foot(C.NEAR); run('dmnear', 1, near[:-2], **CLOSE)
@@ -153,9 +156,9 @@ t = near[-3] - near[-5]; t = t / np.hypot(*t); thing('dmend', near[-3] + t * 0.8
 J = joints(out['runs'][-1][2]); run('dmstrip', 1, J[-3:-1], set_='rx', old=False, solid=False, circuit=-99, rx=-99, lane=-99); run('dmback', 1, J, set_='rx', old=False, solid=False, circuit=-99, rx=-99, lane=-99)
 run('dmpack', -1, C.SOUTH[:2], set_='crowd', rx=-99, lane=0.15); run('dmthin', -1, [(C.SOUTH[1][0], C.SOUTH[1][1] - 0.56), *C.SOUTH[2:]], set_='crowd', rx=-99, lane=0.15)     # (begins behind the tyres' face: a car pressed into them must not meet its edge)
 run('dmthin', 1, C.EAST[:2], set_='crowd', rx=-99, lane=0.15); run('dmthin', 1, C.EAST[1:], set_='crowd', rx=-99, lane=0.15)
-# ---- the stands' side of the start straight: a belted row beside the drift's finish, and the rallycross's strapped rows: over the whole straight, and out from the long tyres by the stands' yard
+# ---- the stands' side of the start straight: a belted row beside the drift's finish, and the rallycross's strapped row over the whole straight (its piece out from the stands' yard went on 2 Jan 2027, Martin: "remove this tire wall please")
 run('dmrow', -1, C.FAR, set_='loop', rx=-99, circuit=0.9)
-run('dmpack1', 1, C.YARD, set_='rx', circuit=0.3, rx=0.15, lane=-99); run('dmpack1', 1, C.CROSS, set_='rx', circuit=-99, rx=0.5, lane=-99); run('rxwater1', 1, C.WATER, set_='rx', circuit=0.7, rx=0.5, lane=-99)
+run('dmpack1', 1, C.CROSS, set_='rx', circuit=-99, rx=0.5, lane=-99); run('rxwater1', 1, C.WATER, set_='rx', circuit=0.7, rx=0.5, lane=-99)
 
 # ---- kerbs that are on nobody's border, each along a line of its own: [line, side, width, height, a block's length, look, its top level]
 for line, side, wide, top in ((C.STRIP[:-3] + C.STRIP_END, 1, 0.5, 0.03), (C.LOWER_NE, 1, 0.6, 0.05)): out['kerbs'].append([[r2(v) for v in C.soft(line, 0.5, 4)[::2].reshape(-1)], side, wide, top, 1.0, 'redwhite', 0])
@@ -193,11 +196,15 @@ for i, (x, z) in enumerate(((7838.6, -1607.5), (7834.6, -1605.0), (7838.9, -1601
 thing('dmmarquee', [7822.9, -1608.0], yaw_to(E_), push=W_, **NORX); thing('rxtentw', [7826.5, -1624.0], yaw_to(E_), push=W_, **NORX); thing('rxtentw', [7824.0, -1628.6], yaw_to(E_), push=W_, **NORX)
 thing('dmtruss', [7907.6, -1566.0], yaw_to([-0.9, 0.42]), push=np.array([0.9, -0.42])); thing('dmtruss', [7853.6, -1517.6], yaw_to([0.5, -0.87]), push=np.array([-0.5, 0.87]), **NORX)
 for x, z in ((7869.25, -1606.9), (7869.15, -1604.7), (7869.9, -1603.8)): thing('dmcone', [x, z], 0.2, circuit=0.5, rx=0.3, lane=-99)
-for i, (x, z) in enumerate(((7845.2, -1532.0), (7850.6, -1524.6), (7857.8, -1518.2), (7893.5, -1518.6))): v = np.array([x, z]) - [7876, -1545]; thing('dmflag', [x, z], yaw_to(-v / np.hypot(*v)), push=v / np.hypot(*v), **(NORX if x < C.RXWALL[-1][0] else {}))
+for i, (x, z) in enumerate(((7845.2, -1532.0), (7850.6, -1524.6), (7857.8, -1518.2), (7893.5, -1518.6))): v = np.array([x, z]) - [7876, -1545]; thing('dmflag', [x, z], yaw_to(-v / np.hypot(*v)), push=v / np.hypot(*v), **(NORX if x < C.RXWALL[-1][0] or x > C.OPEN else {}))
 # ---- and the rallycross's own on that side: its wall over the lawn, the same printed cloth on round the concrete that always stands (joint on joint, a finger before it and over its
 # top, or the two would flicker), and the block by the access road with its cloth
 run('rxbluewall', 1, C.soft(C.RXWALL), set_='rx', circuit=-99, rx=0.3, lane=-99)
 q = joints(stays, 4); q -= outward(q, 1) * 0.05; run('rxbluewall', 1, q, set_='rx', old=False, solid=False, circuit=-99, rx=-99, lane=-99, high=1.03)
+e = np.array(stays[-2:]); t = e - np.array(stays[-4:-2]); t = t / np.hypot(*t); a = e + np.array([t[1], -t[0]]) * 0.6; run('dmpack1', 1, [a + t * 0.3, a + t * 2.9], set_='rx', circuit=-99, rx=0.3, lane=-99)       # (black tyres close its near end, out before it, so nobody is led into that end)
+# its first corner, by the pits: one smooth black wall before the concrete and round past its end (the concrete's own last stretch is away, ../survey/sec6.json), and the fence behind the concrete on to there
+run('rxblack', 1, C.soft(C.BLACK[::-1]), set_='rx', old=False, circuit=0.3, rx=0.3, lane=-99)
+run('catch', 1, [at(m, 11.2)[0] for m in (3600.0, 3604.0, 3608.0, 3612.0)], set_='rx', old=False, circuit=0.5, rx=0.5, lane=-99)
 run('dmnear', 1, C.TONGUE, set_='rx', old=False, circuit=0.1, rx=0.1, lane=-99)
 run('dmprint', 1, joints(out['runs'][-1][2]), set_='rx', old=False, solid=False, circuit=-99, rx=-99, lane=-99)
 json.dump(out, open(f'{F.ROOT}/src/world/riga/bikdrift-plan.json', 'w'), separators=(',', ':'))

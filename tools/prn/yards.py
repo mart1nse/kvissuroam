@@ -3,6 +3,7 @@ greenery aswell, make it rich").
 
     python tools/prn/yards.py lines <dir of *_madal.laz> [sheet ...]      # two minutes a 1 km sheet: OUT/yards_<sheet>.npz
     python tools/prn/yards.py write                                       # tools/prn/town/<city>-yards.bin from all of them, and the squares' files (greensquares.py)
+    CITY=tartu python tools/prn/yards.py write 13_5 14_5 ...              # a map that grew: these squares' lines anew from the sheets at hand, all others as they stand in the file
     CITY=tartu python tools/prn/yards.py clear                            # after a new hand-made place, without the sheets
     (Rapla's the same with CITY=rapla and the 2021 flight, tools/rpl/README.md; Tartu's and its villages' with CITY=tartu and that of 2024)
 
@@ -18,6 +19,7 @@ Writes the town's file, gzip: 'PYD1', count; a line: Int32 x, z (cm), Uint16 poi
 """
 import glob
 import gzip
+import json
 import math
 import os
 import struct
@@ -284,6 +286,17 @@ def kept(q):
     return [q[i:j] for i, j in a.reshape(-1, 2) if j - i > 6]
 
 
+_walls = []
+
+
+def at_walls(q):
+    """Whether a line runs along a house's own walls for most of its way (today's map, TT/etak.json): the house was being built when the
+    flight went over, which gives no house there yet, so its footings, its scaffolding and its first boards stood as rows."""
+    if not _walls:
+        _walls.append(cKDTree([(a[0] + (b[0] - a[0]) * k / m, a[1] + (b[1] - a[1]) * k / m) for h in frame.etak() for a, b in zip(h['ring'], h['ring'][1:]) for m in [max(1, int(math.dist(a, b) / 0.5))] for k in range(m)]))
+    return np.isfinite(_walls[0].query(q[:, :2], distance_upper_bound=1.5)[0]).mean() > 0.6
+
+
 def clear(_):
     """After a new hand-made place in Tartu, without the flight's sheets: what of the town's two files stands in it goes, all else stays as it is."""
     at = lambda what: os.path.join(TOWN, f'{CITY}-{what}.bin')
@@ -302,7 +315,21 @@ def clear(_):
     open(at('yards'), 'wb').write(gzip.compress(raw[:4] + struct.pack('<I', count) + bytes(out), 9, mtime=0)); print(int(gone.sum()), 'cells and', took, 'lines cleared'); cut()
 
 
-def write(_):
+def others(new, square):
+    """The town's lines as they stand in its file, but for those whose middle is in one of the squares `new`: how many, and their bytes."""
+    raw = gzip.decompress(open(os.path.join(TOWN, f'{CITY}-yards.bin'), 'rb').read())
+    o, out, count = 8, bytearray(), 0
+    for _ in range(struct.unpack('<I', raw[4:8])[0]):
+        x, z, n = struct.unpack('<2iH', raw[o:o + 10]); end = o + 12 + n * 5
+        p = np.frombuffer(raw[o + 12:end], np.dtype([('x', '<i2'), ('z', '<i2'), ('h', 'u1')]))[:n // 2 + 1]
+        if square((x + p['x'].sum(dtype=int)) / 100, (z + p['z'].sum(dtype=int)) / 100) not in new: out += raw[o:end]; count += 1
+        o = end
+    return count, out
+
+
+def write(args):
+    new, G0 = {tuple(map(int, a.split('_'))) for a in args}, json.load(open(os.path.join(frame.DATA, 'meta.json')))['sector']['grid0']
+    square = lambda x, z: (int((x - G0) // 640), int((z - G0) // 640))
     raw = gzip.decompress(open(os.path.join(TOWN, f'{CITY}-greens.bin'), 'rb').read())
     X0, Z0 = frame.GREEN[:2]
     w, h = struct.unpack('<2H', raw[:4])
@@ -318,6 +345,8 @@ def write(_):
                 if not len(L):
                     continue
                 q = np.c_[d['x0'] + L[:, 0], d['z0'] - L[:, 1], L[:, 2], L[:, 4]]
+                if new and (square(*q[len(q) // 2, :2]) not in new or at_walls(q)):
+                    continue
                 if hand.query(q[:, :2])[0].min() < 1.5 or zone_at(*q[len(q) // 2, :2]) == 15 or np.hypot(q[:, 0] - 20, q[:, 1]).min() < CIRCUIT or any(np.hypot(q[:, 0] - x, q[:, 1] - z).min() < r for x, z, r in PLACES):
                     continue
                 to.extend(kept(q) if frame.CITY == 'tartu' else [q])
@@ -348,6 +377,8 @@ def write(_):
     for i, L in enumerate(fences):
         size.setdefault(root(i), []).append(i)
     out, count, sums = bytearray(), 0, {}
+    if new:
+        count, out = others(new, square)
 
     def line(L, kind, x):
         nonlocal count

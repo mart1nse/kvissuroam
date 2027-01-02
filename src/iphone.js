@@ -37,6 +37,28 @@ export function leave() {
   for (const f of before) try { f(); } catch { /* the others all the same */ }
   try { sessionStorage.setItem('kvissuroam.went', (Number(sessionStorage.getItem('kvissuroam.went')) || 0) + 1); } catch { /* storage blocked */ }
 }
+// And a page that is left without `goPage`, loaded again by hand or gone for an address typed in, has taken nothing away as the next one begins (2 Jan 2027: in the first three days of this 15
+// pages of the biggest iPhones "died" on the road, most the second, fourth or sixth of their tab, so from the second address; shown in that engine here: the next page found the last one's
+// marks for its first 0.2 s and counted them, and the third in a day costs the newest look). So each page has a name here, kept for the tab, and holds a lock of that name as long
+// as it lives: the browser gives it back once the page is put away or its process is gone. Before iOS 15.4 there are no such locks: nobody can tell, and it counts as it did.
+const PAGE = 'kvissuroam.page', lockOf = (name) => `linnaring-page-${name}`;
+// whether the page this tab showed last is alive still
+export async function lastLives() {
+  try {
+    const name = sessionStorage.getItem(PAGE);
+    if (!name || !navigator.locks?.query) return false;
+    const all = await Promise.race([navigator.locks.query(), new Promise((ok) => setTimeout(ok, 1000))]);
+    return !!all?.held?.some((l) => l.name === lockOf(name));
+  } catch { return false; }
+}
+// this page is the tab's last one from now on: said as it goes on into the game (src/start.js), never by one that is only on its way to another address
+export function liveHere() {
+  if (!IOS || window.__turning) return;
+  const name = Math.random().toString(36).slice(2), keep = () => { try { sessionStorage.setItem(PAGE, name); } catch { /* storage blocked */ } };
+  try { navigator.locks?.request(lockOf(name), () => new Promise(() => {})).catch(() => {}); } catch { /* none to be had */ }
+  keep();
+  addEventListener('pageshow', (e) => { if (e.persisted) keep(); });
+}
 const round = (() => { try { return window.parent !== window ? window.parent.__turned || null : null; } catch { return null; } })();
 export function goPage(url) {
   if (!IOS) { location.href = url; return; }

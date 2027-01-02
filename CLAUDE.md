@@ -3559,6 +3559,8 @@ switch of its own beside it, and a page without `NEW_LOOK` draws as it did.
   desktop flickering too. greass, marbles mainly"): told by the kept picture's mean there being the frame's. A wider bound for what is kept without asking that leaves a trail behind whatever goes by.
   And whatever corrects what is kept (`by`: a car's shade, its mirror in a wet street) believes a difference only where the kept mean over the frame's own pixels has it too (`byW`; the same day, Martin:
   "flickering in riga"): without that a tram's rails and wet stones in its mirror were a weave of dots. To see it follow a driving tram (`railLines().at` is its clock).
+  And where two surfaces meet without a step in depth (a wall and the pavement, a kerb, a sill) each is lit by itself (`meets` in `src/temporal.js`, `beamsApart`; the same day, Martin: "just a otuch remaining on the transomation form wall
+  to pavement"): told by the plane the point lies on, never by how far off it is. A way of facing worked out of a frame's depths goes to the side that runs on straight over two dots, or the last row of a pavement faces as its wall does.
 - Corner shade and the light between trees (`src/corner.js`; `&corner=0`; the look's `corner` CORNER SHADE and `airsun` LIGHT
   BETWEEN TREES): one pass at half the frame each way, out of the depths the frame leaves and the sun's shadow picture, a few
   reads a frame laid into a picture kept over the frames. On the rungs with the effects; the light on a computer with the sun's

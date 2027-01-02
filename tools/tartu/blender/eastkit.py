@@ -70,8 +70,8 @@ def found(base, x, z, r=14):
 class Roof:
     """The planes of a house's roof, each grown past the walls: out and down at the eaves, out along the slope at a gable, nothing where two meet."""
 
-    def __init__(self, P, N, K, eaves, verge, lift):
-        self.P = [p for p in M.planes(P, N, K) if p[2].area > 0.6]; self.lift = lift; self.out = []
+    def __init__(self, P, N, K, eaves, verge, lift, made=None):
+        self.P = made or [p for p in M.planes(P, N, K) if p[2].area > 0.6]; self.lift = lift; self.out = []
         self.Y = lambda p, x, z: (p[1] - p[0][0] * x - p[0][2] * z) / p[0][1]
         for i, p in enumerate(self.P):
             c = list(shapely.geometry.polygon.orient(p[2], 1.0).exterior.coords)[:-1]; n = len(c); E = []
@@ -118,17 +118,99 @@ class Roof:
         return x, z
 
 
+def shaped(rects):
+    """A house the survey does not have, or not yet with its roof: blocks (x, z, deg, l, w, wall, rise, kind) set into one another, kind 'gable' (ridge along l), 'hip', 'mono' (high on the left
+    of deg) or 'flat'. -> walls as walls_of() gives them, roof planes, upright faces over a lower roof, its walls' foot"""
+    B = []
+    for x, z, deg, l, w, h, rise, kind in rects:
+        t = math.radians(deg); d, n = (math.cos(t), math.sin(t)), (-math.sin(t), math.cos(t)); g = G(x, z); q = lambda a, b, x=x, z=z, d=d, n=n: (x + d[0] * a + n[0] * b, z + d[1] * a + n[1] * b)
+        c = [q(-l / 2, -w / 2), q(l / 2, -w / 2), q(l / 2, w / 2), q(-l / 2, w / 2)]; F = []                                       # planes as (gx, gz, e): y = gx x + gz z + e
+        def side(o, r, e0, x=x, z=z, top=g + h): s = rise / e0; F.append((-s * o[0], -s * o[1], top + s * r + s * (o[0] * x + o[1] * z)))   # (rises inwards from its eaves, r off the middle, by `rise` over e0)
+        if kind == 'flat': F.append((0, 0, g + h))
+        elif kind == 'mono': side(n, w / 2, w)
+        else:
+            side(n, w / 2, w / 2); side((-n[0], -n[1]), w / 2, w / 2)
+            if kind == 'hip': side(d, l / 2, w / 2); side((-d[0], -d[1]), l / 2, w / 2)
+        B.append((Polygon(c), F, c))
+    half = lambda a, b: (lambda A, C, D: Polygon([q for q in _half(A, C, D)]))(a[0] - b[0], a[1] - b[1], a[2] - b[2])              # where plane a lies under plane b
+    cell = []
+    for p, F, c in B:
+        L = []
+        for i, f in enumerate(F):
+            u = p
+            for j, e in enumerate(F):
+                if j != i and u.area > 0: u = u.intersection(half(f, e))
+            L.append((f, u))
+        cell.append(L)
+    out = []
+    for i, L in enumerate(cell):
+        for f, u in L:
+            for j, Q in enumerate(cell):
+                if j == i: continue
+                for e, v in Q:
+                    o = u.intersection(v)
+                    if o.area > 1e-3: u = u.difference(o.intersection(half(f, e)) if abs(f[0] - e[0]) + abs(f[1] - e[1]) > 1e-6 else o if (f[2], -i) < (e[2], -j) else Polygon())
+            for g in getattr(u, 'geoms', [u]):
+                g = g.buffer(-.01).buffer(.01, join_style=2).simplify(.02)
+                for g in getattr(g, 'geoms', [g]):
+                    if g.area > .15: m = math.sqrt(f[0] ** 2 + f[1] ** 2 + 1); out.append(((-f[0] / m, 1 / m, -f[1] / m), f[2] / m, g))
+    Y = lambda p, x, z: (p[1] - p[0][0] * x - p[0][2] * z) / p[0][1]; top = lambda x, z: max((Y(p, x, z) for p in out if p[2].buffer(.06).contains(Point(x, z))), default=None)
+    U = shapely.unary_union([b[0].buffer(.005, join_style=2) for b in B]).simplify(.02); ring = list(shapely.geometry.polygon.orient(U, -1.0).exterior.coords); foot = min(G(*q) for q in ring); ws = []
+    def line(a, b, s0=0.0):
+        l = math.dist(a, b); d = ((b[0] - a[0]) / l, (b[1] - a[1]) / l); n = (-d[1], d[0]); I = []
+        for q in np.linspace(0.02, l - .02, max(3, int(l / .1))): I.append((q, top(a[0] + d[0] * q - n[0] * .03, a[1] + d[1] * q - n[1] * .03)))
+        I = [v for v in I if v[1] is not None]; I = list(LineString(I).simplify(.03).coords); I[0], I[-1] = (0.0, I[0][1]), (l, I[-1][1]); return l, d, n, I
+    for a, b in zip(ring, ring[1:]):
+        if math.dist(a, b) < .25: continue
+        l, d, n, I = line(a, b); ws.append(dict(x=a[0], z=a[1], ux=d[0], uz=d[1], nx=n[0], nz=n[1], L=l, foot=foot, pts=I, j=len(ws)))
+    rest = []
+    for i, (p, F, c) in enumerate(B):                                                                                             # (a higher block's wall over a lower one's roof)
+        for a, b in zip(c, c[1:] + c[:1]):
+            l = math.dist(a, b); d = ((b[0] - a[0]) / l, (b[1] - a[1]) / l); o = (d[1], -d[0]); n = max(1, round(l / .4)); H = lambda e: top(a[0] + d[0] * e - o[0] * .05, a[1] + d[1] * e - o[1] * .05)
+            E_ = lambda e: top(a[0] + d[0] * e + o[0] * .05, a[1] + d[1] * e + o[1] * .05); at = lambda e: (a[0] + d[0] * e, a[1] + d[1] * e)
+            for m in range(n):
+                e0, e1 = l * m / n + .01, l * (m + 1) / n - .01; v = (H(e0), H(e1), E_(e0), E_(e1))
+                if None in v or min(v[0] - v[2], v[1] - v[3]) < .12 or not any(q[0].buffer(-.1).contains(Point(a[0] + d[0] * (e0 + e1) / 2 + o[0] * .2, a[1] + d[1] * (e0 + e1) / 2 + o[1] * .2)) for j, q in enumerate(B) if j != i): continue
+                e0 -= .01; e1 += .01; rest.append(([(*at(e0), v[2]), (*at(e1), v[3]), (*at(e1), v[1]), (*at(e0), v[0])], o))
+    return ws, out, rest, foot
+
+
+def _half(A, C, D, r=1e4):
+    """The half plane A x + C z + D < 0 as a big square."""
+    m = math.hypot(A, C)
+    if m < 1e-9: return [(-r, -r), (3 * r, -r), (3 * r, 3 * r), (-r, 3 * r)] if D < 0 else [(0, 0), (1e-9, 0), (0, 1e-9)]
+    n = (A / m, C / m); f = (7000.0, 3500.0); e = (n[0] * f[0] + n[1] * f[1]) + D / m; p = (f[0] - n[0] * e, f[1] - n[1] * e); t = (-n[1], n[0])
+    return [(p[0] + t[0] * r, p[1] + t[1] * r), (p[0] - t[0] * r, p[1] - t[1] * r), (p[0] - t[0] * r - n[0] * r, p[1] - t[1] * r - n[1] * r), (p[0] + t[0] * r - n[0] * r, p[1] + t[1] * r - n[1] * r)]
+
+
 class East:
     def __init__(self, S): self.S, self.k, self.f = S, Kit(S.y0), Kit(S.y0); self.n = 0; self.said = []
     def save(self, **o): self.S.save(dict(main=self.k, fine=self.f)); print(self.S.name, self.n, 'homes', *self.said, sep='\n  ')
 
     def home(self, base, x, z, wall=0xe8e4da, part='plaster', roof=(0x5a5657, 'tile'), W=None, frame=0xf1efea, sill=0xc2beb6, plinth=(0.3, 0xa8a49c), eaves=0.45, verge=0.3, fascia=None,
-             door=0x5d4a40, garage=0xd9d8d4, chim=(), solar=(), gable=None, lit=0.1, pipes=True, case=None, gut=GUT, trim=None, yard=True):
+             door=0x5d4a40, garage=0xd9d8d4, chim=(), solar=(), gable=None, lit=0.1, pipes=True, case=None, gut=GUT, trim=None, yard=True, up=0, made=None, on=()):
         """gable: (colour, part, metres over the ground) what the walls are of from there up; chim: (x, z[, over the roof, colour, w]); solar: (x, z, across, up) a field of panels on the roof there;
-        case: (width, colour) boards round the windows; trim: the corner boards' colour."""
+        case: (width, colour) boards round the windows; trim: the corner boards' colour; up: metres the survey has the house too low;
+        made: its blocks as shaped() takes them, where the survey is older than the house (base 0: it has none there at all); on: what opens where, (x, z, letter, width[, y0, y1, /...]) set into the nearest wall."""
         part = 'render' if part == 'plaster' else part; wall = calm(wall, .3) if part in ('boards', 'upright') and wall >> 8 & 255 < 0x78 else wall; roof = (calm(roof[0], .5 if roof[1] == 'tile' else .2), *roof[1:])
-        S, k, f = self.S, self.k, self.f; s, a, e = found(base, x, z); ws, used = W_.walls_of(s, a, e); P = s['P'][a:e].reshape(-1, 3, 3); N, K = s['N'][a:e][::3], s['K'][a:e][::3]
-        S.house(base, x, z, wall, hide=True); self.n += 1; W = self.guess(ws, W or {}, base); U = S.uv; seed = base * 7 + int(x)
+        S, k, f = self.S, self.k, self.f
+        if base: s, a, e = found(base, x, z)
+        if up: s = {**s, 'P': s['P'].copy()}; q = s['P'][a:e]; q[q[:, 1] > q[:, 1].min() + 1.2, 1] += up
+        rest = []; planes = None
+        if made:
+            ws, planes, rest, foot = shaped(made); P = N = K = used = (); on = list(on)
+            if base:                                                                                                              # (W is by the survey's walls: each opening goes where it was)
+                for j, t in (W or {}).items():
+                    q = W_.walls_of(s, a, e)[0][j]
+                    for o in t.split():
+                        m = re.match(r'([a-z])([\d.]+)-([\d.]+)(?:@([\d.]+)-([\d.]+))?(?:/(.+))?$', o); c = (float(m[2]) + float(m[3])) / 2
+                        on.append((q['x'] + q['ux'] * c, q['z'] + q['uz'] * c, m[1], float(m[3]) - float(m[2]), *([float(m[4]), float(m[5])] if m[4] else []), *([m[6]] if m[6] else [])))
+                W = {}
+            W = self.onto(ws, W or {}, on)
+            for q in made: S.solid(*q[:3], q[3] / 2, q[4] / 2, G(q[0], q[1]) + q[5])
+        else: ws, used = W_.walls_of(s, a, e); P = s['P'][a:e].reshape(-1, 3, 3); N, K = s['N'][a:e][::3], s['K'][a:e][::3]
+        if base: S.house(base, x, z, wall, hide=True)
+        self.n += 1; W = self.guess(ws, W or {}, base or int(x)); U = S.uv; seed = base * 7 + int(x)
         for j in W: assert j < len(ws), f'{base} at {x}, {z}: no wall {j}'
         gs = [G(w['x'] + w['ux'] * w['L'] * t + w['nx'] * .5, w['z'] + w['uz'] * w['L'] * t + w['nz'] * .5) for w in ws for t in (.1, .5, .9)]; low = min(gs) - 0.5
         for j, w in enumerate(ws):
@@ -153,7 +235,8 @@ class East:
         for q, n, t, u in zip(P, N, K, used):                           # (what stands on a roof: a dormer's cheeks, the wall over a lower part)
             if t == 1 or u or n[1] < -0.5: continue
             k.face(part.replace('upright', 'boards'), [(*U((p[0], p[2])), p[1]) for p in q], dim(wall, 0.97), (n[0], n[2], n[1]))
-        R = Roof(P, N, K, eaves, verge, 0.06); self.cover(R, roof, fascia if fascia is not None else dim(roof[0], 0.82), gut, pipes, x, z)
+        for q, o in rest: k.face(part.replace('upright', 'boards'), [(*U((p[0], p[1])), p[2]) for p in q], dim(wall, 0.97), (o[0], o[1], 0))
+        R = Roof(P, N, K, eaves, verge, 0.06, planes); self.cover(R, roof, fascia if fascia is not None else dim(roof[0], 0.82), gut, pipes, x, z)
         for c in chim: self.chimney(R, *c)
         for c in solar: self.solar(R, *c)
         if yard:
@@ -164,6 +247,21 @@ class East:
                     if a and t == 't': self.deck(w, max(.1, min(a)[0] - .6), min(w['L'] - .1, max(a)[1] + .8), 2.8 + .1 * (base % 9), col=(0x9a8470, 0x8d7f72, 0xa8a198)[base % 3], part=('boards', 'boards', 'slabs')[base % 3])
                     elif a: self.drive(w, min(a)[0] - .3, max(a)[1] + .3)
         return R, ws
+
+    @staticmethod
+    def onto(ws, W, on):
+        """Openings given by where they are on the map, set into the nearest wall; a wall that got one gets plain windows in what it has left."""
+        W = dict(W); got = {}
+        for x, z, t, w, *o in on:
+            d = [abs((x - q['x']) * q['nx'] + (z - q['z']) * q['nz']) + 9 * max(0, -(e := (x - q['x']) * q['ux'] + (z - q['z']) * q['uz']), e - q['L']) for q in ws]; j = int(np.argmin(d)); q = ws[j]
+            s = min(q['L'] - w / 2 - .25, max(w / 2 + .25, (x - q['x']) * q['ux'] + (z - q['z']) * q['uz'])); got.setdefault(j, []).append((s - w / 2, s + w / 2, t, o))
+        for j, L in got.items():
+            T = [f'{t}{a:.2f}-{b:.2f}' + (f'@{o[0]}-{o[1]}' if len(o) > 1 else '') + (f'/{o[-1]}' if len(o) in (1, 3) else '') for a, b, t, o in L]; n = max(1, round(ws[j]['L'] / 4.2))
+            for i in range(n):
+                c = ws[j]['L'] * (i + .5) / n
+                if all(c + .7 < a - .4 or c - .7 > b + .4 for a, b, _, _ in L): T.append(f'w{c - .65:.2f}-{c + .65:.2f}@.9-2.25')
+            W[j] = ' '.join(T)
+        return W
 
     @staticmethod
     def guess(ws, W, seed):

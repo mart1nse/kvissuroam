@@ -1,7 +1,7 @@
 // The gate at Biķernieki's start (Martin, 1 Jan 2027: "new spawn spot for bikernieki ... driving straight on just gives a nice lead in to the timed lap. fit also 3 portals", "The one gate look is smart
 // ... I would like the gates to be more near ... left be speedway and right be Rx", "keep the speed you are driving through the portal in the next spawn? Old town van start from standstill", and of
-// the Old Town's place, after a bay to stop in, "lets chnage the old town one to the gate ... so you can just drive thourgh it"): 15 m ahead of a car put on the circuit's start, across the road from wall to
-// wall. Its left part leads to the speedway, its right one to the rallycross, the middle is the circuit. A portal of its own before the wall on the right, this side of the gate, leads to the Old Town. All
+// the Old Town's place, after a bay to stop in, "lets chnage the old town one to the gate ... so you can just drive thourgh it"; 2 Jan: "new riga spawn point. move the portal here too. make the portals just a touch less
+// birgt"): 15 m ahead of a car put on the circuit's start, across the road and the grass beside it. Its left part leads to the speedway, its right one to the rallycross, the middle is the circuit. A portal of its own on the grass at the right, this side of the gate, leads to the Old Town. All
 // of it is light: nothing there is met by a car.
 //
 // For whoever drives a timed lap it is not there, nor for LATE_S after one (a lap called off must not throw the car through a portal). Cost: four pieces (dark frame, tubes, films, pills), one program
@@ -17,17 +17,18 @@ import LAP from '../../race/bikernieki.json';
 import { BIKRX_RX } from '../../race/bikrxrules.js';
 import { SPEED_RX } from '../../race/speedwayrules.js';
 
-const GATE = 3160;                                // metres along the lap
-const LEFT = -9.0, RIGHT = 7.55, MID = 2.55;      // metres to the right of the road's middle: the gate's two ends, and half the circuit's own opening
+export const GATE = 2966;                         // metres along the lap
+const LEFT = -9.0, RIGHT = 9.0, MID = 2.55;      // metres to the right of the road's middle: the gate's two ends, and half the circuit's own opening
 const HIGH = 4.1;                                 // under the beam (a bus is 3.3)
-const CITY = [[3150, 7.3], [3157, 6.1]], CITY_H = 3;   // the Old Town's: its near post by the wall, its far one (metres along, to the right), its height
+const CITY = [[2958.0, 11.0], [2962.7, 7.7]], CITY_H = 3;   // the Old Town's: its near post, its far one (metres along, to the right), its height
 const SEEN = 320, BUILD = 700, LATE_S = 12;
+const DIM = 0.8;                                  // how bright its light is (1 on its first day; "just a touch less birgt")
 const COL = { speed: '#3f7bff', rx: '#ff4fc3', city: '#45e6ff', lap: '#ffffff' };
 const PILLS = [['speed', 'SPEEDWAY', 'HOTLAP', -0.5, 'R'], ['rx', 'RALLYCROSS', 'HOTLAP', 0.5, 'L'], ['city', 'OLD TOWN', 'BLACKHEADS', 0.9, 'L'], ['lap', 'CIRCUIT', 'HOTLAP', 0, 'L']];
 const PW = 1180, PH = 256;
-// where a car is put for the circuit, H and its button too: where Martin's 911 stood in his picture ("slightly adjust the dropoff location ... exactly as in the 911 pic", 1 Jan 2027; worked out from the gate's
-// corners in it, to some 10 cm): lap metre 3145.6, its left wheels on the edge of the road, turned 14 degrees to the right of it
-export const BIK_START = { x: 7894.83, z: -1932.1, yaw: 3.0155 };
+// where a car is put for the circuit, H and its button too: where Martin's car stood in his picture ("new riga spawn point", 2 Jan 2027; worked out from the road's edges and the dial map in it, to some
+// 20 cm): lap metre 2952, its left wheels on the edge of the road, turned 14 degrees to the right of it, before the last two bends
+export const BIK_START = { x: 7783.4, z: -2090.5, yaw: 2.4086 };
 
 // where the two tracks' portals come out: on the straight before the last bends to each line, as the speed is kept (the speedway 120 m before its H spot, the rallycross 139)
 const out = ({ P }, i) => { const a = P[i], b = P[i + 8]; return { x: a[0], z: a[1], yaw: Math.atan2(b[0] - a[0], -(b[1] - a[1])) }; };
@@ -86,7 +87,7 @@ class Gather {
     return g;
   }
 }
-const light = (k) => new THREE.Color(COL[k]).lerp(new THREE.Color('#fff'), 0.25);
+const light = (k) => new THREE.Color(COL[k]).lerp(new THREE.Color('#fff'), 0.25).multiplyScalar(DIM);
 
 // off(): is it not there just now (a timed lap, a race, somebody watched); go(which, metres a second): through a portal ('speed', 'rx', 'city')
 export function createBikGate(scene, world, { off, go, phone = false }) {
@@ -143,7 +144,7 @@ export function createBikGate(scene, world, { off, go, phone = false }) {
       const c = new THREE.Color(COL[k]);
       for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) for (const [s, t] of [[0, 0], [1, 0], [1, 1], [0, 0], [1, 1], [0, 1]]) {
         const u = ((i + s) / nu) * 2 - 1, v = ((j + t) / nv) * 2 - 1;
-        pos.push(...fn(u, v)); V.push(u, v); C.push(c.r, c.g, c.b); K.push(kind, a);
+        pos.push(...fn(u, v)); V.push(u, v); C.push(c.r, c.g, c.b); K.push(kind, a * DIM);
       }
     };
     for (const [k, q0, q1, top, F, up] of parts) {

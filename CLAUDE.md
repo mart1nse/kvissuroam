@@ -3432,7 +3432,7 @@ the sources, the tools in order and the checks.
 - Its beds of loose sand and pebbles hold a car back and lie in soft waves it nods and leans over (30 Dec 2026, Martin; `src/world/riga/biksand.js`; `?biksand=0`), since 31 Dec so hard that no car gathers speed there (the drag grows with speed): by each wheel's own place (`world.verge`), on every device alike, and the ground's
   program lights the same waves, so a figure is changed there alone. A new bed is a `gravel` or `sand` area of the plan. Not the rallycross's fields nor the speedway. `node tools/bik-sand-test.mjs` (no page, seconds).
 - All of Riga steers as Rapla does, lock and quickness against a wide slide (`raplas` in `src/main.js`; Martin, 29 Dec 2026, his pick after simulated laps on both tracks).
-- Its start is 510 m before the line, under a gate of light whose sides lead to the speedway and the rallycross with the speed the car has, and a portal by the right wall to the Old Town (1 Jan 2027, Martin; `src/world/riga/bikgate.js`;
+- Its start is 702 m before the line, before a gate of light whose sides lead to the speedway and the rallycross with the speed the car has, and a portal beside it to the Old Town (2 Jan 2027, Martin; `src/world/riga/bikgate.js`;
   `?bikgate=0`). Another portal that keeps the speed goes through `gateGo` in `src/main.js`. `node --import ./tools/draw-nothing.mjs tools/bik-gate-test.mjs`.
 - `node tools/bikernieki-test.mjs` (dev server; `only=road|walls|laps`) and `node tools/bikernieki-limits-test.mjs` (no page) after any change to the course, the walls
   or the kerbs; `node tools/bikernieki-shots.mjs <dir>` takes the views.

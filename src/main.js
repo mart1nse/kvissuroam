@@ -1035,8 +1035,10 @@ function deathClue() {
     o: mp?.count || 0, k: mp?.kinds || 0, w: RIGA ? hiddenAt() : carModels?.carWork?.() || jobs.first, e: EARLY, l: LIGHTER, n: PAGES, c: OWN_PROCESS };
 }
 // (a city still behind its key is named nowhere on /stats, nor what is built there: which of its tracks the car is at as a number, 1 the circuit, 2 the rallycross, 3 the speedway, 0 none of
-// them; the graphics level; `b` while something is being built. 30 Dec 2026, Martin: "iphone 13, speedway, with chrome crashed unfortunately", and such a page had left no word)
-const hiddenAt = () => `t${speedLap && speedLap.away(car.x, car.z) < 320 ? 3 : rx?.on ? 2 : race?.near ? 1 : 0} l${gfx.level}${jobs.first ? ' b' : ''}`;
+// them; the graphics level; `b` while something is being built; and where the browser gave the page no process of its own, `h` with how many pages that one has held since it was new, 2 Jan 2027.
+// 30 Dec 2026, Martin: "iphone 13, speedway, with chrome crashed unfortunately", and such a page had left no word)
+const hops = (() => { try { return IOS && !OWN_PROCESS ? ` h${sessionStorage.getItem('kvissuroam.went') || 0}` : ''; } catch { return ''; } })();
+const hiddenAt = () => `t${speedLap && speedLap.away(car.x, car.z) < 320 ? 3 : rx?.on ? 2 : race?.near ? 1 : 0} l${gfx.level}${jobs.first ? ' b' : ''}${hops}`;
 // how far the camera sees (the extra low level pulls it in): the haze ends just before it, the sky dome follows
 // A place's own haze (Martin, 14 Dec 2026: "Distance haze tuned per place, so detail fades out before it's needed",
 // tried in Rapla; ?haze=0 the one haze of everywhere else). Rapla's kart track lies in a clearing of the woods: the
@@ -6230,7 +6232,7 @@ async function dropAt(x, z, at = null) {
   stats.count('mapjump');
   lapMove = 'map';
   getReady();                                      // (at once: the click is answered before the map is read)
-  parked.hold(8);
+  parked.hold(smallPhone ? 20 : 8);                // (as after DRIVE)
   // a pose that is safe to drop on (see respawn.js), with the height to drop at; on a bridge, the deck
   const ok = (p) => {
     if (!p) return null;

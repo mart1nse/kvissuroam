@@ -4,6 +4,7 @@
 import { OLD_TREES, GREAT_R, greatAt } from '../trees/kinds.js';
 import { overSquares } from './oversquares.js';
 import { jobs } from '../jobs.js';
+import { drop, unzipped } from '../unzip.js';
 import { topAt } from '../cars/tops.js';
 import { ATTACHED, BORN_NEW, DATA, RIGA, TARTU, TOWN_DATA, TOWN_GREEN } from '../city.js';
 import { townVectors, withTown } from './attached.js';
@@ -41,7 +42,8 @@ async function fetchSure(name, base = BASE) {
         parts.push(value); n += value.byteLength;
       }
       const out = new Uint8Array(n);
-      for (let o = 0, k = 0; k < parts.length; o += parts[k].byteLength, k++) out.set(parts[k], o);
+      n = 0;
+      for (const p of parts) { out.set(p, n); n += p.byteLength; drop(p.buffer); }
       return out.buffer;
     } catch (err) {
       if (err.final || i >= TRIES) throw err;
@@ -51,13 +53,7 @@ async function fetchSure(name, base = BASE) {
 }
 
 async function fetchBuf(name, base) {
-  const buf = await fetchSure(name, base);
-  const u8 = new Uint8Array(buf, 0, Math.min(2, buf.byteLength));
-  if (u8[0] === 0x1f && u8[1] === 0x8b) {       // gzip that the server did not unpack for us
-    const stream = new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'));
-    return new Response(stream).arrayBuffer();
-  }
-  return buf;
+  return unzipped(await fetchSure(name, base));       // (a server may have unpacked it for us)
 }
 
 async function fetchJson(name, base) {

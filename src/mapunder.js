@@ -5,14 +5,14 @@
 // when the map is first opened and kept as plain numbers; the map is there without it until it is in. Painted into the map's tiles
 // alone, so a drag costs nothing more. A house under a pixel or so is left out: each square has its largest first, so far out a square is done
 // after a few of them.
+import { unzipped } from './unzip.js';
+
 const HOUSE = '#6843a8', WOOD = '#263f70', LEAST = 1.4, FAR = 2;      // (LEAST: the smallest house drawn, CSS pixels across; FAR: with much of the city in view)
 
 export async function loadUnder(url) {
   const r = await fetch(url);
   if (!r.ok) throw new Error(`${url}: ${r.status}`);
-  let buf = await r.arrayBuffer();
-  const b = new Uint8Array(buf, 0, 2);
-  if (b[0] === 0x1f && b[1] === 0x8b) buf = await new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+  const buf = await unzipped(await r.arrayBuffer());
   const [magic, squares, nh, nw] = new Int32Array(buf, 0, 4);
   if (magic !== 0x3155564b) throw new Error(`${url}: not an underlay`);      // 'KVU1'
   const head = new Int32Array(buf, 16, squares * 4), H = new Int16Array(buf, 16 + squares * 16, nh), W = new Int16Array(buf, 16 + squares * 16 + nh * 2, nw);

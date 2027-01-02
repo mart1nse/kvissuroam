@@ -336,7 +336,7 @@ is: no message, no list of them anywhere. `&lines=0` leaves the trams out, `&rai
 | `railpave.mjs` | how high a tram's own strip stands over the street (12 cm along 9 km, off the pavements' tiles), written into `rails.json` as `k` |
 | `tramlines.py` -> `tramlines.json` | the ways, the stops and the timetable: Riga's tool (`tools/riga/lines.py`) with Tallinn's lines; a tram every five minutes on each |
 | `tramdecks.py` | the inner parapets of the Pärnu maantee viaduct, which stood on the rails |
-| `blender/railcars.py`, `railpaint.py` -> `bake/railcars.bin`, `.webp` | the four trams and the orange train, their shapes and one picture with the shade baked in; the kit is Helsinki's |
+| `blender/railcars.py`, `railpaint.py` -> `bake/railcars.bin`, `.webp` | the four trams and the orange train, their shapes and one picture with the shade baked in; the kit is Helsinki's; after a new paint `python3 tools/bake/leaf-small.py` (phones have it half as wide and high: `railcars-s.webp`) |
 | `src/world/tln/lines.js` | which kinds there are, how each is made up, which line has which; drawn and moved by `src/world/lines.js` |
 | `src/world/tln/tramtunnel.js` | the tunnel's two mouths and the walls of its cut |
 

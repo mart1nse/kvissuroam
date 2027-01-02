@@ -4,5 +4,9 @@
  "public/data/nature/creeper.webp": "16ad2807a90eea7fad58a9f09dc8509036c2e680",
  "public/data/riga/bake/rxturf.webp": "7d9542fd3dc12d76d15f8fd3c2feb9bb12f8aff6",
  "public/data/riga/bake/bikgear.webp": "8ead22a3c0bd9c11558804051700f5cfdf3f75c5",
- "public/data/riga/bake/bikloop.webp": "3dc1c47ab7890bd84e85d3891eeaaf0326b1d39b"
+ "public/data/riga/bake/bikloop.webp": "3dc1c47ab7890bd84e85d3891eeaaf0326b1d39b",
+ "public/data/riga/bake/trams.webp": "0f9032216c8a4b6ef87757cd3686b49ea7355dd7",
+ "public/data/riga/bake/trains.webp": "c6a81439306b18e45356570636db27bf8d7007d1",
+ "public/data/hel/bake/railcars.webp": "a310e06ce6742445f1b823c7ef343ffc7f73d247",
+ "public/data/tln/bake/railcars.webp": "607d69964a5d185c4d7c44acaf04c61d0dfa6b3f"
 }

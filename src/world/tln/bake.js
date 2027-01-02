@@ -31,26 +31,31 @@ import { hasRooms, placeRooms, roomGlass, roomSteps } from '../landrooms.js';
 import { ROOMS } from '../rooms.js';
 import { BLOWN, blown, blowSheets } from '../blown.js';
 import { poolWater } from '../tartu/poolwater.js';
+import { drop, openSize, unzipped } from '../../unzip.js';
 
-const asked = new Map();
+// A file stays as it came, packed, until its build is near (2 Jan 2027, Martin: "iphone 13 chroem refresh when going to old town in riga"): every place in reach asks for its
+// own at once when the car is put into a town, and all of them were opened the moment they came, 42 MB for a queue that builds one place after another over some seconds. Now
+// ROOM bytes are open at once, and a file's bytes are let go as soon as its models are made.
+const ROOM = 6e6, HELD = 3000;                     // (ms: a build set aside or called off does not hold up the others for longer)
+const asked = new Map(), open = new Set();         // (open: [bytes, since when] of each file that is open and not built yet)
+const full = (n) => { let sum = 0; for (const s of open) if (performance.now() - s[1] < HELD) sum += s[0]; return sum > 0 && sum + n > ROOM; };
+// (raw: the file as it came; buf: its bytes; undefined while they are not there yet, null when they cannot be had. users: how many builds are at it)
 export function askBake(name) {
   let got = asked.get(name);
   if (got) return got;
-  asked.set(name, (got = { buf: undefined }));
+  asked.set(name, (got = { raw: undefined, buf: undefined, users: 0 }));
   fetch(`${DATA}${name.includes('/') ? name : `bake/${name}`}.bin`).then((r) => {
     if (!r.ok) throw new Error(`${r.status}`);
     // (a server that says the file is gzipped has it unpacked already)
     return r.arrayBuffer();
-  }).then((b) => {
-    const h = new Uint8Array(b, 0, 2);
-    return h[0] === 0x1f && h[1] === 0x8b ? new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : b;
-  }).then((b) => { got.buf = b; }, (e) => { got.buf = null; console.warn(`${name}: its models could not be loaded (${e.message})`); });
+  }).then((b) => { got.raw = b; }, (e) => lostBake(got, name, e));
   return got;
 }
+function lostBake(got, name, e) { got.raw = got.buf = null; console.warn(`${name}: its models could not be loaded (${e.message})`); }
 
 // a file asked for ahead that nobody has taken by now (the car turned away before the place): let go, asked for again when it is wanted
 // (true: gone; false: still on its way)
-export function dropBake(name) { if (asked.has(name) && asked.get(name).buf === undefined) return false; asked.delete(name); return true; }
+export function dropBake(name) { if (asked.has(name) && asked.get(name).raw === undefined) return false; asked.delete(name); return true; }
 
 // (how long a place waits for its file, in ms: a slow line or a page busy with its start took over the 15 s this was, and the
 // place then stood without its stones' pictures, or not at all. A file that cannot be had says so at once.)
@@ -58,39 +63,61 @@ const WAIT = 60000;
 const UNIT = 1 / 200;
 const floats = (src) => { const out = new Float32Array(src.length); for (let i = 0; i < src.length; i++) out[i] = src[i] * UNIT; return out; };
 
+// in a job: a file's bytes, its turn waited for. Gives { buf: bytes or null }; whoever is done with them says `closeBake(got)`
+function* openBake(name) {
+  const got = askBake(name), t0 = performance.now();
+  got.users++;
+  while (got.raw === undefined && performance.now() - t0 < WAIT) yield 'wait';
+  while (got.raw && !got.room) {
+    const n = openSize(got.raw);
+    if (full(n)) { yield 'wait'; continue; }
+    open.add(got.room = [n, performance.now()]);
+    unzipped(got.raw).then((b) => { got.buf = b; }, (e) => lostBake(got, name, e));
+  }
+  while (got.room && got.buf === undefined) yield 'wait';
+  return got;
+}
+function closeBake(got, whole = true) {
+  if (--got.users > 0) return;
+  open.delete(got.room);
+  if (whole) drop(got.buf);
+}
+
 // a file's plain bytes, for what is no model (a course's heights); null when it cannot be had
 export function* bakedBytes(name) {
-  const got = askBake(name), t0 = performance.now();
-  while (got.buf === undefined && performance.now() - t0 < WAIT) yield 'wait';
-  asked.delete(name);
+  const got = yield* openBake(name);
+  if (asked.get(name) === got) asked.delete(name);
+  closeBake(got, false);                           // (the bytes are its caller's)
   return got.buf || null;
 }
 
 // a file's models, their lists laid over it (the corners' places alone are made anew). null when it cannot be had.
 export function* bakedModels(name) {
-  const got = askBake(name), t0 = performance.now();
-  while (got.buf === undefined && performance.now() - t0 < WAIT) yield 'wait';
-  if (!got.buf) return null;
-  asked.delete(name);
+  const got = yield* openBake(name), t0 = performance.now();
+  if (!got.buf) { closeBake(got); return null; }
+  if (asked.get(name) === got) asked.delete(name);
   const buf = got.buf, n0 = new DataView(buf).getUint32(0, true), out = {};
   const head = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n0)));
   const kinds = [...new Set(head.map((q) => (q.part.startsWith('curtain ') ? 'panes' : q.part.startsWith('lit ') ? litKind(q.part) : q.part)))].filter((k) => TILES[k]);          // (stones, tiles, boards: their pictures first)
   askTiles(kinds);
-  while (!tilesReady(kinds) && performance.now() - t0 < 2 * WAIT) yield 'wait';
+  while (!tilesReady(kinds) && performance.now() - t0 < WAIT) yield 'wait';
   for (const k of kinds) { const map = tileToSend(k); if (map) { jobs.sendNow(map); yield; } }
   for (const k of new Set(head.map((q) => (q.part.startsWith('lit art ') ? litKind(q.part).slice(4) : '')))) {
     const pic = k && askArt(k);
-    while (pic && pic.map === undefined && performance.now() - t0 < 2 * WAIT) yield 'wait';
+    while (pic && pic.map === undefined && performance.now() - t0 < WAIT) yield 'wait';
     if (pic?.map && !pic.sent) { pic.sent = true; yield 'frame'; jobs.upload(pic.map); yield; }
   }
   for (const q of head) {
     let o = 4 + n0 + q.off;
-    const take = (T, k) => { const a = new T(buf.slice(o, o + k * T.BYTES_PER_ELEMENT)); o += (k * T.BYTES_PER_ELEMENT + 3) & ~3; return a; };
+    // (a list of its own, and a look at the file's own bytes for what is made into another list at once)
+    const past = (T, k) => { const at = o; o += (k * T.BYTES_PER_ELEMENT + 3) & ~3; return at; };
+    const take = (T, k) => { const at = past(T, k); return new T(buf.slice(at, at + k * T.BYTES_PER_ELEMENT)); };
+    const look = (T, k) => { const at = past(T, k); return at % T.BYTES_PER_ELEMENT ? new T(buf.slice(at, at + k * T.BYTES_PER_ELEMENT)) : new T(buf, at, k); };
     const geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.BufferAttribute(floats(take(Int16Array, q.n * 3)), 3));
+    geo.setAttribute('position', new THREE.BufferAttribute(floats(look(Int16Array, q.n * 3)), 3));
     geo.setAttribute('normal', new THREE.InterleavedBufferAttribute(new THREE.InterleavedBuffer(take(Int8Array, q.n * 4), 4), 3, 0, true));
     geo.setAttribute('color', new THREE.InterleavedBufferAttribute(new THREE.InterleavedBuffer(take(Uint8Array, q.n * 4), 4), 3, 0, true));
-    geo.setAttribute('uv', new THREE.Float16BufferAttribute(take(Uint16Array, q.n * 2), 2));
+    geo.setAttribute('uv', new THREE.Float16BufferAttribute(look(Uint16Array, q.n * 2), 2));
     if (q.lm) geo.setAttribute('uv1', new THREE.BufferAttribute(take(Uint16Array, q.n * 2), 2, true));        // (its place in the hall's picture of light: src/world/halllight.js)
     geo.setIndex(new THREE.BufferAttribute(take(q.n < 65536 ? Uint16Array : Uint32Array, q.t * 3), 1));
     // (a tyre mark's colour is what it turns the ground's by, and each of its corners says it is one: multiply.js)
@@ -100,6 +127,7 @@ export function* bakedModels(name) {
     (out[q.model] ||= []).push({ part: q.part, geo });
     if (jobs.late()) yield;
   }
+  closeBake(got);
   if (BLOWN) yield* blowSheets(out, name);      // (its flags, awnings and leaves move with the wind: src/world/blown.js)
   return out;
 }

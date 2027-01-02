@@ -8,8 +8,8 @@ import RX from './bikrx.json';
 import { rxRules } from './rxrules.js';
 import { BIKRX_RELAX } from './bikrxrelax.js';
 
-// the least lap believed: a pace nobody drives (tools/race/pace-geometric.mjs bikrx: 26.2 s) and three tenths more, as every other lap's
-export const BIKRX_LAP_MIN = 26500;
+// the least lap believed: a pace nobody drives (tools/race/pace-geometric.mjs bikrx: 27.7 s) and three tenths more, as every other lap's
+export const BIKRX_LAP_MIN = 28000;
 // the inside of each bend by course point (left 1, right -1), read off the course's own line
 export const BIKRX_BENDS = [[56, 88, 1], [92, 136, -1], [310, 346, 1], [462, 516, 1], [536, 614, -1], [638, 658, 1], [818, 886, 1], [952, 992, -1], [1086, 1116, -1], [1162, 1270, 1]];
 export const BIKRX_RX = rxRules(RX, { lapMin: BIKRX_LAP_MIN, bends: BIKRX_BENDS, wheels: { free: 0.3, step: 1, two: true, relax: BIKRX_RELAX }, spawn: RX.spawn, spawnAhead: 8, finOutL: 1.5, finOutR: 1.5 });

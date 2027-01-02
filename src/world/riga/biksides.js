@@ -36,6 +36,7 @@ const BAY = {
   jerseygrey: [['jerseygrey1', 'jerseygrey2'], 'jerseygreyfar', 2.45, 42, 520, 60, 1], quay: [['quay'], 'quayfar', 5, 46, 200, 60, 0],
   // the rallycross track's: blocks, boards, barriers (blender/rxwalls.py; its tyre walls give: bikgive.js)
   rxblocks: [['rxblocks'], 'far', 2.5, 46, 420, 60, 1], rxbluewall: [['rxbluewall'], 'far', 4, 60, 420, 60, 1], rxboard1: [['rxboard1', 'rxboard2'], 'far', 5, 80, 420, 60, 1], rxscreen: [['rxscreen'], 'far', 4, 60, 420, 60, 0],
+  rxblack: [['rxblack'], 'far', 2.5, 60, 420, 60, 1],                   // (its first corner's: blender/packs.py)
   rxwater1: [['rxwater1'], 'far', 2, 46, 420, 60, 1], rxwater2: [['rxwater2'], 'far', 2, 46, 420, 60, 1], rxrail: [['rxrail'], 'far', 3, 60, 420, 60, 0],
   // the drift loop's long concrete wall, from where nobody touches it to where all of them do; the fence on its top, what stands there, and the rubber heaped at its foot (blender/loop.py:
   // what stands on a block is a bay of its own over that block's, so that it sinks and leans with it)

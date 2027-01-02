@@ -45,7 +45,11 @@ BLOCK = [(7854.55, -1611), (7854.95, -1606), (7854.95, -1604.7)]                
 END = [(7855.0, -1604.3), (7854.9, -1601.7)]                                                       # and a small block before that at the access road's mouth, its foot on the white line
 NOSE = [(7825.3, -1655.5), (7826, -1657), (7829, -1662), (7832.5, -1663.6), (7835.6, -1662.6), (7837.2, -1660.5)]      # the way round the wall's north end, to the old concrete wall behind it
 FAR = [(7898.2, -1579), (7901.4, -1572.9), (7904.3, -1567.5)]                                       # across the start straight, beside the drift's finish
-YARD = [(7926.4, -1536), (7918.9, -1541.5)]                                                         # the rallycross's: a strapped row out from the end of the long tyres by the stands' yard,
+# the rallycross's black wall: along before the pit wall's last stretch from the building on, a stride off it, and round to the left at its end, a good
+# metre behind the kerb. Its end is where the on-board recording has it (two frames' cameras solved off the grid's painted boxes: to a metre)
+BLACK = [(7914.8, -1506.7), (7912.8, -1510.6), (7911.0, -1514.3), (7909.3, -1517.8), (7907.9, -1520.5), (7906.8, -1522.6), (7905.5, -1524.4), (7904.3, -1525.8), (7903.0, -1526.9)]
+# and how near the loop's printed wall comes to it there: between the two it is open tarmac, back to the lane behind the pits
+OPEN = 7880.5
 CROSS = [(7916.1, -1552.9), (7908.5, -1555.6), (7900, -1556.7), (7889.7, -1557.3)]                 # one over the whole start straight on from the near wall's end, black, a metre high: what a car meets that does not turn in (TV, both finals),
 WATER = [(7909.3, -1563), (7912.7, -1562.6), (7917.3, -1555.9)]                                     # and white plastic barriers on the verge behind it (in life they go on over the yard's opening, which stays open here)
 # the rallycross's alone, off three recordings of May 2026: where the loop's road turns north its wall does not turn with it but goes on over the lawn in the west, printed cloth

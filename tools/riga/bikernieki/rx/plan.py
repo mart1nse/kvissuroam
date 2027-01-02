@@ -61,8 +61,8 @@ def main():
     old = [shapely.affinity.translate(shapely.affinity.rotate(shapely.box(-hx, -hz, hx, hz), -yaw, (0, 0), use_radians=True), x, z) for x, z, yaw, hx, hz, tall in C['solids'] if 7480 < x < 8200 and z > -1900]
     tree = shapely.STRtree(old)
     told, out = [], {'kerbs': [], 'runs': [], 'things': [], 'lines': [], 'solids': [], 'pale': S.PALE, 'areas': {'paved': [], 'gravel': [], 'sand': [], 'earth': [], 'dust': [], 'mown': [], 'leaves': []}}
-    for side, m0, m1, begins, wide, top, block, look, level in S.KERBS:
-        out['kerbs'].append([sgn(side), m0, m1, begins, wide, top, block, look, level])
+    for side, m0, m1, begins, wide, top, block, look, level, *grow in S.KERBS:
+        out['kerbs'].append([sgn(side), m0, m1, begins, wide, top, block, look, level, *grow])
     firm = []
     for k, side, flat in S.RUNS:
         p, m = line(side, flat)

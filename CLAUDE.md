@@ -195,7 +195,9 @@ line and again before the PR. The sections under it say why and how; this is wha
     2,000 MB: Riga's speedway, Tallinn, loaded again, Helsinki, the speedway in one tab held 1,066, 1,542, 1,513, 1,654 and 1,580 MB at most, now 1,002 to 1,282. What starts a new process is an answer whose
     `Cross-Origin-Opener-Policy` differs from the last page's, so the game stands at two addresses, `/` and `/play` (the same file; `public/_headers`, `tools/vite-second.mjs`; `turned.html` and `/turned2` likewise), and each change
     of page goes to the other one, a page loaded again too (the first script of `index.html`). The next page's first scripts run before the old one's `pagehide`: a mark that says "a page of the game is open here" is taken away
-    by `onLeave(f)` as well. `node --import ./tools/draw-nothing.mjs tools/second-page-test.mjs only=city|again|old|turned|other` (dev server, a minute a part). `dth` says `n2` and on for a page after others, `c` behind it for one
+    by `onLeave(f)` as well. One left by hand (loaded again, an address typed in) takes nothing away in time, and counted as a death for three days, at the cost of a graphics level (2 Jan 2027): each page holds a lock of its
+    name, and `lastPage()` in `src/start.js` asks for the last one's before the game is loaded, so nothing loaded before it may read such a mark.
+    `node --import ./tools/draw-nothing.mjs tools/second-page-test.mjs only=city|again|died|old|turned|other` (dev server, a minute a part). `dth` says `n2` and on for a page after others, `c` behind it for one
     in a process of its own.
   - A level picked by hand gives way to AUTO there after a page that surely died on it (`gaveWay` in `src/quality.js`): the guard's cap holds AUTO alone, and one iPhone 13 died on HIGH five times in a morning.
   - The built scripts are plain ASCII (`tools/vite-ascii.mjs`, a step of the build; the same day): with one letter past that in a script (a č, a dash, a ▶) that engine holds its whole text a second time beside the file.
@@ -2223,6 +2225,8 @@ Martin: "drone flight ... pressing D makes the cam go up ... the controls contro
 - Through its long lens a car is as near as it looks (1 Jan 2027; Martin: "make the cars have theyr correct look earlier instead of the boxy one. but only in this drone look", "shift focus to car being in ther frame. even if it is
   not my own"; `src/longlens.js`; `?longlens=0`): what picks a car's form by how far off it is asks `asSeen(x, y, z, d)`, which every other view answers with `d`; a new kind of car form does too. It is sharp at a driven car in the
   picture, anybody's (`sharpen` in `src/drone.js`). And a solid car's paint tells the lens blur where it stands by an opacity a hair over 1 (`SOLID` in `src/cars/carkinds.js`): without it every car was soft there, in focus or not.
+  The low and the medium mist lie round what that lens looks at, not round the camera (2 Jan 2027; he: "allow for some amount of low and medium mist to be shown there"; `lensMist` there, `least` and `under` in `src/world/groundmist.js`;
+  `?lensmist=0`), at least a little of each whatever the city's own sliders say, the medium one low enough to be in the picture. Something new that lies only near the camera and would show in such a shot goes by `lensMist` too.
   `node tools/long-lens-test.mjs [city=] [shots=<dir>]` (dev server, two minutes).
 - `node --import ./tools/draw-nothing.mjs tools/drone-test.mjs only=fly|walls|ways|fix|spot|scene|reset|phone [q=city=...]` (dev server, a minute a part).
 
@@ -3452,7 +3456,7 @@ the sources, the tools in order and the checks.
 - Its three tracks' glowing edges are SUPERMOTO's thin ones (30 Dec 2026, Martin; `THIN` in `src/race/race.js`, `SMALL` in `src/cities/riga.js`; `?smallhalo=0`): 0.45 m wide just inside the white line, 3 cm over the ground.
   After a change to a border or the ground there: `node --import ./tools/draw-nothing.mjs tools/bik-halo-test.mjs` (dev server, two minutes) says how far over the drawn ground they lie. `createRxHalo` builds nothing until its `update` is called.
 - It has a look of its own inside Riga's (29 Dec 2026; Martin, with a line of sliders: "new defaults to bikernieki race track and a few hundred meters to each side of it ... leav rest of riga as is"): his line stands in
-  `src/world/riga/biklook.js`, whole on all three tracks and 300 m round them, gone by 600 (`FULL`, `NONE`), under AFTER RAIN, and under STAR SILK but for what is that sky's own (`SILK_KEEPS`;
+  `src/world/riga/biklook.js`, whole on all three tracks and 300 m round them, gone by 600 (`FULL`, `NONE`), under STAR SILK, and under AFTER RAIN but for what is that sky's own (`RAIN_KEEPS`;
   `src/placelook.js`; `?placelook=0`). A new line from him goes there, never into the theme. A
   value is put only where it differs from the city's, by the place of the view, so another place's own look is a file like it; nothing that makes a program may be in one. `node tools/bik-look-test.mjs`.
 

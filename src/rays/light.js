@@ -31,6 +31,7 @@ export const RAYS = {
   uRayTan: { value: new THREE.Vector4() },         // the view's half width and height a metre ahead; the ground's height at the car in the picture's figures; how quickly the air thins with height, to a third each 7 m
   uRaySoft: { value: 1 },                          // how many of the picture's pixels a ray's edge is wide, a figure of height under its crown
   uRaySun: { value: new THREE.Vector3(0, 1, 0) },  // the way to the sun in the camera's axes
+  uRayCol: { value: new THREE.Vector3(1.04, 0.71, 0.43) },      // their colour (a sky style's `ray`), before the light the air throws round the sun (SUN_LIT)
   uRaySweep: { value: 6 },                         // from how many metres across the sun's way on a gap is a ray of its own and not a part of the even light (uDepth.w: every one is)
   uRayTurn: { value: 0 },                          // which four of the 16 pixels of the frame under one of this pass are asked in this frame (0 to 3)
   uRayStart: { value: 0 },                         // where along their steps the looks of this frame begin, in fourths (0 to 0.75; see RAYS_KEPT)
@@ -39,7 +40,7 @@ export const RAYS = {
 export const RAYS_DECL = /* glsl */ `
 uniform highp sampler2D tDepth, tCanopy;
 uniform vec4 uDepth, uRayBox, uRayTan, uRayK;
-uniform vec3 uRayAt, uRayF, uRayR, uRayU, uRaySun;
+uniform vec3 uRayAt, uRayF, uRayR, uRayU, uRaySun, uRayCol;
 uniform float uRaySoft, uRayStart, uRaySweep;
 uniform int uRayTurn;
 float rayFar = 1.0;      // how far off the rays of this pixel are on the whole: the root of their metres over 128 (none, or the shafts' light alone: far)
@@ -86,7 +87,7 @@ vec3 sunRays(vec2 uv, float j) {
   if (sum <= 0.0) return vec3(0.0);
   float to = dot(vec3(e, 1.0), uRaySun) / len;      // (1: looking into the sun; the air throws most of its light onwards)
   float sky = dot(step(vec4(uDepth.z * 0.9), d), vec4(0.25));      // (a ray is seen before what is dark: before the open sky over the trees there is little of it)
-  return (1.0 - 0.6 * sky) * SUN_LIT(vec3(1.04, 0.71, 0.43)) * ((0.22 + 0.23 * smoothstep(-0.3, 0.8, to) + 0.56 * pow(max(to, 0.0), 8.0)) * uRayK.x * (1.0 - exp(sqrt(0.1) - sqrt(sum + 0.1))));
+  return (1.0 - 0.6 * sky) * SUN_LIT(uRayCol) * ((0.22 + 0.23 * smoothstep(-0.3, 0.8, to) + 0.56 * pow(max(to, 0.0), 8.0)) * uRayK.x * (1.0 - exp(sqrt(0.1) - sqrt(sum + 0.1))));
 }
 `;
 

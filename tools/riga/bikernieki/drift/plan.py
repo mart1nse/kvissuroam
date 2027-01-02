@@ -22,7 +22,7 @@ D = json.load(open(f'{F.ROOT}/src/world/riga/bikernieki-drift.json')); LANE = sh
 CIRC = json.load(open(f'{F.ROOT}/src/world/riga/bikernieki-plan.json')); RALLY = json.load(open(f'{F.ROOT}/src/world/riga/bikrx-plan.json'))
 CLOTH = (5, 0, 0.1, 1.1)
 # a bay's length, its face and back from the line (m, away from the road), its height
-DEEP = {'dmwall': (4, 0, 0.2, 0.95), 'dmrow': (2, 0, 0.66, 0.65), 'dmpack': (2.5, 0, 1.9, 1.0), 'dmpack1': (1.3, 0, 0.66, 1.0), 'dmnear': (2.5, 0, 2.2, 0.9), 'dmlow': (2, 0, 0.66, 0.42), 'dmthin': (2.5, 0, 0.16, 0.9),
+DEEP = {'dmwall': (4, 0, 0.2, 0.95), 'dmrow': (2, 0, 0.66, 0.65), 'dmpack': (2.5, 0, 1.9, 1.0), 'dmpack1': (1.3, 0, 0.66, 1.0), 'dmnear': (2.5, 0, 2.2, 0.9), 'dmlow': (2, 0, 0.66, 0.42), 'rxwater1': (2, 0, 0.5, 0.84), 'dmthin': (2.5, 0, 0.16, 0.9),
         'dmprint': (2.5, -0.05, 0, 0.9), 'pipefence': P.RUN['pipefence'], 'dmclothw': CLOTH, 'dmclotht': CLOTH, 'dmclothp': CLOTH, 'dmclothc': CLOTH}
 ROOM = {**{k: P.ROOM[k] for k in ('open4', 'open3', 'open2', 'cov4', 'cov1', 'tyreheap')}, 'chequer': P.ROOM.get('chequer', []), 'rxlift': [(-1.35, 1.35, 0, 1.15, 5)],
         'dmball': [(-1.45, 1.45, -1.45, 1.45, 4)], 'dmcan': [(-1.3, 1.3, 0.05, 1.4, 3.5)], 'dmarch': [(-11, -9.4, -0.75, 0.75, 4), (9.4, 11, -0.75, 0.75, 4)], 'dmtruss': [(-1.1, 1.1, -0.05, 2.2, 5)], 'dmlounge': [(-0.3, 0.3, -0.3, 0.3, 0.3)],
@@ -112,9 +112,9 @@ t = near[-3] - near[-5]; t = t / np.hypot(*t); thing('dmend', near[-3] + t * 0.8
 run('dmprint', 1, joints(out['runs'][-1][2])[6:], set_='rx', old=False, solid=False, circuit=-99, rx=-99, lane=-99)
 run('dmpack', -1, C.SOUTH[:2], set_='crowd', rx=-99, lane=0.15); run('dmthin', -1, C.SOUTH[1:], set_='crowd', rx=-99, lane=0.15)
 run('dmthin', 1, C.EAST[:2], set_='crowd', rx=-99, lane=0.15); run('dmthin', 1, C.EAST[1:], set_='crowd', rx=-99, lane=0.15)
-# ---- the stands' side of the start straight: a belted row beside the drift's finish, and the rallycross's low row over the opening of the stands' yard
+# ---- the stands' side of the start straight: a belted row beside the drift's finish, and the rallycross's strapped rows: over the whole straight, and out from the long tyres by the stands' yard
 run('dmrow', -1, C.FAR, set_='loop', rx=-99, circuit=0.9)
-run('dmlow', 1, C.YARD, set_='rx', circuit=0.3, rx=0.15, lane=-99)
+run('dmpack1', 1, C.YARD, set_='rx', circuit=0.3, rx=0.15, lane=-99); run('dmpack1', 1, C.CROSS, set_='rx', circuit=-99, rx=0.5, lane=-99); run('rxwater1', 1, C.WATER, set_='rx', circuit=0.7, rx=0.5, lane=-99)
 
 # ---- kerbs that are on nobody's border, each along a line of its own: [line, side, width, height, a block's length, look, its top level]
 for line, side, wide, top in ((C.STRIP, 1, 0.5, 0.03), (C.LOWER_NE, 1, 0.6, 0.05)): out['kerbs'].append([[r2(v) for v in C.soft(line, 0.5, 4)[::2].reshape(-1)], side, wide, top, 1.0, 'redwhite', 0])

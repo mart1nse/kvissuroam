@@ -8,7 +8,7 @@
 import { RXT, CIRCUIT } from './biktrack.js';
 
 // [from, to, a stack every so many metres, how far past the right border], metres along the rallycross track
-const ROWS = [[50, 78, 2.3, 1.1], [187, 222, 4.6, 1.5], [307, 332, 2.3, 1.1]];
+const ROWS = [[187, 222, 4.6, 1.5], [307, 332, 2.3, 1.1]];
 const SURE = 14;               // m its way that make a car the rallycross's, and m against it that make it the circuit's
 const GONE = 24, GONE_S = 1.2;      // m from the course for so long
 export const RX_RISE = { up: 0, on: false };

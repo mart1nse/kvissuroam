@@ -14,7 +14,7 @@ globalThis.location = { search: '?fin=1&city=hameenlinna', href: 'http://localho
 const vite = await createServer({ configFile: false, root: new URL('..', import.meta.url).pathname, server: { middlewareMode: true, hmr: false, ws: false, watch: null }, appType: 'custom', optimizeDeps: { noDiscovery: true, include: [] }, logLevel: 'error' });
 const load = (f) => vite.ssrLoadModule(f);
 const { softCovers, backSolids } = await load('/src/world/hml/softcovers.js');
-const { sheets, seenSolids, SCRUB, SCRUB_LIGHT, scrubAt, railSnags } = await load('/src/world/hml/seen.js');
+const { sheets, seenSolids, SCRUB, SCRUB_LIGHT, scrubAt, tailAt, railSnags } = await load('/src/world/hml/seen.js');
 const RAILS = (await load('/src/world/hml/rails.js')).default;
 const { createCar, stepCar } = await load('/src/cars/physics.js');
 const { tickTyreWalls, mendTyreWalls } = await load('/src/cars/tyrewall.js');
@@ -195,9 +195,12 @@ if (process.argv[2] !== 'search') {
   const own = railBoxes.map((b) => [scrubAt(b.x, b.z), b.hx * 2]), sum = (f) => own.reduce((q, [k, l]) => q + (f(k) ? l : 0), 0), share = sum((k) => k === SCRUB) / sum(() => true);
   // (the walls outside the bends where a ride came near the road's, [side, m]; and some where none did)
   const beside = ([side, m]) => { const i = Math.round(m / M), r = right(i); let best = 1e9, k = null; for (const b of railBoxes) { const dx = b.x - P[at(i)][0], dz = b.z - P[at(i)][1], u = (dx * r[0] + dz * r[1]) * side, d = Math.hypot(dx, dz); if (u > 0 && d < best && d < 20) { best = d; k = scrubAt(b.x, b.z); } } return k; };
-  const must = [[-1, 170], [-1, 300], [1, 540], [1, 760], [-1, 1030], [1, 1340], [1, 1460], [1, 1540], [-1, 2400], [1, 20]], free = [[1, 930], [1, 1700], [-1, 1880], [-1, 2150], [-1, 2560], [1, 2570]];
+  // (the right-hand barrier down to the fork, 480 to 588 m, was at a paying bend until Martin had its bumps off, 2 Jan 2027: "a small rear slide into it should not impact")
+  const must = [[-1, 170], [-1, 300], [1, 760], [-1, 1030], [1, 1340], [1, 1460], [1, 1540], [-1, 2400], [1, 20]], free = [[1, 540], [1, 930], [1, 1700], [-1, 1880], [-1, 2150], [-1, 2560], [1, 2570]];
   console.log(`${Math.round(share * 100)} % of the rails and walls take much; at the paying bends ${must.map(beside).join(' ')}; elsewhere ${free.map(beside).join(' ')}`);
   ok(share > 0.3 && share < 0.65 && must.every((q) => beside(q) === SCRUB) && free.every((q) => beside(q) === SCRUB_LIGHT), 'much where it pays, little elsewhere');
+  const right540 = railBoxes.filter((b) => tailAt(b.x, b.z)), bumps = railSnags(right540);
+  ok(right540.length > 5 && bumps.length === 0, `no bump on the right-hand barrier before the fork (${right540.length} pieces, ${bumps.length} bumps)`);
   const flat = (scrub, swing) => { const row = Array.from({ length: 40 }, (_, k) => ({ x: k * 11, z: 5, yaw: 0, hx: 5.53, hz: 0.1, scrub }));
     return { meta: { riverLevel: -10 }, wheelGround: true, wallSwing: swing, waterLevelAt: () => -100, sdfAt: () => 100, sdfGrad: (x, z, o) => o, heightAt: () => 0, floorAt: () => 0, kerbAt: () => 0, surfaceAt: () => 1,
       solidsNear(x, z, reach, out) { out.length = 0; for (const b of row) if (Math.abs(b.x - x) <= reach + 6 && Math.abs(b.z - z) <= reach + 6) out.push(b); return out; } }; };
@@ -212,6 +215,19 @@ if (process.argv[2] !== 'search') {
       o.swung = Math.max(o.swung, Math.abs(car.yaw - yaw) * 57.3); o.lean = Math.max(o.lean, Math.abs(car.roll) * 57.3);
     }
     return o; };
+  // a drift's tail put into that barrier: it goes on as fast as with no wall, no lap ends for it (gaveAt), and a nose meets it as any other wall
+  const tailed = (id, v, into, tail) => {
+    const row = Array.from({ length: 40 }, (_, k) => ({ x: k * 11, z: 5, yaw: 0, hx: 5.53, hz: 0.3, scrub: SCRUB_LIGHT, ox: 0, oz: -1, tail })), w = { ...flat(0, true), solidsNear(x, z, reach, out) { out.length = 0; if (tail !== null) for (const b of row) if (Math.abs(b.x - x) <= reach + 6) out.push(b); return out; } };
+    const car = createCar(CARS[id], { x: 5, z: 0, yaw: Math.PI / 2, y: 0.02 }), a = Math.PI / 6; car.crashDice = 0.3; for (let k = 0; k < 20; k++) stepCar(car, {}, w, DT);
+    car.gear = 2; car.yaw = Math.PI / 2 - a; car.z = 4.55 - Math.sin(a) * car.halfLen - Math.cos(a) * car.halfWid;
+    const fx = Math.sin(car.yaw), fz = -Math.cos(car.yaw); car.vx = v / 3.6 * fx + into * fz; car.vy = -v / 3.6 * fz + into * fx;
+    for (let k = 0; k < 60; k++) stepCar(car, { up: 0.75, steer: Math.max(-1, Math.min(1, Math.atan2(car.vy, Math.max(1, car.vx)) / 0.6 - car.yawRate * 0.25)) }, w, DT);
+    return { v: Math.hypot(car.vx, car.vy) * 3.6, gave: car.gaveAt }; };
+  for (const id of ['m3', 'cgt', 'w201']) for (const into of [1, 2, 4]) {
+    const [none, now, hard] = [null, true, undefined].map((t) => tailed(id, 70, into, t));
+    console.log(`${id} sliding at 70 km/h, its tail into the wall at ${into} m/s: a second later ${now.v.toFixed(0)} km/h, ${none.v.toFixed(0)} with no wall, ${hard.v.toFixed(0)} against a hard one`);
+    ok(now.v > none.v - 1 && !now.gave, 'a small rear slide into it costs nothing');
+  }
   const says = (o) => `${Math.round(o.soon)} km/h a quarter of a second later, ${Math.round(o.later)} after one, swung ${Math.round(o.swung)} deg, leaning ${o.lean.toFixed(0)}`;
   for (const id of ['m3', 'w201', 'gt3rs']) {
     const dead = slam(flat(0.7, false), id, 120, 20), much = slam(flat(SCRUB, true), id, 120, 20), little = slam(flat(SCRUB_LIGHT, true), id, 120, 20);

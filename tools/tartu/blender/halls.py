@@ -125,7 +125,7 @@ def inset(poly, d):
 
 def begin(name, a, b, out, floor, ceil, head, top, sun=None, city='tartu'):
     """The house's frame (from a to b on the map u grows) and its outline (u, v), turned so that each front reads to the right."""
-    l = math.dist(a, b); ux, uz = (b[0] - a[0]) / l, (b[1] - a[1]) / l; H.city = city; mapdata.SEC = os.path.join(ROOT, 'public', 'data', city, 'sec')
+    l = math.dist(a, b); ux, uz = (b[0] - a[0]) / l, (b[1] - a[1]) / l; H.city = city; mapdata.SEC = os.path.join(ROOT, 'public', 'data', *(() if city == 'tartu' else (city,)), 'sec')
     H.name, H.o, H.yaw, H.C, H.S = name, tuple(a), math.atan2(-uz, ux), ux, -uz
     H.floor, H.ceil, H.head, H.top = floor, ceil, head, top
     P = [tuple(p) for p in out]

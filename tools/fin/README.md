@@ -449,7 +449,8 @@ them is in the repository, and no team, driver or sponsor of them. No people.
   run over wise"; Forza Horizon's skill chains, Need for Speed Underground): straight for the seconds a combo lives, or over the finish, and they
   are BANKED, safe for good. What loses them is his: "perhaps you lose the points not banked when you crash, spin or go more than 1m over the white
   lines with the closest part of the car to the white line" (`lose`). The corner of the car nearest to the painted edge counts, the body's and not
-  the wheels' (`past`, `OVER`); two wheels over it cost a step of the combo, a brush of a wall nothing. A crash is read off the drive like all the
+  the wheels' (`past`, `OVER`); two wheels over it cost a step of the combo, a brush of a wall nothing. A tail laid against a wall in the slide is such a brush up to 6.5 m/s of push, as long as
+  the car keeps its speed (`BRUSH` in `src/race/driftrun.js`, both drift courses; 2 Jan 2027, Martin: "not to delete the points if you brush the wall a bit"). A crash is read off the drive like all the
   rest, so the server needs to be told of none: the car's velocity changed by over 4.6 m/s within two tenths (`HIT`; some 7 m/s into a wall. Tyres
   and a brush reach 3.4, the hardest of 211 simulated runs' own driving 4.5). A run without a mistake is worth what it was.
 - Nothing ends a run but its finish ("run is not canceled when you go off the track or spin or stop"): off the road, round or standing, it waits and

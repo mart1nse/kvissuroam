@@ -1,4 +1,4 @@
-// The gate at Biķernieki's start (Martin, 1 Jan 2027: speedway left, rallycross right, the Old Town through the wall on the right, "keep the speed you are driving through the portal in the next spawn"; src/world/riga/bikgate.js).
+// The gate at Biķernieki's start (Martin, 1 Jan 2027: speedway left, rallycross right, the Old Town through a portal of its own on the right, "keep the speed you are driving through the portal in the next spawn"; src/world/riga/bikgate.js).
 // On a dev server, a minute or two; the game's own frames, whole cars driven through each part:
 //   node --import ./tools/draw-nothing.mjs tools/bik-gate-test.mjs [port=5198] [touch] [only=sides|lap|city]       (the three side by side: under a minute)
 import { createRequire } from 'module';
@@ -26,22 +26,23 @@ const home = async () => {
 await p.waitForFunction(() => __game.bikGate()?.done, null, { timeout: 180000 });
 await home();
 const car = () => p.evaluate(() => { const c = __game.car; return { x: c.x, z: c.z, yaw: c.yaw, v: c.vx, gear: c.gear, id: c.spec.id }; });
-const s = { x: 7894.83, z: -1932.1, yaw: 3.0155 }, c0 = await car();
-check('a car is put where the 911 stood in the picture', LAP.spawn === 1572 && Math.abs(c0.yaw - s.yaw) < 0.03 && Math.hypot(c0.x - s.x, c0.z - s.z) < 0.3, `${Math.hypot(c0.x - s.x, c0.z - s.z).toFixed(2)} m off`);
+const s = { x: 7783.4, z: -2090.5, yaw: 2.4086 }, c0 = await car();
+check('a car is put where his stood in the picture', LAP.spawn === 1476 && Math.abs(c0.yaw - s.yaw) < 0.03 && Math.hypot(c0.x - s.x, c0.z - s.z) < 0.3, `${Math.hypot(c0.x - s.x, c0.z - s.z).toFixed(2)} m off`);
 
 // (under DRIVE's loading bar a car takes no gas: asked until it does)
 for (let k = 0, on = false; k < 60 && !on; k++) { await p.keyboard.down('ArrowUp'); await p.waitForTimeout(400); on = await p.evaluate(() => __game.car.throttle > 0.5); await p.keyboard.up('ArrowUp'); await p.waitForTimeout(400); }
 // driven from m metres along at q, v metres a second, the gas held; what the car was as it left the gate and first moved again
-const through = async (q, v, from = at(3146, q)) => {
+const through = async (q, v, from = at(2952, q)) => {
   await home();
   await p.evaluate(({ a, v }) => {
     const g = __game, c = g.car; c.x = a.x; c.z = a.z; c.yaw = a.yaw; c.y = g.world.heightAt(a.x, a.z); c.vx = v; c.gear = v > 30 ? 4 : 2;
-    const T = window.__T = { far: null, last: v, lastGear: c.gear, t0: performance.now() };
+    const T = window.__T = { far: null, still: 0, last: v, lastGear: c.gear, t0: performance.now() };
     let px = c.x, pz = c.z;
     const look = () => {
       const d = Math.hypot(c.x - px, c.z - pz); px = c.x; pz = c.z;
       if (!T.at && d > 60) { T.at = { x: c.x, z: c.z, yaw: c.yaw }; T.t = performance.now(); } else if (!T.at) { T.last = c.vx; T.lastGear = c.gear; }
-      if (T.at && !T.far && d > 0.02 && d < 20) T.far = { v: c.vx, gear: c.gear, wait: performance.now() - T.t };
+      if (T.at && !T.far && d > 0.02 && d < 20) T.far = { v: c.vx, gear: c.gear, wait: T.still };
+      if (T.at && !T.far && d <= 0.02) T.still++;
       T.run = requestAnimationFrame(look);
     };
     look();
@@ -54,7 +55,7 @@ const through = async (q, v, from = at(3146, q)) => {
 if (doing('sides')) for (const [name, q, f, i] of [['speedway', -5.5, 'speedway.json', 212], ['rallycross', 4.9, 'bikrx.json', 1020]]) for (const v of [8, 40]) {
   const t = await through(q, v), E = json(f).pts[i];
   check(`${name}: out on its straight at ${Math.round(v * 3.6)} km/h`, !!t.at && Math.hypot(t.at.x - E[0], t.at.z - E[1]) < 5, JSON.stringify(t.at));
-  check(`${name}: the speed and the gear kept`, !!t.far && Math.abs(t.far.v - t.last) < 2.5 && Math.abs(t.far.gear - t.lastGear) <= 1, t.far ? `${t.last.toFixed(1)} in, ${t.far.v.toFixed(1)} m/s out, ${Math.round(t.far.wait)} ms of waiting` : 'never');
+  check(`${name}: the speed and the gear kept, driving from the first frame on`, !!t.far && Math.abs(t.far.v - t.last) < 2.5 && Math.abs(t.far.gear - t.lastGear) <= 1 && t.far.wait <= 1, t.far ? `${t.last.toFixed(1)} in, ${t.far.v.toFixed(1)} m/s out, ${t.far.wait} frames standing` : 'never');
   const track = name === 'speedway' ? 'speed' : 'rx';
   await p.waitForTimeout(200);
   await p.keyboard.press('h'); await p.waitForTimeout(2500);
@@ -74,14 +75,14 @@ if (doing('lap')) {
   const timed = await p.waitForFunction(() => __game.race().running, null, { timeout: 8000 }).then(() => true, () => false);
   await p.waitForTimeout(200);
   const gone = await p.evaluate(() => !__game.bikGate().shown);
-  await go(at(3148, -5.5), 30);
+  await go(at(2954, -5.5), 30);
   await p.waitForTimeout(1200);
   await p.keyboard.up('ArrowUp');
   const c = await car();
   check('on a timed lap and just after one it is not there', timed && gone && Math.hypot(c.x - s.x, c.z - s.z) < 90, `timed ${timed}, gone ${gone}, ${Math.round(Math.hypot(c.x - s.x, c.z - s.z))} m from the start`);
 }
-// through the portal before the wall on the right: from the start, steeply, along the wall, slow and fast; it stands in the Old Town then, still
-if (doing('city')) for (const [id, from, to, v] of [['w201', s, at(3153.5, 6.7), 6], ['w201', at(3143, 2), at(3153.5, 6.7), 30], ['w201', at(3149, 0), at(3152, 7), 7], ['w201', at(3143, 6), at(3155, 6.6), 15], ['bus', at(3140, 1), at(3153.5, 6.7), 6]]) {
+// through the portal on the right: from the start, steeply, along the road, slow and fast; it stands in the Old Town then, still
+if (doing('city')) for (const [id, from, to, v] of [['w201', s, at(2960.3, 9.35), 6], ['w201', at(2943, 2), at(2960.3, 9.35), 30], ['w201', at(2951, 1), at(2960, 9.5), 7], ['w201', at(2948, 6), at(2961, 8.9), 15], ['bus', at(2942, 1), at(2960.3, 9.35), 6]]) {
   if (id !== (await car()).id) await p.evaluate((i) => __game.setCar(i), id);
   const t = await through(0, v, { x: from.x, z: from.z, yaw: Math.atan2(to.x - from.x, -(to.z - from.z)) });
   await p.waitForTimeout(1500);

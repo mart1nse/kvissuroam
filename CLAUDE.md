@@ -3431,8 +3431,9 @@ the sources, the tools in order and the checks.
 - The recordings and street photographs are for looking at only; no people, no real firm's name, the graffiti all invented.
 - Its beds of loose sand and pebbles hold a car back and lie in soft waves it nods and leans over (30 Dec 2026, Martin; `src/world/riga/biksand.js`; `?biksand=0`), since 31 Dec so hard that no car gathers speed there (the drag grows with speed): by each wheel's own place (`world.verge`), on every device alike, and the ground's
   program lights the same waves, so a figure is changed there alone. A new bed is a `gravel` or `sand` area of the plan. Not the rallycross's fields nor the speedway. `node tools/bik-sand-test.mjs` (no page, seconds).
-- All of Riga steers as Rapla does, lock and quickness against a wide slide (`raplas` in `src/main.js`; Martin, 29 Dec 2026, his pick after simulated laps on both tracks).
-- Its start is 510 m before the line, under a gate of light whose sides lead to the speedway and the rallycross with the speed the car has, and a portal by the right wall to the Old Town (1 Jan 2027, Martin; `src/world/riga/bikgate.js`;
+- All of Riga steers as Rapla does, lock and quickness against a wide slide (`raplas` in `src/main.js`; Martin, 29 Dec 2026, his pick after simulated laps on both tracks). But from 20 m past the gate with the portals to the start
+  line the wheels are as quick as in Ahvenisto's stadium area, on timed laps too (2 Jan 2027, he; `src/race/bikdriftsteer.js`): by the way the car came, never a mode; off over any of the three tracks' lines and after any jump. `node tools/bik-drift-steer-test.mjs`.
+- Its start is 702 m before the line, before a gate of light whose sides lead to the speedway and the rallycross with the speed the car has, and a portal beside it to the Old Town (2 Jan 2027, Martin; `src/world/riga/bikgate.js`;
   `?bikgate=0`). Another portal that keeps the speed goes through `gateGo` in `src/main.js`. `node --import ./tools/draw-nothing.mjs tools/bik-gate-test.mjs`.
 - `node tools/bikernieki-test.mjs` (dev server; `only=road|walls|laps`) and `node tools/bikernieki-limits-test.mjs` (no page) after any change to the course, the walls
   or the kerbs; `node tools/bikernieki-shots.mjs <dir>` takes the views.
@@ -3472,6 +3473,8 @@ frunitture to be event specific". The Riga round's course of July 2026, 476 m, s
 - Walls that belong to one of its tracks come up or go down by the way one drives (`src/world/riga/bikswitch.js`), never by a mode: a run of bays with a `set` in `bikplan.js`. Nothing solid of it may stand on another track's road.
 - A drift course is figures over one judge, one box and one set of lights, every city's (`src/race/driftrun.js`, `driftlap.js`, `driftzonelights.js`; its worn lines `src/world/driftrubber.js`): Ahvenisto's rules live there too
   and real records stand on them, so a wish for one course is a figure it hands over, never a change in those files. After any change there `tools/ahvenisto-run-test.mjs` and `tools/bikernieki-drift-test.mjs`.
+  A tail that brushes a wall in the slide costs no points on either (2 Jan 2027, Martin: "not to delete the points if you brush the wall a bit"; `BRUSH` there), and Ahvenisto's long right barrier on the drift course has no bumps and lets a
+  sliding tail along it freely (`TAIL_SOFT` in `src/world/hml/seen.js`, `tailSlides` in `src/cars/softwall.js`): a nose into it is held as by any wall.
 
 ## The Biķernieki speedway, behind `?riga=1` (27 Dec 2026)
 Martin, with two recordings: "build also the speedway track. go frame by frame and all in blender". The shale oval beside the circuit's start straight, 383 m, track `speed` of Riga's room: laps and

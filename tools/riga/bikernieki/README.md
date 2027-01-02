@@ -139,13 +139,15 @@ car mirror (`PHONE_KEEPS`). `node tools/bik-look-test.mjs` (dev server) after a 
 
 ## Where a car is put (30 Dec 2026)
 
-1 Jan 2027: the circuit's own is 510 m before its line (`spawn` 1572), with the gate 15 m ahead of it (`src/world/riga/bikgate.js`; `?bikgate=0`; Martin: "fit also 3 portals", "left be speedway and right be
-Rx", "keep the speed you are driving through the portal", "Old town van start from standstill"). Its left side comes out on the speedway's straight (point 212), its right on the rallycross's (point 1020), both
-before the last bends (`GATE_OUT`), H there going to each track's own start as ever; the speed, gear and revs wait under GETTING READY (`gateGo`, `hopHolds` in `src/main.js`). The portal before the wall on the right leads to
-Rātslaukums, from standstill (a bay to stop in for an hour; "lets chnage the old town one to the gate"). Its car stands where his own did in a picture, `BIK_START` in bikgate.js (the lap's `spawn` is only where the
-spare spots and the start lane begin). It is all light: no wall, no height, and not there on a timed lap nor for 12 s after one. `node --import ./tools/draw-nothing.mjs tools/bik-gate-test.mjs only=sides|lap|city` (dev server). Before that:
+2 Jan 2027: the circuit's own is 702 m before its line (`spawn` 1476), with the gate 15 m ahead of it (`src/world/riga/bikgate.js`; `?bikgate=0`; Martin: "fit also 3 portals", "left be speedway and right be
+Rx", "keep the speed you are driving through the portal", "Old town van start from standstill", "new riga spawn point. move the portal here too"; for a day both stood 192 m further on, before the last corner).
+Its left side comes out on the speedway's straight (point 212), its right on the rallycross's (point 1020), both before the last bends (`GATE_OUT`), H there going to each track's own start as ever. The car
+drives on there from its first frame with its speed, gear and revs (`gateGo`, `hopHolds` in `src/main.js`: no cover, unless that map square is not in yet). The portal on the grass at the right leads to
+Rātslaukums, from standstill. Its car stands where his own did in a picture, `BIK_START` in bikgate.js (the lap's `spawn` is only where the
+spare spots and the start lane begin). How bright it all is: `DIM`. It is all light: no wall, no height, and not there on a timed lap nor for 12 s after one.
+`node --import ./tools/draw-nothing.mjs tools/bik-gate-test.mjs only=sides|lap|city` (dev server). Before that:
 
-Martin: "move speedway spawn back 50m, RX spawn back 100m. bikerniki circuit back 250m". Buttons, H, the garage's cards and the page's start: the circuit 294 m before its line (510 now),
+Martin: "move speedway spawn back 50m, RX spawn back 100m. bikerniki circuit back 250m". Buttons, H, the garage's cards and the page's start: the circuit 294 m before its line (702 now),
 the rallycross 154 m, ahead of its last hairpin (`SPAWN` in `rx/course.py`; it faces along the course, `spawnAhead` in `src/race/bikrxrules.js`), the speedway 97 m, in its south bend (`SPAWN_M` in
 `../speedway/course.py`). The road is some 9 m wide at the circuit's, so its spare spots go back along the lap only, none beside it (`startSlots` in `src/main.js`).
 
@@ -176,6 +178,10 @@ photographs. All for looking at only. The names on walls, arch and balloon are i
   Here alone a zone also pays for how near its border the rear wheel runs (`CLOSE`, `J.close`): on Ahvenisto's board all good runs fill every zone alike, and the event's judges ask for just that.
 - It starts from the circuit's own start: whoever slides over the score line has a run, whoever drives on has a lap. The DRIFT button and the garage's card open the run's box at once.
 - `node --import ./tools/draw-nothing.mjs tools/bikernieki-drift-test.mjs [only=rules|page]` (`page`: dev server, 20 s) after any change to the course, the walls or the rules.
+
+The steering there (2 Jan 2027; he: "when coming from the general spawn and if you have driven past the portas by 20m, the quick steering is enabled ... crossing start/finish puts your steering back to normal",
+and of timed laps "let it be on from that point until the start line"): `src/race/bikdriftsteer.js`. Simulated on keys (a hold of 5 s and a change of side, the M3, the Carrera GT, the GT3 RS and the 190E): half the
+slides held for a quarter with all of Riga's own steering, half as many spins. On a lap's last bends it is a few tenths either way by the car, a second in the Carrera GT: he knows and wants it so.
 
 ## The shared corner (2 Jan 2027)
 

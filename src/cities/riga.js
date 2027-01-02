@@ -45,7 +45,7 @@ export { createLampLight } from '../lamplight.js';
 // (the rooms behind its windows, what they and its shops throw on the pavement: Martin, 27 Dec 2026)
 export { createAlive } from '../world/alive.js';
 export { createBikernieki } from '../world/riga/bikernieki.js';
-export { createBikGate, GATE_OUT, BIK_START } from '../world/riga/bikgate.js';      // (the gate at its start: Martin, 1 Jan 2027)
+export { createBikGate, GATE_OUT, BIK_START, GATE as BIK_GATE } from '../world/riga/bikgate.js';      // (the gate at its start: Martin, 1 Jan 2027)
 export { createBikLook } from '../world/riga/biklook.js';          // (and its own look, worn round it: Martin, 29 Dec 2026)
 // (its rallycross: the timed lap, and the course of Riga's races; Martin, 27 Dec 2026)
 export { BIKRX_RX, bikRxWay } from '../race/bikrxrules.js';
@@ -54,6 +54,7 @@ export { createRxLap } from '../race/rxlap.js';
 // (its drift course, the event's of July 2026: Martin, 1 Jan 2027)
 export { createDriftRuns, inLane, LANE_OFF } from '../race/bikdriftlap.js';
 export { runTrail } from '../race/bikdriftrun.js';
+export { createDriftSteer } from '../race/bikdriftsteer.js';        // (and Ahvenisto's quick steering on the way there: Martin, 2 Jan 2027)
 export { BIK_START as DRIFT_SPAWN } from '../world/riga/bikgate.js';
 import { shaleTop, shaleKnown } from '../world/riga/speedway.js';
 export { createSpeedway } from '../world/riga/speedway.js';         // the speedway oval beside its start straight (tools/riga/speedway/README.md)

@@ -2478,6 +2478,7 @@ let dragHist = null;             // the drag strip's last races: a chip at the s
 let stage = null;
 let velo = null;                        // the Pirita velodrome's timed lap (Tallinn, src/race/velolap.js)
 let driftRuns = null, driftT = -1e9;     // Ahvenisto's drift runs (src/race/ahvdriftlap.js), and when the car was last on one
+let driftSteer = null;                     // Biķernieki's quick steering for a drift (src/race/bikdriftsteer.js)
 let rx = null, rxPlace = null;          // the Audru rallycross's timed lap and its tyres (Pärnu, src/race/rxlap.js, src/world/prn/rallycross.js)
 let ways = null;                        // Ahvenisto's circuit, rallycross and drift layout on their one start line: which of them the car is on (src/race/ahvtracks.js)
 let onRx = false, rxAt = -1e9;          // (the car on its course last frame: body.onrx hides the circuit's panel; when it was last on it, for H)
@@ -3512,6 +3513,12 @@ async function boot() {
     // Martin, 24 Dec 2026, "Rapca steering angles and quickness for the whole kart track too"; the town's own everywhere else in Helsinki)
     if (VANTAA && !own) { world.lockZone = kartLock(world, town, kart, params.has('opprate') ? null : WIDE); world.oppFrom = fig('oppfrom', 60, WIDE_FROM) * Math.PI / 180; world.hotKw = 150; }
     if (HML && !own) { world.lockZone = stadiumLock(world, town, kart, params.has('opprate') ? null : QUICK); world.hotKw = 150; }
+    // (and the quick steering in Riga from 20 m past Biķernieki's gate to the start line, where one drifts: Martin, 2 Jan 2027, src/race/bikdriftsteer.js)
+    if (RIGA && !own && !params.has('opprate') && !params.has('oppfrom')) {
+      const r = Math.PI / 180;
+      driftSteer = parts.riga.createDriftSteer(world, { gate: parts.riga.BIK_GATE, usual: { rate: WIDE * r, from: WIDE_FROM * r }, quick: { rate: QUICK * r, from: 0.1 } });
+      world.lockZone = driftSteer.step;
+    }
   }
   if (TARTU) levelEmajoeWall(world);              // the strip from the kerb to the garden wall, level with the street
   if (TARTU) levelKontserdimaja(world);                       // and the pavements up Vanemuise to its stone wall and the concert house
@@ -5544,6 +5551,7 @@ let lapMove = '';
 function place(pose, keep = false) {
   hop = null;
   bikGate?.placed();
+  driftSteer?.placed();
   drag?.placed();                                  // (put anywhere but onto the drag strip's line: a drag run is off)
   velo?.teleported();                              // (and a velodrome lap: R too, its laps are short)
   driftRuns?.off();                                // (and a drift run)
@@ -5575,7 +5583,7 @@ function place(pose, keep = false) {
   // Martin, 18 Dec 2026, his Xiaomi on HIGH at Toomemägi's start: "29 hitches in the last 57 s ... 12 building ... 19 of
   // them in the first 30 s after a start"; the map squares and ground of the new spot were built for 3 s after GETTING
   // READY had gone, 0.7 s after START. "to load before the car spawns is always ok behind the loading screen")
-  if (mode === 'drive' && !keep && moved > 400) { getReady(true, 6000); readyRound = true; }
+  if (mode === 'drive' && !keep && moved > 400 && !hopping) { getReady(true, 6000); readyRound = true; }
   wetAt = null; wreckAt = null; roofPut = null;
   ermJump?.reset();
   towerLap?.reset();
@@ -5842,6 +5850,7 @@ function goDrift() {
   wetAt = null;
   race?.cancel('', false, 'jump', true);             // (a lap begun at the line 20 m ahead ran on, its clock with it, for a car put back within 40 m)
   place(parts[CITY].DRIFT_SPAWN);
+  driftSteer?.begin(car.x, car.z);
   driftRuns.begin();
   driftT = performance.now();
 }
@@ -5882,12 +5891,14 @@ function goSpeed(out = null) {
 }
 
 // The gate at Biķernieki's start (src/world/riga/bikgate.js; Martin, 1 Jan 2027: "is it possible to keep the speed you are driving through the portal in the next spawn? Old town van start from
-// standstill"): through its left side onto the speedway, its right the rallycross, each on the straight before its last bends with the speed, gear and revs the car had. They wait while GETTING READY
-// is up: the car's own step is left out meanwhile (hopHolds), so it drives on as the road opens, as fast as it came.
+// standstill"): through its left side onto the speedway, its right the rallycross, each on the straight before its last bends with the speed, gear and revs the car had. It drives on there from its first
+// frame (2 Jan: "the game puts you to the track with the car standing still during loading for ahalf a sec and then only starting to move. perhaps let the movement happen still"): the cover of a far move
+// is left out (`hopping` in place). Only where that map square is not in yet does it wait, its own step left out meanwhile (hopHolds).
+let hopping = false;
 function hopHolds() {
   if (!hop) return false;
   const h = hop;
-  if (readyOn && performance.now() - h.at < 9000) { car.vx = 0; return true; }
+  if (!world.ready(car.x, car.z) && performance.now() - h.at < 9000) { car.vx = 0; return true; }
   hop = null;
   car.vx = h.v; car.gear = h.gear; car.rpm = h.rpm;
   return false;
@@ -5897,8 +5908,10 @@ function gateGo(to, v) {
   if (mode !== 'drive' || dropping || respawning) return;
   if (to === 'city') { const s = SPOTS.find((q) => q.id === 'melngalvji'); if (s) { audio.portal?.(8); dropAt(s.x, s.z, s); } return; }
   const { gear, rpm } = car, pose = parts.riga.GATE_OUT[to]();
-  if (to === 'rx') goRx(pose); else goSpeed(pose);
+  hopping = true;
+  try { if (to === 'rx') goRx(pose); else goSpeed(pose); } finally { hopping = false; }
   hop = { v, gear, rpm, at: performance.now() };
+  hopHolds();
   audio.portal?.(v);
 }
 

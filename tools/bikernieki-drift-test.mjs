@@ -42,6 +42,11 @@ if (!ONLY || ONLY === 'rules') {
   check('a slide from the score line to the loop\'s end is a run', J.finished, `${J.points} points, judges ${J.judges}, zones ${[...J.zones].map((v) => v.toFixed(2)).join(' ')}`);
   check('all six zones can be had in one run', J.zones.length === 6 && [...J.zones].every((v) => v > 0.6));
   check('and the judges see three changes of side', J.marks().flow > 6, JSON.stringify(J.marks()));
+  // (2 Jan 2027, "not to delete the points if you brush the wall a bit ... also implement in bikernieki drift": pushed 3.6 m/s to the side its nose points to, and let back over 6 s; then from the other side, harder)
+  const pushed = (at, v) => { const l = slide(), q = l[at], w = Math.sign(Math.sin(q[2] - Math.atan2(l[at + 1][0] - l[at - 1][0], -(l[at + 1][1] - l[at - 1][1])))), nx = Math.cos(q[2]) * w, nz = Math.sin(q[2]) * w; return judged(l.map(([x, z, y], i) => { const m = i <= at ? 0 : i <= at + 8 ? (i - at) * v / 10 : Math.max(0, at + 68 - i) * v * 8 / 600; return [x + nx * m, z + nz * m, y]; })); };
+  const places = [70, 100, 180].map((i) => [pushed(i, 3.6), pushed(i, -5.5)]);
+  check('a tail that brushes a wall in the slide keeps its points', places.every(([t]) => t.finished && t.points > J.points * 0.6), places.map(([t]) => t.points).join(', '));
+  check('a nose into one does not', places.every(([t, n]) => n.points < t.points), places.map(([, n]) => n.points).join(', '));
   const far = judged(slide({ gap: 2.6, ang: 25 }));
   check('a timid one scores less in every way', far.finished && far.points < J.points * 0.85 && far.judges < J.judges - 10, `${far.points}, judges ${far.judges}`);
   const grip = judged(slide({ ang: 0 }));
@@ -103,6 +108,12 @@ if (!ONLY || ONLY === 'page') {
     o.running = race.running; o.on = on; o.sets = B.info().sets; return o;
   }, { P: LAP.pts });
   check('on a timed lap the pit wall is whole and the loop\'s piece is gone', l.running && l.sets.pit === 1 && l.sets.loop === 0 && !l.box, JSON.stringify(l));
+  // (the quick steering on the page itself, driven by the physics past the gate; every other way in and out: tools/bik-drift-steer-test.mjs)
+  const q = await p.evaluate(({ P, gate }) => {
+    const g = __game, car = g.car, i = Math.floor(gate / 2) - 7, a = P[i], b = P[i + 3], start = { x: a[0], z: a[1], yaw: Math.atan2(b[0] - a[0], -(b[1] - a[1])) }, o = {}, now = () => [Math.round(g.world.oppRate * 180 / Math.PI), Math.round(g.world.oppFrom * 180 / Math.PI)];
+    g.place(start); g.sim(0.3, {}); o.before = now(); car.vx = 20; g.sim(2.2, {}); o.past = now(); g.place(start); o.put = now(); return o;
+  }, { P: LAP.pts, gate: +/export const GATE = (\d+)/.exec(readFileSync(new URL('../src/world/riga/bikgate.js', import.meta.url), 'utf8'))[1] });
+  check('20 m past the gate the wheels turn as in Ahvenisto\'s stadium area, put back at the start as in all of Riga', `${q.before}|${q.past}|${q.put}` === '70,20|90,6|70,20', JSON.stringify(q));
   check('no page errors', !errs.length, errs.slice(0, 3).join(' | '));
   await b.close();
 }

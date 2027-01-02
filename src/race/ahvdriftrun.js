@@ -53,7 +53,7 @@ import { RUN_TOP, RUN_LEAST } from './driftruns.js';
 export { RUN_TOP, RUN_LEAST, fmtRun } from './driftruns.js';
 export { MAX_S, BLOWS, HOME, LINE_MAX, ANGLE_MAX, STYLE_MAX, SIDE, LOST, HIT, RUN_COMBO, PERFECT, ZONE_OUT, ZONE_IN, SWITCH } from './driftrun.js';
 
-export const RUN_V = 6;                                   // the rules' number: the server counts its kept runs again when it changes
+export const RUN_V = 7;                                   // the rules' number: the server counts its kept runs again when it changes
 
 // (once round, and some metres past the line, where the course begins again: a place there is its beginning's, the first of two alike is taken)
 const PAST_LINE = 6;

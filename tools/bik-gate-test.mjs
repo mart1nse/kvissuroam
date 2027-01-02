@@ -51,7 +51,7 @@ const through = async (q, v, from = at(3146, q)) => {
   await p.keyboard.up('ArrowUp');
   return p.evaluate(() => { cancelAnimationFrame(__T.run); return __T; });
 };
-if (doing('sides')) for (const [name, q, f, i] of [['speedway', -5.5, 'speedway.json', 212], ['rallycross', 4.9, 'bikrx.json', 990]]) for (const v of [8, 40]) {
+if (doing('sides')) for (const [name, q, f, i] of [['speedway', -5.5, 'speedway.json', 212], ['rallycross', 4.9, 'bikrx.json', 1020]]) for (const v of [8, 40]) {
   const t = await through(q, v), E = json(f).pts[i];
   check(`${name}: out on its straight at ${Math.round(v * 3.6)} km/h`, !!t.at && Math.hypot(t.at.x - E[0], t.at.z - E[1]) < 5, JSON.stringify(t.at));
   check(`${name}: the speed and the gear kept`, !!t.far && Math.abs(t.far.v - t.last) < 2.5 && Math.abs(t.far.gear - t.lastGear) <= 1, t.far ? `${t.last.toFixed(1)} in, ${t.far.v.toFixed(1)} m/s out, ${Math.round(t.far.wait)} ms of waiting` : 'never');

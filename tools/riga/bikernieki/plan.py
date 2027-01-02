@@ -252,7 +252,7 @@ def opened(P):
         points = lambda e, o: k != 'rail3' and past[e] < BACK and past[e] < past[o] - 0.5
         i0 = points(0, min(10, len(d) - 1))
         i1 = points(-1, -min(11, len(d)))
-        on = past < np.where((k == 'rail3') & (m > 780) & (m < 874), 2.9, 0.12)      # (a wall of tyres stands before that rail for the rallycross's hairpin)
+        on = past < np.where((k == 'rail3') & (m > 810) & (m < 904), 2.9, 0.12)      # (a wall of tyres stands before that rail for the rallycross's hairpin)
         if not (on.any() or i0 or i1):
             runs.append(row)
             continue

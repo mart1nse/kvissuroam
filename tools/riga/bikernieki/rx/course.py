@@ -4,7 +4,7 @@
 
 LINE is its middle, corner by corner the way it is driven, read off the air photo of the year it was graded in and set right by the three
 recordings; for each point the half widths to the left and to the right, metres; the first bend is laid between its two painted borders (FIRST). The real lap is 1,294 m by the organisers' sheet, this one 1,312.
-Writes src/race/bikrx.json (a point a metre with both borders, as src/race/rxrules.js wants a course; two checkpoints, spawn) and src/world/riga/bikrx-shape.json (both borders at each
+Writes src/race/bikrx.json (a point a metre with both borders, as src/race/rxrules.js wants a course; two checkpoints, spawn), src/race/bikrxline.json and src/world/riga/bikrx-shape.json (both borders at each
 station; ground.py puts the heights in). With a name it draws the course over the photo to look at.
 """
 import json
@@ -225,6 +225,9 @@ def main():
     fine = lambda V: np.round(metres(V), 2).tolist()
     lap = {'name': 'Bikernieki RX', 'length': round(float(far), 1), 'pts': fine(M), 'L': fine(L), 'R': fine(R), 'finish': 0, 'checkpoints': CHECKPOINTS, 'spawn': SPAWN}
     json.dump(lap, open(f'{ROOT}/src/race/bikrx.json', 'w'), separators=(',', ':'))
+    # the same lap a point every 6 m, for telling which track a drive was on (src/race/trackpick.js, tools/track-heights.mjs)
+    short = {'length': round(float(far)), 'pts': [[round(x, 1), round(z, 1)] for x, z in lap['pts'][::6]]}
+    json.dump(short, open(f'{ROOT}/src/race/bikrxline.json', 'w'), separators=(',', ':'))
     f = f'{ROOT}/src/world/riga/bikrx-shape.json'
     was = json.load(open(f)) if os.path.exists(f) else {}
     kept = {k: v for k, v in was.items() if k not in 'LR' and len(v) == n}                  # (the heights and tilts ground.py put there)

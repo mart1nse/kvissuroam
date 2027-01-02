@@ -48,7 +48,7 @@ def lay(kind, m, q, width, strong, fin=0.6, fout=1.5, tarmac=False):
 HALF = 0.78
 # ---- the landing: each car's tyres, the front pair first or the rear, some once more where they bounced
 for _ in range(46):
-    m0 = np.clip(R1(747, 8), 730, 770); q = 0.5 * LINE(m0) + np.clip(R1(0, 1.8), -3.8, 3.8); turn = R1(0, 0.02); hard = U(0.45, 1.0)
+    m0 = np.clip(R1(777, 8), 760, 800); q = 0.5 * LINE(m0) + np.clip(R1(0, 1.8), -3.8, 3.8); turn = R1(0, 0.02); hard = U(0.45, 1.0)
     for axle, k in ((0, U(0.7, 1)), (2.55, U(0.3, 1))):
         for s in (-HALF, HALF):
             if RND.random() < 0.15: continue
@@ -58,7 +58,7 @@ for _ in range(46):
         for s in (-HALF, HALF): m = m1 + np.arange(0, U(0.9, 1.8), 0.4); lay(0, m, q + s + turn * (m - m0), 0.24, hard * U(0.3, 0.6), 0.25, 0.5)
 # ---- braking for the hairpin: from all over the width to the line, a tyre or a pair, thin and long
 for _ in range(40):
-    m0 = U(752, 782); L = U(12, 38); m = np.arange(m0, m0 + L, 0.9); far = R1(0, 1.9); u = ease((m - 750) / 55)
+    m0 = U(782, 812); L = U(12, 38); m = np.arange(m0, m0 + L, 0.9); far = R1(0, 1.9); u = ease((m - 780) / 55)
     q = LINE(m) * (0.5 + 0.5 * u) + far * (1 - 0.6 * u); dark = U(0.22, 0.62)
     for s in ((-HALF, HALF) if RND.random() < 0.6 else (RND.choice([-HALF, HALF]),)): lay(0, m, q + s, U(0.13, 0.24), dark * U(0.7, 1), 2.5, 6)
 
@@ -74,24 +74,24 @@ def slides(n, a, b, dark, wide, long, off=1.2, dusty=0.4):
         if RND.random() < 0.3: lay(0, m, q + out * 0.3 + RND.choice([-HALF, HALF]), 0.2, 0.6 * k * w, 1.5, 3)
 
 
-slides(54, 788, 866, (0.22, 0.66), (0.24, 0.42), (9, 30), 2.1)
-slides(30, 505, 628, (0.25, 0.55), (0.22, 0.34), (10, 30), 1.7, 0.5)
-slides(7, 486, 505, (0.2, 0.45), (0.22, 0.3), (8, 18), 1.4)
-slides(8, 1028, 1052, (0.2, 0.5), (0.22, 0.32), (8, 14), 1.4)
+slides(54, 818, 896, (0.22, 0.66), (0.24, 0.42), (9, 30), 2.1)
+slides(30, 535, 658, (0.25, 0.55), (0.22, 0.34), (10, 30), 1.7, 0.5)
+slides(7, 516, 535, (0.2, 0.45), (0.22, 0.3), (8, 18), 1.4)
+slides(8, 1058, 1082, (0.2, 0.5), (0.22, 0.32), (8, 14), 1.4)
 # (loose grit torn up beside the lines, in rows along the bend)
-for a, b, n in ((800, 866, 24), (520, 635, 16), (884, 912, 4), (476, 505, 3), (1035, 1050, 3)):
+for a, b, n in ((830, 896, 24), (550, 665, 16), (914, 942, 4), (506, 535, 3), (1065, 1080, 3)):
     for _ in range(n):
         m0 = U(a, b); m = np.arange(m0, m0 + U(5, 17), 0.8); side = RND.choice([-1, 1], p=[0.35, 0.65]) * -np.sign(K[int(m0) % B.N] or 1)
         lay(2, m, LINE(m) + side * U(1.3, 3.4) + 0.2 * np.sin(m / 3 + U(0, 6)), U(0.45, 1.1), U(0.5, 1), 2, 3)
 # ---- rubber brought along from the tarmac
 seam = []
-for a in (470, 966):
+for a in (500, 996):
     for _ in range(17):
         q = LINE(a) + R1(0, 1.5); L = U(3, 15); m = np.arange(a + 0.05, a + L, 0.7); k = U(0.35, 0.8)
         for s in (-HALF, HALF):
             w = R1(0, 0.01); o = U(0.2, 0.28); lay(0, m, q + s + w * (m - a), o, k * (1 - 0.6 * (m - a) / L), 0, 2.5); seam.append((a, q + s, w, o, k))
 # ---- the straights: a dusty track here and there, a single thin streak
-for a, b, n in ((634, 690, 7), (872, 915, 9), (985, 1040, 6), (690, 716, 3)):
+for a, b, n in ((664, 720, 7), (902, 945, 9), (1015, 1070, 6), (720, 746, 3)):
     for _ in range(n):
         m0 = U(a - 6, b - 14); m = np.arange(m0, min(b, m0 + U(14, 44)), 1.0); q = LINE(m) + R1(0, 1.3) + R1(0, 0.012) * (m - m0); k = U(0.3, 0.6)
         for s in (-HALF, HALF): lay(1, m, q + s, U(0.24, 0.32), k * U(0.6, 1), 4, 6)
@@ -103,7 +103,7 @@ RND = np.random.default_rng(3012); U, R1 = RND.uniform, RND.normal
 for a, q, w, o, k in seam:
     L = 6 + 30 * U(0, 1) ** 1.3; m = np.r_[np.arange(a - L, a - 0.2, 0.9), a + 0.06]; near = LINE(m) - LINE(a)
     lay(0, m, q + near + w * (m - a), o, min(1, 1.3 * k), 0.65 * L, 0, True)
-for a, room in ((920, 40), (1066, 34)):
+for a, room in ((950, 40), (1096, 34)):
     for _ in range(20):
         off = R1(0, 1.75); back = 3 + 26 * U(0, 1) ** 1.6; L = 5 + (room - 5) * U(0, 1) ** 1.5; m = np.arange(a - back, a + L, 0.8); k = U(0.4, 0.85); w = R1(0, 0.012)
         for s in (-HALF, HALF): lay(0, m, LINE(m) + off + s + w * (m - a), U(0.2, 0.28), k * U(0.75, 1) * (1 - 0.35 * ease((m - a) / room)), 0.7 * back, 0.7 * L, True)
@@ -114,7 +114,7 @@ json.dump({'v': 1, 'from': [round(float(c), 2) for c in B.P[0]], 'marks': marks}
 print(len(marks), 'marks of', sum((len(m) - 1) // 4 for m in marks), 'points,', os.path.getsize(path) // 1024, 'KB')
 if os.environ.get('LOOK'):
     from PIL import Image, ImageDraw
-    k = 6; P = B.P[470:925]; x0, z0 = P.min(0) - 14; w, h = ((P.max(0) + 14 - [x0, z0]) * k).astype(int)
+    k = 6; P = B.P[500:955]; x0, z0 = P.min(0) - 14; w, h = ((P.max(0) + 14 - [x0, z0]) * k).astype(int)
     im = Image.new('RGB', (w, h), (190, 182, 165)); g = ImageDraw.Draw(im, 'RGBA')
     for e in 'LR': g.line([((p[0] - x0) * k, (p[1] - z0) * k) for p in B.LAP[e]], fill=(255, 255, 255))
     for m in marks:

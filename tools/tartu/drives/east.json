@@ -27,5 +27,19 @@
 ["Kaariku, a new one stops it from the other side", 8849.8, 3978.8, 8840.5, 3992.2, {"stop": 11.5}],
 ["along Vankri tee", 8700, 3709, 8745, 3751, {"over": 1}],
 ["over the ground where the heaps of soil were", 8909, 3847, 8890, 3861, {"over": 1}],
-["along Hobunurme tee", 7950, 3770, 7990, 3806, {"over": 1}]
+["along Hobunurme tee", 7950, 3770, 7990, 3806, {"over": 1}],
+["Kirsi, the green roof: the house stops it", 8233, 3603, 8250.4, 3596.8, {"stop": 11.5}],
+["Kirsi, two storeys: the house stops it", 8372, 3648, 8370.5, 3668.1, {"stop": 11.5}],
+["Variku: the house stops it", 8290, 3701, 8293.1, 3719.3, {"stop": 11.5}],
+["Läänejala 4: the house stops it", 7811, 3777, 7796.9, 3766.1, {"stop": 11.5}],
+["Läänejala 1: the house stops it", 7738, 3664, 7756.3, 3657.3, {"stop": 11.5}],
+["Heiko: the house stops it", 7596, 3852, 7577.8, 3857.8, {"stop": 11.5}],
+["Karukella: the house stops it", 7601, 4030, 7596, 4012.2, {"stop": 11.5}],
+["Kungla: the house stops it", 7626, 3390, 7608.2, 3391.6, {"stop": 11.5}],
+["Sookure: the house stops it", 8545, 4290, 8531.4, 4277.5, {"stop": 11.5}],
+["Sooveere: the house stops it", 8456, 4069, 8451.5, 4050.9, {"stop": 11.5}],
+["Sõnni: the house stops it", 7893, 4416, 7894.5, 4396.2, {"stop": 11.5}],
+["Kraavi: the house stops it", 8826, 4398, 8830, 4416.2, {"stop": 11.5}],
+["Kingu: the house stops it", 8597, 4490, 8594.2, 4471.1, {"stop": 12.5}],
+["Aasa: the house stops it", 8894, 3403, 8890.7, 3385.4, {"stop": 13.5}]
 ]

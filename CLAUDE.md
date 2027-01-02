@@ -3336,6 +3336,8 @@ and all tools in order, `tools/riga/parts/` each part's. A key of its own: `?fin
     `lapWet`, `lapDamp`, `lapPool` in `wetground.js` within 13 m of the driven line, read by the ground and the spray alike; Riga's streets keep their own rule. And the fallen leaves lay in rows on his phone: whatever is
     strewn by cells there takes `wetHash`, never a sine (a phone's knows few values 8 km from the map's middle), in nets turned askew to the map's axes. Where the line runs on the start straight is his, `HELD` in
     `tools/riga/bikernieki/line.py` (metres along the lap, side, metres from that edge; any made-up line takes them): a wish about a line is a figure there, then `dryline.py`.
+    The low and the creeping mist lie by the same figures (2 Jan 2027, Martin: less "on the ideal line", "a touch more above the puddles"; `dried.mist` in `dry.js`; `?linemist=0`): asked on the page a spot at a time and handed over in
+    an empty channel of a picture that is read already, so it costs the card nothing. Another mist there that is to keep off the line asks it too.
   - A square's stone made by hand lies ON the city's own pavement there (27 Dec 2026; Martin, driving onto Doma laukums on his phone: "In Riga city dampness layer disappears at some points"): on phones it had no wet
     surface at all, and the pavement, wet, came up through it in jagged patches, on computers too from some way off. What is laid underfoot is wet by `wetTop` on every device now (never `rainDark` alone), is drawn a little before
     the pavement (`OVER_PAVING` in `src/world/tln/bake.js`), and a phone lifts it with the coarser ground it draws (`liftLow` in `src/world/tln/remasterkit.js`). After every bake of a square there or a run of `pave.py`:

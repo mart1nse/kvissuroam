@@ -2481,6 +2481,7 @@ let dragLast = null;             // the strip's last race of two as this page he
 let dragHist = null;             // the drag strip's last races: a chip at the strip and its tab of LAP TIMES (src/race/draghist.js)
 let stage = null;
 let velo = null;                        // the Pirita velodrome's timed lap (Tallinn, src/race/velolap.js)
+let driftLast = false;                   // (Biķernieki, for H: of the two tracks that share the drift loop the car was last on a drift, not on the rallycross)
 let driftRuns = null, driftT = -1e9;     // Ahvenisto's drift runs (src/race/ahvdriftlap.js), and when the car was last on one
 let driftSteer = null;                     // Biķernieki's quick steering for a drift (src/race/bikdriftsteer.js)
 let rx = null, rxPlace = null;          // the Audru rallycross's timed lap and its tyres (Pärnu, src/race/rxlap.js, src/world/prn/rallycross.js)
@@ -5562,7 +5563,7 @@ function place(pose, keep = false) {
   drag?.placed();                                  // (put anywhere but onto the drag strip's line: a drag run is off)
   velo?.teleported();                              // (and a velodrome lap: R too, its laps are short)
   driftRuns?.off();                                // (and a drift run)
-  if (!keep) driftT = -1e9;
+  if (!keep) { driftT = -1e9; driftLast = false; }
   if (!(RIGA && keep && raceMode?.ghost)) rx?.teleported();      // (and a rallycross lap; not for R in a race that is driven on it: hopBack)
   speedLap?.teleported(keep);                         // (and a speedway lap)
   if (!keep) rxAt = circAt = -1e9;
@@ -5606,6 +5607,9 @@ function place(pose, keep = false) {
 function homeHere() {
   if (stage && mode === 'drive' && atRaadi()) { raceMode?.out('map'); stage.goStart(); }
   else if (RIGA && mode === 'drive' && ((driftRuns?.armed && performance.now() - driftT < 20000) || (driftRuns?.drifting && !race?.running))) goDrift();      // (its loop is the rallycross's road too)
+  // (a drift that is over, however long ago and whichever way the car stands now, in the loop or on the road before it: that ground is the rallycross's
+  // too, and H went to its spawn. Martin, 2 Jan 2027: "if i finish a drift and click H then it puts me on rallycross")
+  else if (driftLast && mode === 'drive' && rxBack()) goDrift();
   else if (mode === 'drive' && (RX_FAR || HML || RIGA) && rxBack()) goRx();        // (on Tapa's autocross, Vantaa's kart track, Ahvenisto's or Biķernieki's rallycross: back before its line)
   else if (mode === 'drive' && veloBack()) goVelo();
   else if (mode === 'drive' && speedLap?.back) goSpeed();                     // (on Biķernieki's speedway: before its tapes)
@@ -5844,6 +5848,11 @@ function audruBack() {
   if (at === 'by') return last > -1e9 ? (rxAt > circAt ? 'rx' : 'circuit') : audruNearer(car.x, car.z);
   if (audruT - last > 10000) return '';
   return rxAt > circAt ? 'rx' : 'circuit';
+}
+// Biķernieki: a drift is what the car was last on, until it is away from that course, on a lap of the rallycross, in an online race or put somewhere (place)
+function lastDrift() {
+  if (raceMode?.ghost || raceMode?.holding || rx?.running) return false;
+  return driftRuns.drifting || driftRuns.armed || (driftLast && driftRuns.beside(car.x, car.z));
 }
 function rxBack() { return audruBack() === 'rx'; }
 // Ahvenisto's DRIFT button: the grid before the line and its gantry, the run's box on the screen at once. The tyres stay as they are:
@@ -7833,6 +7842,7 @@ function frame(ts) {
     ways?.frame(car, carId, s0Short(), inpNow(), dt, seenTrack());        // (Ahvenisto's rallycross clock with it, before the circuit's)
     race.update(car, carId, s0Short(), inpNow());
     if (driftRuns) { driftRuns.update(car, carId, s0Short(), inpNow()); if (driftRuns.shown || driftRuns.armed) driftT = performance.now(); }
+    if (RIGA && driftRuns) driftLast = lastDrift();
     if (rx) {
       if (!HML) rx.update(car, carId, s0Short(), inpNow());
       if (!speedLap?.running) tyreNag(rx.running && !watch?.active, car.surface);

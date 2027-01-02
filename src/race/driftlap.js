@@ -44,7 +44,7 @@ export function createDriftRuns(H, { scene, world, race, rec, screenAt, sound, r
   let lostN = 0, bankedN = 0, loss = '';          // (since the last frame: points lost, made safe, and what went wrong)
   let ended = 0, stood = 0, beside = false, alone = false, held = 0, sideT = -9, into = 0;       // (ended: the last run's points while they stand; stood: 1 finished, 2 over; held: s of this run sideways; into: m along the loop with no lap on)
   const tyT = { road: 0, gravel: 0 }, inpT = {};
-  const at = { s: 0, off: 0, i: 0, d: 0 }, turned = otherTurn(), goneOn = past ? past() : null;
+  const at = { s: 0, off: 0, i: 0, d: 0 }, by = { s: 0, off: 0, i: 0, d: 0 }, turned = otherTurn(), goneOn = past ? past() : null;
   let passed = false;           // (gone on past the loop: no lines of it on the road, until the car is before the fork again, or in the loop)
   // (the pill's own view of the run: what goes on stands still once the run has ended)
   const score = {
@@ -100,6 +100,8 @@ export function createDriftRuns(H, { scene, world, race, rec, screenAt, sound, r
     get armed() { return armed; }, get shown() { return shown; }, get on() { return J.on; },
     get alone() { return alone; },                 // (no lap beside it, or one nobody asked for: the circuit's own glowing edges give way to the course's)
     get loop() { return into > INTO && !race.running; },      // (turned into it, and not yet out at its end: what stands round it then, src/world/riga/bikswitch.js)
+    // by the course, whichever way the car looks (for H where another track shares its road: `driftLast` in main.js)
+    beside(x, z) { return x > X0 && x < X1 && z > Z0 && z < Z1 && onCourse(x, z, by).d < FAR; },
     get drifting() { return shown || J.on || alone; },      // (the rallycross's edges are out meanwhile: src/race/ahvtracks.js)
     // a car with thrusters (Martin, 27 Dec 2026: "open up tesla for ahvenisto drifting"): on a run somebody is out for THRUST works, whatever
     // clock runs beside it, and earns nothing while it blows (driftrun.js); there is no FLIP

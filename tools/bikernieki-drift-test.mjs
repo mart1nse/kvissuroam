@@ -203,6 +203,26 @@ if (!ONLY || ONLY === 'ways') {
     return out;
   }, { SL: slide({ top: 12 }), FORK: C.FORK });
   check('a slide that goes wide by the fork is not taken for one gone on', wide.every((q) => q[1] === null && q[2]), JSON.stringify(wide));
+  // H after a drift: to the drift's start, the box up, never to the rallycross's spawn on whose road the loop ends. After a finished run and one
+  // broken off in the loop; at once and when the box has long gone; standing as it came and turned round; and after the rallycross to that one's own
+  const H = await p.evaluate(async ({ SL, FORK }) => {
+    const g = __game, c = g.car, runs = g.driftRuns(), X = W.X, out = []; let was; const all = SL.map(([x, z, yaw, , v]) => [x, z, yaw, v]), cut = SL.filter((a) => a[3] < FORK + 50).map(([x, z, yaw, , v]) => [x, z, yaw, v]);
+    const stand = async (s) => { for (let i = 0; i < s * 60; i++) { c.vx = c.vy = 0; await C0.frame(i); } }, C0 = window.__clock;
+    const h = async (code = 'KeyH', key = 'h') => { was = `${g.race().running ? 'a lap, ' : ''}${runs.armed ? 'armed, ' : ''}${runs.shown ? 'box up' : 'box gone'}`; window.dispatchEvent(new KeyboardEvent('keydown', { code, key, bubbles: true })); await C0.frame(1); window.dispatchEvent(new KeyboardEvent('keyup', { code, key, bubbles: true })); await C0.frame(1); await C0.frame(2); };
+    const where = () => [Math.round(c.x), Math.round(c.z), was];
+    // (on towards the line, and back a way as the rallycross goes)
+    const P = W.P, e = all[all.length - 1]; let i = 0, d = 1e9; P.forEach((q, k) => { const u = (q[0] - e[0]) ** 2 + (q[1] - e[1]) ** 2; if (u < d) { d = u; i = k; } });
+    const on = W.along(P, i + 3, i + 28, 0, 14), back = W.along(P, i + 3, i + 28, 0, 12, true).concat(all.filter((a, k) => SL[k][3] > FORK + 60).reverse().map(([x, z, yaw]) => [x, z, yaw + Math.PI, 8]).filter((a, k) => k % 2));
+    for (const [n, Q, more, turn, s] of [['finished, at once', all, [], 0, 0.5], ['finished, turned round, 20 s on', all, [], Math.PI, 20], ['finished, on towards the line, 20 s on', all, [on], 0, 20], ['finished, back into the loop the other way', all, [on, back], 0, 20], ['finished, put back with R', all, [], 'R', 1],
+      ['broken off in the loop', cut, [], 0, 0.5], ['broken off, turned round, 20 s on', cut, [], Math.PI, 20], ['broken off, put back with R', cut, [], 'R', 20]]) {
+      W.put(Q); for (const l of [Q, ...more]) await W.lay(l, 10, () => {}); if (turn === 'R') await h('KeyR', 'r'); else c.yaw += turn; await stand(s); await h(); out.push([n, 'drift', ...where()]);
+    }
+    for (const [n, a, b] of [['rallycross, in the loop', 0, 160], ['rallycross, away from it', 0, 420]]) { const Q = W.along(X, a, b, 0, 14); W.put(Q); await W.lay(Q, 10, () => {}); await h(); out.push([n, 'rx', ...where()]); }
+    // a drift, then on over the rallycross: that is what he is on then
+    W.put(cut); await W.lay(cut, 10, () => {}); const Q = W.along(X, 160, 420, 0, 14); await W.lay(Q, 10, () => {}); await h(); out.push(['a drift, then the rallycross', 'rx', ...where()]);
+    return out;
+  }, { SL: slide({ top: 12 }), FORK: C.FORK });
+  for (const [n, want, x1, z1, was] of H) { const d = Math.hypot(x1 - 7783.4, z1 + 2090.5); check(`H, ${n}: to the ${want === 'rx' ? 'rallycross' : 'drift'}'s start`, want === 'rx' ? d > 100 : d < 5, `${x1}, ${z1}, ${Math.round(d)} m from the drift's; before H ${was}`); }
   // the rallycross through the same loop, its own way: its panel, no drift; then a hot lap by the same walls
   const x = await p.evaluate(async () => {
     const X = W.X, Q = W.along(X, 0, 150, 0, 14), o = { on: 0, drift: 0, n: 0 }; W.put(Q);

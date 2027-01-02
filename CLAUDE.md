@@ -3503,6 +3503,8 @@ frunitture to be event specific". The Riga round's course of July 2026, 476 m, s
   sliding tail along it freely (`TAIL_SOFT` in `src/world/hml/seen.js`, `tailSlides` in `src/cars/softwall.js`): a nose into it is held as by any wall.
   Here a run, its box and its outlines end where the grass between loop and circuit begins, for whoever has not turned in (`goneOn` in `src/race/bikdriftlap.js`, handed over as `past`; the same day, he: "perhaps cancel drift earlier, as
   soon as i have not turned to the dirft bend"), and on a run the rallycross's panel keeps quiet, as the loop is driven against that track's way (`hidden` and `onrx` in `src/main.js`): `bikernieki-drift-test.mjs only=ways`.
+  H after a drift goes to the drift's start whatever way the car looks by then (`lastDrift` in `src/main.js`; the same day, he: "if i finish a drift and click H then it puts me on rallycross"), until the car is 45 m from the
+  course, on a rallycross lap or put elsewhere. And a zone along a border is one even strip (`even_strip` in `drift/course.py`), its corners softened by `round` in the rules: never each edge drawn by itself.
 
 ## The Biķernieki speedway, behind `?riga=1` (27 Dec 2026)
 Martin, with two recordings: "build also the speedway track. go frame by frame and all in blender". The shale oval beside the circuit's start straight, 383 m, track `speed` of Riga's room: laps and

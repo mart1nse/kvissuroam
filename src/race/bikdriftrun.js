@@ -14,7 +14,7 @@ import LAP from './bikernieki.json';
 import { driftCourse } from './driftrun.js';
 import { RUN_TOP, RUN_LEAST } from './driftruns.js';
 
-export const RUN_V = 6;                                   // the rules' number: the server counts its kept runs again when it changes
+export const RUN_V = 7;                                   // the rules' number: the server counts its kept runs again when it changes
 
 // On along the circuit where the loop leaves it is no run any more: so many metres of it driven, OFF m from the course's middle
 const OFF = 10, SURE = 10, WIDE = 3;
@@ -41,5 +41,5 @@ export const COURSE = driftCourse({
 });
 export const { ZONES, LEGS, GATE, FINISH, onCourse, wayAt, driftJudge, runOf, runTrail } = COURSE;
 export const FORK = DRIFT.fork;                           // m along it: where the loop leaves the circuit
-// what the board's server goes by (worker/driftruns.js)
-export const RULES = { ...COURSE, RUN_V, RUN_TOP, RUN_LEAST, track: 'driftrun' };
+// what the board's server goes by (worker/driftruns.js); round: m, the corners of its zones' lights (driftzonelights.js)
+export const RULES = { ...COURSE, RUN_V, RUN_TOP, RUN_LEAST, track: 'driftrun', round: 0.35 };

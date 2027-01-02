@@ -13,6 +13,7 @@ import sys
 
 import numpy as np
 import shapely
+from scipy.optimize import linprog
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE))
@@ -136,6 +137,24 @@ def strip(line, a, b, wide, side, n=1.5, gap=0.15):
     return [[round(float(v), 2) for v in q] for q in rim + [list(q) for q in w][::-1]]
 
 
+def even_strip(line, a, b, wide, side, gap=0.15, n=1.0):
+    """The same with both sides one even curve, for a long zone beside a border that has a corner in it, where the circuit's edge ends and the next line begins
+    (Martin, 2 Jan 2027, of zone 4: "odd shape of the right hand side longer clip zone on the main straight. make it look nice"): the cubic nearest the border
+    that stays `gap` m and more inside the border all the way, `wide` m across everywhere, its ends square to it."""
+    k = np.linspace(a, b, 4 * int(b - a))
+    rim = np.array([spot(s, side * hit(spot(s, 0), (spot(s, 1) - spot(s, 0)) * side, line)) for s in k])
+    o, u = rim[0], rim[-1] - rim[0]
+    long = np.hypot(*u); u = u / long; v = np.array([-u[1], u[0]]) * side                  # (v: out over the border)
+    x, y = (rim - o) @ u, (rim - o) @ v
+    c = linprog(-np.array([np.mean((x / long) ** i) for i in range(4)]), A_ub=np.array([(x / long) ** i for i in range(4)]).T, b_ub=y - gap, bounds=[(None, None)] * 4).x
+    t = np.linspace(0, 1, int(long / n) + 1)
+    p = o + np.outer(t * long, u) + np.outer(sum(c[i] * t ** i for i in range(4)), v)
+    d = np.gradient(p, axis=0); d /= np.hypot(*d.T)[:, None]
+    q = p - np.c_[-d[:, 1], d[:, 0]] * side * wide
+    print('even zone: from the border', (y - sum(c[i] * (x / long) ** i for i in range(4))).min().round(2), 'to', (y - sum(c[i] * (x / long) ** i for i in range(4))).max().round(2), 'm')
+    return [[round(float(w), 2) for w in e] for e in [*p, *q[::-1]]]
+
+
 sm = lambda m: sof(F.at([float(m)], [0.0])[0])[0]
 TIP = even(np.r_[pts(*C.NORTH)[-1:], pts(*C.TIP)], 0.5)
 at_z = lambda l, z: l[int(np.argmin(np.abs(l[:, 1] - z)))]
@@ -145,7 +164,7 @@ ALONG = np.linspace(C.ZONE_OFF[0][0], C.ZONE_OFF[-1][0], 81)
 zones = {
     1: strip(edgeL, sm(3172), sm(3255), 1.7, -1),
     2: strip(edgeR, sm(3300), sm(3322), 1.3, 1),
-    4: strip(edgeR, sm(3415), sof(at_z(edgeR, -1645.5))[0], 1.4, 1),
+    4: even_strip(edgeR, sm(3415), sof(at_z(edgeR, -1645.5))[0], 1.4, 1),
     5: strip(TIP, sof(at_z(TIP, -1609.0))[0], sof(at_z(TIP, -1601.2))[0], 2.2, -1, 1.0, 0.1),        # the white box painted beside the triangle's kerb
     6: np.round(np.r_[C.along(C.LOOP, ALONG, 0.35), C.along(C.LOOP, ALONG, C.zone_off(ALONG))[::-1]], 2).tolist(),      # between the wall and the white line sprayed along it (../corner.py)
 }

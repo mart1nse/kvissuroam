@@ -38,15 +38,15 @@ void main() {
   mvPosition.xyz *= max(0.05, 1.0 - 0.35 / max(length(mvPosition.xyz), 0.6));
   gl_Position = projectionMatrix * mvPosition;
 }`;
-const FRAG = /* glsl */ `
+const FRAG = (R) => /* glsl */ `
 #include <common>
 #include <fog_pars_fragment>
 varying vec4 vBox;
 varying vec4 vZ;           // (x: 0 only there, 1 to come, 2 the next one, 3 done, eased between; y: how far along it a wheel has filled it, or what it was worth once done; z: s since a wheel came into it; w: 1 where a miss)
 uniform float uOn, uT;
 void main() {
-  vec2 h = vBox.zw * 0.5, q = abs(vBox.xy - h) - h;
-  float d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0);
+  vec2 h = vBox.zw * 0.5, q = abs(vBox.xy - h) - h + ${R};
+  float d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - ${R};
   // (the line never under a pixel wide, fainter for what it is drawn wider)
   float px = max(length(vec2(dFdx(d), dFdy(d))), 1e-4), w = max(0.055, px * 0.75), line = (1.0 - smoothstep(w * 0.5, w * 1.5, abs(d))) * min(1.0, 0.11 / w + 0.25);
   float inn = 1.0 - smoothstep(-0.02, px + 0.02, d), halo = exp(-max(d, 0.0) * 4.5) * (1.0 - inn), to = smoothstep(0.0, 1.0, vZ.x), next = clamp(vZ.x - 1.0, 0.0, 1.0) * (1.0 - clamp(vZ.x - 2.0, 0.0, 1.0)), done = clamp(vZ.x - 2.0, 0.0, 1.0);
@@ -73,8 +73,8 @@ void main() {
   gl_FragColor = vec4(c, uOn);
 }`;
 
-// C: the course (driftCourse in driftrun.js)
-export function createZoneLights(scene, world, { onCourse, ZONES }) {
+// C: the course (driftCourse in driftrun.js); round: m, how far its corners are rounded (none at Ahvenisto)
+export function createZoneLights(scene, world, { onCourse, ZONES, round = 0 }) {
   const N = ZONES.length;
   const pos = [], box = [], zi = [], idx = [], from = [], roof = (x, z) => (world.topAt ? world.topAt(x, z, 1) : world.heightAt(x, z));      // (the first zone lies on the tunnel's deck)
   ZONES.forEach((Z, k) => {
@@ -95,7 +95,7 @@ export function createZoneLights(scene, world, { onCourse, ZONES }) {
   const P = new THREE.Float32BufferAttribute(pos, 3); from.push(pos.length / 3);
   g.setAttribute('position', P); g.setAttribute('aBox', new THREE.Float32BufferAttribute(box, 4)); g.setAttribute('aZ', new THREE.Float32BufferAttribute(zi, 1)); g.setIndex(idx);
   const state = ZONES.map(() => new THREE.Vector4(0, 0, 9, 0)), on = { value: 0 }, time = { value: 0 };
-  const mat = keepAlpha(new THREE.ShaderMaterial({ uniforms: { ...THREE.UniformsUtils.merge([THREE.UniformsLib.fog]), uZone: { value: state }, uOn: on, uT: time }, vertexShader: VERT(N), fragmentShader: FRAG, fog: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true, toneMapped: false }));
+  const mat = keepAlpha(new THREE.ShaderMaterial({ uniforms: { ...THREE.UniformsUtils.merge([THREE.UniformsLib.fog]), uZone: { value: state }, uOn: on, uT: time }, vertexShader: VERT(N), fragmentShader: FRAG(round.toFixed(2)), fog: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true, toneMapped: false }));
   const m = new THREE.Mesh(g, mat);
   m.name = 'drift zones'; m.visible = false; m.renderOrder = 2; m.matrixAutoUpdate = false;
   scene.add(m);

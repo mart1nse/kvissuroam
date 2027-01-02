@@ -29,3 +29,6 @@ Tähe tn, Kesk tn, Päeva tn, Salme tn, Eha tn, Sõbra tn, Rebase tn, Aleksandri
 Herne tn, Kartuli tn, Oa tn, Marja tn, Meloni tn, Tähtvere tn, Emajõe tn, Lepiku tn, Piiri tn: modernwood 66 timber 14 funkis 20
 # Kandiküla, Ilmatsalu tee 19, 2022 (DP20030): a village's gables, contemporary
 Ilmatsalu tee: funkis 60 modernwood 40
+# Kakumetsa and Põvvatu in Luunja, the map's own new end (2 Jan 2027; no plan's text could be had, so off street pictures of 2023 and 2024 and the newest air
+# photographs): houses of one and two storeys, plastered white, cream or pale grey, under dark low hips and gables, a few of boards, hardly a flat roof
+Vankri tee, Kaariku tee, Ratsu tee, Toonekure tee, Soekure tee, Ringraja tee, Hobunurme tee, Mäe tee: plaster 76 modernwood 12 funkis 12

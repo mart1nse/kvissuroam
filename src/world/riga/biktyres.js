@@ -17,7 +17,7 @@ import { outlines } from './bikpacks.js';
 import { find, RX, RZ } from './biktrack.js';
 import { BOUNCE, STACK } from './bikstack.js';
 import { RX_RISE, risingRows, rxWay, rxLook, sunk } from './bikrxrise.js';
-import PLAN from './bikplan.js';
+import PLAN, { SETS } from './bikplan.js';
 
 export const FREE = /^tyre(stack|red|block|row|short)\d*$/;
 const RUN = 52, NEAR = 26, REACH = 420;                  // stacks a stretch at most; m: the fine form, the plain one
@@ -69,7 +69,7 @@ function lay() {
 
 // their bodies, as the world is made: each may go back as far as what stands behind it lets it
 export function bikStacks(world) {
-  const rows = lay(), firm = [...PLAN.solids, ...outlines(world)];
+  const rows = lay(), firm = [...PLAN.solids, ...SETS.norx, ...outlines(world)];
   for (const row of rows) {
     const boxes = firm.filter(([x, z, , hx, hz]) => row.some((T) => (T.x - x) ** 2 + (T.z - z) ** 2 < (hx + hz + STACK.most + 1) ** 2));
     row.W = addTyreWall(world, row.map((T) => ({ x: T.x, z: T.z, bx: T.bx, bz: T.bz, room: roomTo(boxes, T.x, T.z, T.bx, T.bz, STACK.r, STACK.most), tyres: KIND[T.kind][1] })), { ...STACK, free: { ...BOUNCE, boxes, most: 36 } });

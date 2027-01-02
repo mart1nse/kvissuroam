@@ -2606,9 +2606,11 @@ function seenTrack() {
 // The second tracks' glowing edges (src/world/prn/rxhalo.js; Martin 8 Dec 2026): all round on a lap of theirs, none on a circuit lap or in a race, else their own
 // stretches beside the circuit's while the car is near. (Rapla's SUPERMOTO as Audru's rallycross; Ahvenisto's: src/race/ahvtracks.js)
 const haloMode = (all, none, near) => (all ? 'all' : none || !near ? 'off' : 'own');
+// (Biķernieki's from its spawn on, not from the line: the circuit's edges led straight past its first bend; Martin, 2 Jan 2027)
+const bikRxOn = () => RIGA && !!bikernieki?.rxOn && !race?.running;
 function trackHalos() {
   const L = seenTrack(), at = L || car, x = at.x, z = at.z, ours = !L, racing = ours && !!(raceMode?.ghost || raceMode?.holding);
-  const all = ours ? rx.running : L.lap === 'rx', none = racing || (ours ? !!race?.running : !!L.lap);
+  const all = ours ? rx.running || bikRxOn() : L.lap === 'rx', none = racing || (ours ? !!race?.running : !!L.lap);
   if (rplSm) rplSm.halo.mode(haloMode(all, none, smNear(x, z, 60)));
   if (rxPlace) rxPlace.halo.mode(haloMode(all, none, rxBox(x, z) || rxNear(x, z)));
   if (vantaa) vantaa.halo.mode(haloMode(all, none, RX_FAR && rxBox(x, z, 100)));
@@ -3808,7 +3810,7 @@ async function boot() {
     silent: () => !!ways?.on,
     // (Pärnu: on a rallycross lap only the rallycross's halo shows, src/world/prn/rxhalo.js)
     look: seenTrack,      // (another car watched: its lap's edges, not ours)
-    edgesOff: () => !!rx?.running || !!speedLap?.running || !!ways?.on || !!driftRuns?.alone || (RIGA && !!(raceMode?.ghost || raceMode?.holding)),
+    edgesOff: () => !!rx?.running || bikRxOn() || !!speedLap?.running || !!ways?.on || !!driftRuns?.alone || (RIGA && !!(raceMode?.ghost || raceMode?.holding)),
     // (Riga's races are the rallycross's: no lap of the circuit begins in one)
     noLap: () => RIGA && !!raceMode?.ghost,
     // (where a point of the world is on the screen, for the drift score's fly-up marks; null behind the camera)

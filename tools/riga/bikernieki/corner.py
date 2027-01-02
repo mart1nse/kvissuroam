@@ -48,6 +48,10 @@ FAR = [(7898.2, -1579), (7901.4, -1572.9), (7904.3, -1567.5)]                   
 YARD = [(7926.4, -1536), (7918.9, -1541.5)]                                                         # the rallycross's: a strapped row out from the end of the long tyres by the stands' yard,
 CROSS = [(7916.1, -1552.9), (7908.5, -1555.6), (7900, -1556.7), (7889.7, -1557.3)]                 # one over the whole start straight on from the near wall's end, black, a metre high: what a car meets that does not turn in (TV, both finals),
 WATER = [(7909.3, -1563), (7912.7, -1562.6), (7917.3, -1555.9)]                                     # and white plastic barriers on the verge behind it (in life they go on over the yard's opening, which stays open here)
+# the rallycross's alone, off three recordings of May 2026: where the loop's road turns north its wall does not turn with it but goes on over the lawn in the west, printed cloth
+# on it from end to end, and of the long tyres on the west side there is only one short block on the point of the grass beside the access road, its face to the north
+RXWALL = [(7831, -1541), (7837.2, -1538.7), (7843, -1536), (7847.7, -1533.2), (7852, -1530.5), (7856.8, -1526.9), (7861.5, -1523.7)]      # its last point is one of WALL's: from there on the two are one
+TONGUE = [(7851.45, -1606.5), (7855.0, -1606.35)]
 CROWD_W = [(7823.3, -1642.8), (7837.2, -1616.1), (7842.2, -1604.4), (7842.2, -1598.9), (7840.3, -1574.4), (7837.8, -1551.1), (7832.2, -1541.1)]       # the crowd's fences: along the access road
 CROWD_S = [(7850, -1515.6), (7858, -1513.2), (7870, -1510.6), (7883, -1509.5)]                      # and behind the loop
 

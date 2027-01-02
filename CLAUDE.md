@@ -3520,6 +3520,8 @@ switch of its own beside it, and a page without `NEW_LOOK` draws as it did.
   What a noisy pass knows of a place that has just come into view is one frame's guess: the corner shade begins at none there, or black specks blink round every leaf and post.
   And light that is laid on out of the frame's depths (the street lamps') goes on the frame's own part and widens what bounds the kept part, as the cars' lamps do, never on
   the whole at the end: there the one point a frame looks at says how bright the pixel is, and a fallen leaf or a kerb's edge blinks between two lights (the same day, "mainly leaves but for instance the kerb").
+  And where the view stands still, a bit smaller than a pixel (a blade, loose rubber) stays in the kept picture though a frame missed it (`CALM` in `src/temporal.js`; `&calmstill=0`; 2 Jan 2027, Martin, standing at Biķernieki: "a bit of
+  desktop flickering too. greass, marbles mainly"): told by the kept picture's mean there being the frame's. A wider bound for what is kept without asking that leaves a trail behind whatever goes by.
 - Corner shade and the light between trees (`src/corner.js`; `&corner=0`; the look's `corner` CORNER SHADE and `airsun` LIGHT
   BETWEEN TREES): one pass at half the frame each way, out of the depths the frame leaves and the sun's shadow picture, a few
   reads a frame laid into a picture kept over the frames. On the rungs with the effects; the light on a computer with the sun's

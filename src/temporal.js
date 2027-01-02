@@ -371,12 +371,25 @@ void main() {
     mid.xyz = 0.5 * (la + lb); half4.xyz = 0.5 * (lb - la);
   }
   #endif
+  // What stands still (2 Jan 2027, Martin, of a Mac at Biķernieki, the car not moving: "a bit of desktop flickering too. greass, marbles mainly"). A blade or a bit of rubber
+  // smaller than a pixel is hit by some frames and missed by others, and a frame that missed it held the kept picture to the bare ground round it: the bit went in one jump and came
+  // back slowly, over and over. Where the kept picture's mean round here is still the frame's, nothing has changed but what this frame happened to hit, so what is kept stays, and a
+  // frame goes in half as strongly. Where the two differ (a tram went by, a light came on) all is as before: with a wider bound alone such things trailed behind themselves
+  float calm = 0.0;
+  #ifdef CALM
+  if (go < 0.25) {
+    vec2 g = 0.75 / uSize;
+    vec3 past = 0.25 * (textureLod(tPast, uv + g, 0.0).rgb + textureLod(tPast, uv - g, 0.0).rgb + textureLod(tPast, uv + vec2(g.x, -g.y), 0.0).rgb + textureLod(tPast, uv + vec2(-g.x, g.y), 0.0).rgb);
+    vec3 apart = abs(toY(past) - toY(wide.rgb));
+    calm = (1.0 - 4.0 * go) * (1.0 - smoothstep(0.03, 0.1, max(apart.x, max(apart.y, apart.z))));
+  }
+  #endif
   vec4 off = y - mid;
   vec3 r = abs(off.xyz) / half4.xyz;
-  y.xyz = mid.xyz + off.xyz / max(1.0, max(r.x, max(r.y, r.z)));
+  y.xyz = mid.xyz + off.xyz * mix(1.0 / max(1.0, max(r.x, max(r.y, r.z))), 1.0, 0.9 * calm);
   h = vec4(toC(y.xyz), clamp(y.a, a.a, b.a));
   // (a sample right on the pixel goes in whole, one a frame pixel's corner away hardly at all)
-  float add = uAdd * exp(-2.3 * uFine * dot(o, o)) * (1.0 + 0.8 * move);
+  float add = uAdd * exp(-2.3 * uFine * dot(o, o)) * (1.0 + 0.8 * move) * (1.0 - 0.5 * calm);
   vec4 c = mix(h, fine / wf, add);
   #ifdef CARLIT
   c.rgb *= stone;
@@ -386,6 +399,7 @@ void main() {
 }
 `;
 
+const CALM = !/[?&]calmstill=0/.test(typeof location !== 'undefined' ? location.search : '');      // (what stands still keeps what it knows: FRAG, `calm`)
 const halton = (i, b) => { let f = 1, r = 0; while (i > 0) { f /= b; r += f * (i % b); i = Math.floor(i / b); } return r; };
 
 // The pictures on things read a step sharper than the frame's own pixels ask for (three.js's one line that reads a
@@ -410,7 +424,7 @@ export function createTemporal({ five = false, corners = false, deep = false, la
     tCorner: { value: null }, uCorner: { value: 0 }, tCarWas: { value: null }, uCarWasIn: { value: new THREE.Vector4(2, 2, -2, -2) }, uCars: { value: 0 }, uCarIn: { value: m4() }, uCarWas: { value: m4() }, uCarLo: { value: v3() }, uCarHi: { value: v3() }, uSoak: { value: 0 }, uCarRoad: { value: Array.from({ length: CARS }, () => new THREE.Vector4()) }, uCarGo: { value: new Float32Array(CARS) }, uCarWide: { value: new Float32Array(CARS) },
     ...(beams ? beams.uniforms() : {}),
   };
-  const mat = new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: VERT, fragmentShader: beams ? FRAG.replace('//BEAMS', () => beams.glsl) : FRAG, uniforms: u, defines: { ...(five ? { FIVE: '' } : {}), ...(corners ? { CORNERS: '', ...(deep ? { DEEP: '' } : {}) } : {}), ...(lamps ? { LAMPLIT: '' } : {}), ...(soaked ? { SOAKED: '' } : {}), ...(beams ? { CARLIT: '', ...beams.defines } : {}) }, depthTest: false, depthWrite: false, toneMapped: false, fog: false });
+  const mat = new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: VERT, fragmentShader: beams ? FRAG.replace('//BEAMS', () => beams.glsl) : FRAG, uniforms: u, defines: { ...(CALM ? { CALM: '' } : {}), ...(five ? { FIVE: '' } : {}), ...(corners ? { CORNERS: '', ...(deep ? { DEEP: '' } : {}) } : {}), ...(lamps ? { LAMPLIT: '' } : {}), ...(soaked ? { SOAKED: '' } : {}), ...(beams ? { CARLIT: '', ...beams.defines } : {}) }, depthTest: false, depthWrite: false, toneMapped: false, fog: false });
   const kept = [0, 1].map(() => new THREE.WebGLRenderTarget(4, 4, { depthBuffer: false, stencilBuffer: false, generateMipmaps: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter }));
   const corner = corners ? createCorner({ phone: five, deep, was: WAS, shared: { tDepth: u.tDepth, uSize: u.uSize, uJit: u.uJit, uInv: u.uInv, uWas: u.uWas, uGround: u.uGround, uCars: u.uCars, uCarIn: u.uCarIn, uCarWas: u.uCarWas, uCarLo: u.uCarLo, uCarHi: u.uCarHi, uCarRoad: u.uCarRoad, uCarWide: u.uCarWide } }) : null;
   let now = 0, step = 0, have = false, on = true, frameNo = 0;

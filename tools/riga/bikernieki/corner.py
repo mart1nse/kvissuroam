@@ -56,7 +56,8 @@ STRAIGHT = [(7896.5, -1564.0), (7860.94, -1546.86)]
 SECOND = [(7905.5, -1570.6), (7893.5, -1568.2)]
 WATER = [(7909.5, -1569.0), (7912.7, -1562.6), (7917.3, -1555.9)]
 TAIL = [(7860.0, -1549.2), (7861.4, -1557.7)]                                                       # the white line from behind that block to the lower green's corner
-FLAT = [(7888, -1556.1), (7886, -1554.75), (7882.5, -1552.9), (7879.5, -1551.75), (7876, -1550.1), (7873.6, -1547.9)]      # red and white blocks level with the road, along the edge of that old tarmac
+PAINT = [(7892.5, -1551.9), (7864.8, -1543.9)]                                                     # the edge of that old tarmac: one dead straight white line down to the kerb round the apex (he, the same day: "make this white line and kerb fully straight"; off that same picture)
+FLAT = [(7889.4, -1551.21), (7869.4, -1545.43)]                                                     # and the red and white blocks level with the road behind it, as straight: 0.2 m back from the line
 # the rallycross's alone, off three recordings of May 2026: where the loop's road turns north its wall does not turn with it but goes on over the lawn in the west, printed cloth
 # on it from end to end, and of the long tyres on the west side there is only one short block on the point of the grass beside the access road, its face to the north
 RXWALL = [(7831, -1541), (7837.2, -1538.7), (7843, -1536), (7847.7, -1533.2), (7852, -1530.5), (7856.8, -1526.9), (7861.5, -1523.7)]      # its last point is one of WALL's: from there on the two are one

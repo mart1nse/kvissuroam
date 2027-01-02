@@ -25,7 +25,7 @@ const BAY = {
   painted: [['painted1', 'painted2'], 'paintedfar', 2.45, 42, 520, 60, 1], jersey: [['jersey1', 'jersey1', 'jersey2'], 'jerseyfar', 2.45, 42, 520, 60, 1], pitwall: [['pitwall'], 'pitwallfar', 5, 42, 620, 60, 1],
   panel: [['panel1'], 'panelfar', 4, 42, 620, 60, 1], scuffpanel: [['panel2'], 'panelfar', 4, 42, 620, 60, 1], tallpanel: [['tallpanel'], 'tallpanelfar', 4, 42, 520, 60, 1], whitewall: [['whitewall'], 'whitewallfar', 5, 42, 620, 60, 1], oldwall: [['oldwall'], 'oldwallfar', 5, 42, 520, 60, 1],
   palewall: [['palewall'], 'palewallfar', 5, 42, 520, 60, 1], limewall: [['limewall'], 'limewallfar', 4, 42, 620, 60, 1], beltlong: [['beltlong'], 'beltlongfar', 5, 34, 520, 40, 1],
-  beltwall: [['beltwall1'], 'beltwallfar', 5, 42, 620, 60, 1], beltred: [['beltwall2'], 'beltredfar', 5, 42, 620, 60, 1], belttyres: [['belttyres1', 'belttyres2'], 'belttyresfar', 5, 34, 520, 40, 1],
+  beltwall: [['beltwall1'], 'beltwallfar', 5, 42, 620, 60, 1], beltred: [['beltwall2'], 'beltredfar', 5, 42, 620, 60, 1], belttyres: [['belttyres1', 'belttyres2'], 'belttyresfar', 5, 34, 520, 40, 1], barestack: [['tyrestack1', 'tyrestack2', 'tyrestack3'], 'tyrestackfar', 0.64, 34, 520, 40, 1],
   gwall: [['gwall1', 'gwall2', 'gwall3', 'gwall4', 'gwall5', 'gwall6'], 'far', 4.6, 90, 620, 60, 1], gravwall: [['gravwall'], 'gravwallfar', 4.1, 60, 620, 60, 1], creeper: [['creeper1', 'creeper2', 'creeper1'], 'far', 2.5, 40, 360, 40, 0], creepred: [['creeper2', 'creeper2', 'creeper1'], 'far', 2.5, 40, 360, 40, 0],
   pipefence: [['pipefence', 'pipefence', 'pipefenceb', 'pipefence', 'pipefence'], 'pipefencefar', 2.5, 46, 340, 48, 0], catch: [['catch'], 'catchfar', 4, 60, 420, 60, 0], trapfence: [['trapfence'], 'trapfencefar', 4, 60, 420, 60, 0],
   catchflat: [['catchflat'], 'catchflatfar', 4, 60, 420, 60, 0], trapflat: [['trapflat'], 'trapflatfar', 4, 60, 420, 60, 0],
@@ -39,15 +39,15 @@ const BAY = {
   // the drift course's: the loop's wall, printed cloths, a low row of tyres (blender/drift.py)
   dmwall: [['dmwall1', 'dmwall2', 'dmwall1'], 'far', 4, 50, 620, 60, 1], dmrow: [['dmrow'], 'far', 2, 34, 420, 40, 1],
   // (and the walls of tyres round the corner that all three tracks share: blender/packs.py, a print on two bays each)
-  dmpack: [['dmpacka', 'dmpackb'], 'far', 2.5, 42, 620, 60, 1], dmpack1: [['dmpack1'], 'far', 1.3, 42, 620, 60, 1], dmnear: [['dmneara', 'dmnearb'], 'far', 2.5, 42, 620, 60, 1],
-  dmlow: [['dmlow'], 'far', 2, 34, 420, 40, 1], dmthin: [['dmthina', 'dmthinb'], 'far', 2.5, 46, 420, 60, 1], dmprint: [['dmprinta', 'dmprintb'], 'far', 2.5, 60, 420, 60, 0],
+  dmpack: [['dmpackb', 'dmpacka'], 'far', 2.5, 42, 620, 60, 1], dmpack1: [['dmpack1'], 'far', 1.3, 42, 620, 60, 1], dmnear: [['dmnearb', 'dmneara'], 'far', 2.5, 42, 620, 60, 1],
+  dmlow: [['dmlow'], 'far', 2, 34, 420, 40, 1], dmthin: [['dmthinb', 'dmthina', 'dmthind', 'dmthinc'], 'far', 2.5, 46, 420, 60, 1], dmprint: [['dmprintb', 'dmprinta'], 'far', 2.5, 60, 420, 60, 0],
   dmclothw: [['dmclothw'], 'far', 5, 46, 420, 60, 1], dmclotht: [['dmclotht'], 'far', 5, 46, 420, 60, 1], dmclothp: [['dmclothp'], 'far', 5, 46, 420, 60, 1], dmclothc: [['dmclothc'], 'far', 5, 46, 420, 60, 1],
   crowdbar: [['crowdbar'], 'crowdbarfar', 2.3, 40, 260, 60, 0], cable: [['cable'], '', 7, 160, 160, 60, 0],
 };
 // (two pages of models have a cabin and a wooden pole each)
 const MODEL = { postkiosk: ['bikposts', 'kiosk'], kiosk: ['bikpit', 'kiosk'], woodpole: ['bikfences', 'woodpole'] };
 // (what is seen from far: a lot of its own each, and how near its fine form; the rest goes by squares of ground)
-const IN_TURN = new Set(['gwall', 'creeper', 'creepred', 'dmpack', 'dmnear', 'dmthin', 'dmprint']);   // (their bays go on from one another)
+const IN_TURN = new Set(['gwall', 'creeper', 'creepred']), READ = new Set(['dmpack', 'dmnear', 'dmthin', 'dmprint']);   // (their bays go on from one another; READ's in the order a driver reads them)
 const BIG = { gantry: 170, tower: 130, pitbuilding: 130, mast: 160, canopy: 110, floodmast: 120, grey: 130, red4: 130, main1: 130, main2: 130, main3: 130, speed4: 90, speed2: 90, cov4: 100, cov4r: 100, cov1: 90, open4: 100, open3: 100, open2: 90,
   officehall: 220, whitecube: 200, terracehouse: 170, redroofhouse: 130, garagerow: 110, yardhouse: 110, yardback: 110, waveshed1: 100, waveshed2: 100, tyrefield: 80, digitboard: 200, rxarm: 130, rxbig: 130, dmball: 80, dmcan: 90, dmarch: 120, dmtruss: 80, dmmarquee: 110 };
 const NIGH = 60, SQUARE = 70;
@@ -166,11 +166,11 @@ export function* sides(group, h, { shadows = true, phone = false, own: places = 
     const K = BAY[run[0]];
     if (!K || gives(run)) continue;
     no++;
-    const [names, far, long] = K, tall = run[3] || 1, own = IN_TURN.has(run[0]), tint = K[6] === 1;
-    for (const [x, z, yaw, w, k, i] of baysOf(run, long)) {
+    const [names, far, long] = K, tall = run[3] || 1, own = IN_TURN.has(run[0]), tint = K[6] === 1, bays = [...baysOf(run, long)], read = READ.has(run[0]);
+    for (const [x, z, yaw, w, k, i] of bays) {
       const c = Math.cos(yaw) * w, s = -Math.sin(yaw) * w, a = h(x - c, z - s), b = h(x + c, z + s);
       // (each block cast and weathered on its own; the painted walls in their pieces' order)
-      const r = rnd(no * 97 + i, 1), g = 0.9 + 0.16 * r, which = own ? i % names.length : Math.floor(rnd(no * 97 + i, 2) * names.length);
+      const r = rnd(no * 97 + i, 1), g = 0.9 + 0.16 * r, which = read ? (run[1] > 0 ? bays.length - 1 - i : i) % names.length : own ? i % names.length : Math.floor(rnd(no * 97 + i, 2) * names.length);
       const y = (a + b) / 2, dip = tint ? Math.min(0.12, Math.max(0, y - h(x, z) - 0.04)) : 0;           // (a block over a hollow stands a little deeper: no light under it)
       const e = [x, y - dip, z, yaw, tint ? new THREE.Color(g, g * 0.995, g * (r > 0.7 ? 0.96 : 1)) : undefined, [k, tall, 1], (b - a) / (2 * w)];
       if (run[5]) setOf.set(e, run[5]);

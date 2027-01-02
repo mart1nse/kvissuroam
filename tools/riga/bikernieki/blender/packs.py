@@ -6,7 +6,7 @@ Baked with the drift course's own things by drift.py; every word on a cloth is m
     dmpack1      1.3  one row, where the wall goes round behind itself
     dmneara, b   2.5  two rows with a sheet of light cloth hung between, 2.2 m deep
     dmlow        2.0  two tyres high, one white strap round it
-    dmthina, b   2.5  a thin white wall, a red and white foot, print on it
+    dmthina to d 2.5  a thin white wall, a red and white foot, print on it
     dmprinta, b  2.5  the rallycross's own cloth, hung before whatever wall stands there
     dmblock, dmblock2, dmend   the thick block at the road's narrowest place, the small one before that, the near wall's end
     dmmarquee    a white hall of cloth, 12 by 12 m, by the access road
@@ -112,11 +112,11 @@ def _print(name, q0, q1, seed):
 def board(k, u0, u1, v0, v1, y0, y1, col=0xe6e3da): k.box('paint', u0, u1, v0, v1, y0, y1, col, skip='')
 def _block(k, near):
     pack(k, -3.13, 0.0, 0.0, 2.48, 1.0, 5, 4, 131, near); pack(k, 0.02, 3.13, 0.0, 2.48, 1.0, 5, 4, 137, near)
-    faced(k, 'white', -3.1, -0.02, 0.0, 0.6, 1.0, 5, near=near); faced(k, 'white', 0.02, 3.1, 0.38, 1.0, 1.0, 6, near=near)
+    faced(k, 'white', -3.1, -0.02, 0.5, 1.0, 1.0, 5, near=near); faced(k, 'white', 0.02, 3.1, 0.0, 0.5, 1.0, 6, near=near)
     for s in (-1, 1): a, b = sorted((s * 3.14, s * 3.18)); board(k, a, b, -0.05, 1.5, 0.05, 1.06); board(k, a if s < 0 else b - 0.5, a + 0.5 if s < 0 else b, -0.06, -0.035, 0.05, 1.06)
 def _block2(k, near): pack(k, -1.29, 1.29, 0.0, 1.28, 1.0, 4, 2, 149, near)
 def _end(k, near):
-    pack(k, -1.15, 0.5, 0.0, 0.74, 0.95, 3, 1, 157, near); faced(k, 'night', -1.14, 0.5, 0.1, 0.55, 0.95, 9, near=near, y0=0.06)
+    pack(k, -1.15, 0.5, 0.0, 0.74, 0.95, 3, 1, 157, near); faced(k, 'night', -1.14, 0.5, 0.0, 0.5, 0.95, 9, near=near, y0=0.06)
     if near: stack(k, 0.83, 0.36, 163, 5, r=0.315, h=0.195, n=10, cols=BLACKS, slew=0.03)
     else: k.box('paint', 0.52, 1.14, 0.05, 0.68, UNDER, 0.95, 0x37383d, skip='b')
 
@@ -154,6 +154,6 @@ def dmmarquee(near=True):
 
 UNITS = {'dmmarquee': dmmarquee, 'dmmarqueefar': lambda: dmmarquee(False)}
 for name, make in (('dmpacka', _pack(0.5, 1.0, 21)), ('dmpackb', _pack(0.0, 0.5, 34)), ('dmpack1', _one), ('dmneara', _near(0.5, 1.0, 41)), ('dmnearb', _near(0.0, 0.5, 52)), ('dmlow', _low),
-                   ('dmthina', _thin('white', 0.5, 1.0, 3)), ('dmthinb', _thin('coral', 0.0, 0.5, 4)), ('dmprinta', _print('teal', 0.5, 1.0, 2)), ('dmprintb', _print('teal', 0.0, 0.5, 8)),
+                   ('dmthina', _thin('white', 0.5, 1.0, 3)), ('dmthinb', _thin('white', 0.0, 0.5, 4)), ('dmthinc', _thin('coral', 0.5, 1.0, 11)), ('dmthind', _thin('coral', 0.0, 0.5, 12)), ('dmprinta', _print('teal', 0.5, 1.0, 2)), ('dmprintb', _print('teal', 0.0, 0.5, 8)),
                    ('dmblock', _block), ('dmblock2', _block2), ('dmend', _end)):
     UNITS[name], UNITS[name + 'far'] = bay(make)

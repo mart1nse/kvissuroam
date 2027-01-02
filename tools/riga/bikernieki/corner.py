@@ -50,6 +50,8 @@ CROWD_W = [(7823.3, -1642.8), (7837.2, -1616.1), (7842.2, -1604.4), (7842.2, -15
 CROWD_S = [(7850, -1515.6), (7858, -1513.2), (7870, -1510.6), (7883, -1509.5)]                      # and behind the loop
 
 # ---- the tarmac between all of it, which the tools even as one: from the start straight's far side over the mouth and the loop to its wall
+# an old road of the map that ran west out of the loop: lawn since the wall stands across it (only the picture and the wheels' ground; the map keeps its line)
+GONE = [(7825.2, -1540.4), (7840.3, -1529.3), (7845.3, -1527.2), (7861, -1534.2), (7859, -1527.8), (7845, -1520.9), (7839, -1523.3), (7823, -1536)]
 FLOOR = [(7868.8, -1611), (7866, -1588), (7868, -1585.5), (7881.5, -1584.5), (7890, -1567), (7888, -1556.5), (7897, -1538), (7909, -1514), (7921, -1519), (7904.9, -1550)] + WALL[-3:10:-1] + STRIP[::-1] + [(7852.7, -1594.2), (7854.9, -1601.2), (7855.3, -1606), (7854.7, -1613.3), (7852.8, -1622.2), (7851.1, -1628.1), (7848.9, -1636.5), (7857, -1641), (7864, -1629)]
 
 

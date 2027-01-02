@@ -88,7 +88,7 @@ CLOSE = dict(circuit=0.1, rx=0.1, lane=-99)          # (as in life they stand at
 def foot(line, side=1, ease=8):
     """a wall's foot off ../corner.py, which is read to within half a metre: where a border of ours runs over it, it stands a hand's breadth behind that"""
     p = C.soft(line, 0.5, ease); o = outward(p, side); push = np.zeros(len(p))
-    for _ in range(40): q = p + o * push[:, None]; push += 0.05 * ((RX.of(q[:, 0], q[:, 1], 30.0)[2] < 0.15) | (F.of(q[:, 0], q[:, 1], 30.0)[2] < 0.15))
+    for _ in range(40): q = p + o * push[:, None]; push += 0.05 * ((RX.of(q[:, 0], q[:, 1], 30.0)[2] < 0.25) | (F.of(q[:, 0], q[:, 1], 30.0)[2] < 0.25))
     if push.max() > 0: push = np.convolve(np.pad(push, 6, 'edge'), np.ones(7) / 7, 'same')[6:-6].clip(push); told.append(f'a wall moved back by {push.max():.2f} m at most from a border')
     return p + o * push[:, None]
 run('dmpack1', 1, foot(C.NOSE), **CLOSE)
@@ -104,7 +104,7 @@ run('dmwall', 1, C.soft(W[cut:]), set_='loop', circuit=-99, rx=-99, old=False)
 # ---- between the lower green and the loop: two rows of tyres with a strip of cloth between, which both the rallycross and the drift drive along; printed cloth on
 # it while the rallycross does, its end a block with a white board. The other two sides of the triangle are the drift crowd's
 near = foot(C.NEAR); run('dmnear', 1, near[:-2], **CLOSE)
-t = near[-3] - near[-5]; t = t / np.hypot(*t); thing('dmend', near[-3] + t * 0.8 + np.array([-t[1], t[0]]) * 1.1, yaw_to(t), circuit=0.1, rx=-0.5, lane=-99)
+t = near[-3] - near[-5]; t = t / np.hypot(*t); thing('dmend', near[-3] + t * 0.8 + np.array([-t[1], t[0]]) * 1.1, yaw_to(t), push=t * 0.1, circuit=0.1, rx=-0.5, lane=-99)
 run('dmprint', 1, near[22:52], set_='rx', old=False, solid=False, circuit=-99, rx=-99, lane=-99)
 run('dmpack', -1, C.SOUTH[:2], set_='crowd', rx=-99, lane=0.15); run('dmthin', -1, C.SOUTH[1:], set_='crowd', rx=-99, lane=0.15)
 run('dmthin', 1, C.EAST[:2], set_='crowd', rx=-99, lane=0.15); run('dmthin', 1, C.EAST[1:], set_='crowd', rx=-99, lane=0.15)

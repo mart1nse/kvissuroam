@@ -165,7 +165,7 @@ PAD = np.r_[pts(*C.TIP)[:1] + [0.1, -3.3], pts(*C.TIP), pts([7866.1, -1587.0], [
             behind(WALL[WALL[:, 0] < 7897.9][::-1][:30], 0.6), pts([7850.9, -1588.0], [7848.6, -1595.0], [7852.6, -1595.9]), pts(*C.BLOCK)[::-1] - [0.3, 0], pts(*C.TYRES)[::-1][:5] - [0.3, 0], pts([7846.2, -1641.5], [7850.5, -1643.5], [7862.5, -1621.5])]
 if not shapely.Polygon(PAD).is_valid:
     sys.exit('the pad crosses itself: ' + shapely.is_valid_reason(shapely.Polygon(PAD)))
-d = {'pad': r2(PAD), 'mid': r2(mid), 'edge': r2(edge), 'marks': [round(float(v), 1) for v in (start, must, fin, fin)], 'fork': round(float(S[off]), 1), 'zones': [[n, zones[n]] if n in zones else [n, inner] for n in range(1, 7)],
+d = {'pad': r2(PAD), 'gone': r2(C.GONE), 'mid': r2(mid), 'edge': r2(edge), 'marks': [round(float(v), 1) for v in (start, must, fin, fin)], 'fork': round(float(S[off]), 1), 'zones': [[n, zones[n]] if n in zones else [n, inner] for n in range(1, 7)],
      'loop': r2(smooth(even(loop, 1.0), 4)), 'finish': r2(FINISH), 'line': r2(F.at([SCORE, SCORE], [-F.W[1582] / 2, F.W[1582] / 2])), 'left': r2(even(edgeL[np.nonzero(edgeL[:, 1] > -1640)[0][0]:], 2)), 'right': r2(even(edgeR[np.nonzero(edgeR[:, 1] > -1662.5)[0][0]:], 2)), 'lane': r2(lane)}
 json.dump(d, open(OUT, 'w'), separators=(',', ':'))
 print('long', round(S[-1], 1), 'marks', d['marks'], 'fork', d['fork'], 'points', N, 'bytes', os.path.getsize(OUT))

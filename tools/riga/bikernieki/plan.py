@@ -137,6 +137,31 @@ def astray(line, p):
     return np.array(out)
 
 
+# the walls of this circuit that give under a car, and how far: KIND in src/world/riga/bikbays.js says the same
+GIVE, SOFT = {'belttyres': 0.42}, set()
+
+
+def behind(q, k, back, side, room):
+    """what stands firm behind a run that gives: a box behind each of its bays, on the very chords the game lays them on (baysOf in bikbays.js)"""
+    d = np.r_[0, np.cumsum(np.hypot(*np.diff(q, axis=0).T))]
+    n = max(1, int(np.floor(d[-1] / 5 + 0.5)))
+    t = np.linspace(0, d[-1], n + 1)
+    e = np.c_[np.interp(t, d, q[:, 0]), np.interp(t, d, q[:, 1])]
+    face, out = room + 0.04, []
+    way = np.unwrap(np.arctan2(*np.diff(e, axis=0).T[::-1]))
+    for i in range(n):
+        a, b = e[i], e[i + 1]
+        l = np.hypot(*(b - a))
+        u = (b - a) / l
+        # (inside a bend the boxes would reach past each other's faces)
+        cut = [max(0.0, side * np.tan((way[j + 1] - way[j]) / 2)) * face if 0 <= j < n - 1 else 0.0 for j in (i - 1, i)]
+        a, b = a + u * cut[0], b - u * cut[1]
+        o = np.array([-u[1], u[0]]) * side
+        c = (a + b) / 2 + o * (face + back) / 2
+        out.append([r2(c[0]), r2(c[1]), r3(np.arctan2(o[0], o[1])), r2(np.hypot(*(b - a)) / 2), r2((back - face) / 2), RUN[k][3]])
+    return out
+
+
 def boxes(pts, face, back, tall, side, off=0.05, long=16.0):
     """the straight pieces of a line of places as boxes, its back away from the track"""
     out, i, n = [], 0, len(pts)
@@ -348,6 +373,9 @@ def main():
             tall = np.clip((r.get('h') or 0) / HIGH[k], 0.62, 1.35) if k in HIGH and r.get('h') else 1
             # (as high as the survey has that stretch: many a wall has sunk. And a wall that is there for a timed lap of the circuit alone says its set: src/world/riga/bikswitch.js)
             P['runs'].append([*row, r2(tall), 0, r['set']] if r.get('set') else row + [r2(tall)] if abs(tall - 1) > 0.05 else row)
+            # (and one that gives under a car as the rallycross's do, `soft` in the survey: Martin, 2 Jan 2027, of the drift course: "soften the tire stacks"; src/world/riga/bikbays.js)
+            if r.get('soft'):
+                SOFT.add((k, row[2][0]))
         for t in q.get('things', []):
             n = t['model']
             if n not in HAVE:
@@ -440,10 +468,15 @@ def main():
     # ---- what a car meets
     ring = shapely.Polygon(F.L).symmetric_difference(shapely.Polygon(F.R)).buffer(0)
     firm = []
-    for k, s, l, *more in P['runs']:
+    for i, (k, s, l, *more) in enumerate(P['runs']):
         if RUN[k][1] is None or FREE.match(k):
             continue
         d = dense(np.array(l).reshape(-1, 2), 0.5)
+        if (k, l[0]) in SOFT:
+            q, s = xz(d[:, 0], d[:, 1]), s if l[0] <= l[-2] else -s
+            P['runs'][i] = [k, s, [r2(v) for v in q.reshape(-1)], more[0] if more else 1, 1]
+            firm += behind(np.array(P['runs'][i][2]).reshape(-1, 2), k, RUN[k][2], s, GIVE[k])
+            continue
         (P['sets'].setdefault(more[2], []) if len(more) > 2 else firm).extend(boxes(xz(d[:, 0], d[:, 1]), RUN[k][1], RUN[k][2], RUN[k][3], s if l[0] <= l[-2] else -s))
     for n, x, z, yaw, y, *_ in P['things']:
         if FREE.match(n):

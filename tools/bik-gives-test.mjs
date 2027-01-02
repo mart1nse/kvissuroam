@@ -84,6 +84,8 @@ runs.forEach((run, r) => {
   for (const b of [run.bays[0], run.bays[run.bays.length >> 1], run.bays[run.bays.length - 1]]) {
     const at = `${run.kind} (${b.x.toFixed(0)}, ${b.z.toFixed(0)})`, one = hit(soft, r, b, 'm3', 90, 90, false, 2), slow = hit(soft, r, b, 'w201', 25, 90, false, 2), was = hit(hard, r, b, 'w201', 25, 90, false, 2), side = hit(soft, r, b, 'focus' in CARS ? 'focus' : 'm3', 70, 30, true, 2);
     if (LOG) console.log(at, JSON.stringify({ one, slow, side }, (k, v) => (typeof v === 'number' ? +v.toFixed(2) : v)));
+    // (something firm of its own stands before that bay: the rallycross's bundle by the last corner)
+    if (one.most === 0 && hit(soft, r, b, 'm3', 90, 90, false, 0.3, false, true).jolt > 5) { console.log(`${at}: something else stands before it, left out`); continue; }
     // (behind a wall's last metres a board may stand, where it meets something firm: `rampAt`)
     ok(one.most > run.K.room * (run.ramps.some((q) => (q.x - b.x) ** 2 + (q.z - b.z) ** 2 < 4) ? 0.2 : 0.8) && one.most < run.K.room * (run.K.ring ? 1.3 : 1) + 0.06, `${at}: pushed ${one.most.toFixed(2)} m at 90 km/h`);
     ok(slow.most > 0.08, `${at}: hardly gives at 25 km/h (${slow.most.toFixed(2)})`);

@@ -111,6 +111,9 @@ def verge(P):
         if row[0] in ('edging',):
             continue
         s, line = row[1], np.array(row[2], float).reshape(-1, 2)
+        if len(row) > 4 and row[4]:                                # (laid on the map itself, as a wall that gives is)
+            m, q, _ = F.of(line[:, 0], line[:, 1], 24.0)
+            line = np.c_[m, q]
         for (m0, q0), (m1, q1) in zip(line, line[1:]):
             t = np.linspace(0, 1, max(2, int(abs(m1 - m0) * 2)))
             m = (m0 + (m1 - m0) * t) % F.LEN

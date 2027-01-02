@@ -81,11 +81,19 @@ if (ONLY.includes('rules')) {
   // (straight for longer than a combo lives: what was at stake is banked, and nothing is lost by a hit after it)
   const long = watch(GOOD.map((q, i) => (i >= 150 && i < 176 ? [q[0], q[1], straight[i][2]] : q)));
   ok('going straight for the seconds a combo lives banks it', long.fin && long.banked.length > w0.banked.length && !long.spun.length && long.banked[0] > 200, `banked ${long.banked.join(' + ')}`);
-  // (a hit: the car stopped short by a wall for two tenths, its way after it moved back by as much)
-  const jolt = (at, v, D = GOOD) => { const [p, n] = [D[at], D[at + 1]], l = Math.hypot(n[0] - p[0], n[1] - p[1]), ux = -(n[1] - p[1]) / l, uz = (n[0] - p[0]) / l; return D.map((q, i) => { const m = i <= at ? 0 : i <= at + 8 ? (i - at) * v * 10 : (at + 16 - Math.min(i, at + 16)) * v * 10; return [q[0] + ux * m, q[1] + uz * m, q[2]]; }); };
+  // (a hit: the car stopped short by a wall for two tenths, its way after it moved back by as much, over `back` tenths)
+  const jolt = (at, v, D = GOOD, back = 8) => { const [p, n] = [D[at], D[at + 1]], l = Math.hypot(n[0] - p[0], n[1] - p[1]), ux = -(n[1] - p[1]) / l, uz = (n[0] - p[0]) / l; return D.map((q, i) => { const m = i <= at ? 0 : i <= at + 8 ? (i - at) * v * 10 : (at + 8 + back - Math.min(i, at + 8 + back)) * v * 80 / back; return [q[0] + ux * m, q[1] + uz * m, q[2]]; }); };
   const hard = watch(jolt(150, HIT + 2.6)), soft = watch(jolt(150, 0.8));
   ok('a crash loses what is at stake, and the run goes on', hard.loss.includes('CRASH') && hard.spun[0] > 1000 && hard.end < w0.end && (hard.fin || hard.on), `lost ${hard.spun.join(' + ')}, ${hard.end} at the end`);
   ok('a brush loses nothing', soft.fin && !soft.loss.includes('CRASH') && !soft.spun.length, `${soft.end}`);
+  // (2 Jan 2027, "not to delete the points if you brush the wall a bit": the tail against a wall in the slide, the push towards where the nose points; the same push on the nose is a crash)
+  { const n = [150, 157, 164, 180, 200, 210].filter((i) => { const t = (GOOD[i][2] / 1000) - Math.atan2(GOOD[i + 1][0] - GOOD[i - 1][0], -(GOOD[i + 1][1] - GOOD[i - 1][1])); return Math.abs(Math.sin(t)) > 0.35; });
+    const to = (i) => Math.sign(Math.sin((GOOD[i][2] / 1000) - Math.atan2(GOOD[i + 1][0] - GOOD[i - 1][0], -(GOOD[i + 1][1] - GOOD[i - 1][1]))));
+    const tail = n.map((i) => watch(jolt(i, to(i) * (HIT - 1), GOOD, 60))), nose = n.map((i) => watch(jolt(i, -to(i) * (HIT + 0.9), GOOD, 60)));
+    // (the bend's own pull goes the same way: what the judge sees is that much more, over HIT)
+    const sees = n.map((i) => { const D = jolt(i, to(i) * (HIT - 1), GOOD, 60), v = (k) => [(D[k][0] - D[k - 1][0]) / 10, (D[k][1] - D[k - 1][1]) / 10]; let m = 0; for (let k = i; k < i + 4; k++) { const a = v(k), b = v(k + 2); m = Math.max(m, Math.hypot(b[0] - a[0], b[1] - a[1])); } return m; });
+    ok('a tail that brushes a wall in the slide is no crash', n.length > 1 && sees.some((v) => v > HIT + 0.4) && tail.every((w) => w.fin && !w.loss.includes('CRASH')), `${n.length} places, pushed by ${sees.map((v) => v.toFixed(1)).join(', ')} m/s: ${tail.map((w) => w.end).join(', ')}`);
+    ok('the same push on the nose is one', nose.every((w) => w.loss.includes('CRASH')), nose.map((w) => w.spun.join('+')).join(', ')); }
   // "run is not canceled when you go off the track or spin or stop": each of them half way, and the rest of the same drive after it
   const stop = watch(halt(150, 4));
   ok('a car that stops half way goes on to the finish, what it had is safe', stop.fin && !stop.spun.length && stop.banked.length > w0.banked.length && stop.end > w0.end * 0.4 && stop.end < w0.end, `${stop.end} of ${w0.end}, banked ${stop.banked.join(' + ')}`);

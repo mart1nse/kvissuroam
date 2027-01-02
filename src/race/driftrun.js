@@ -48,6 +48,9 @@ export const LOST = 1;                                    // points off for each
 const SPUN = 5;                                           // for a spin
 const ACROSS = 70;                                        // degrees: a car that comes to a stand so far round has spun too
 export const HIT = 4.6;                                   // m/s the car's speed is changed by in two tenths: a crash, some 7 m/s into a wall (tyres and a brush of a soft wall: 3.4)
+// A tail that brushes a wall in the slide is no crash (Martin, 2 Jan 2027: "the mainthing i am looking for is not to delete the points if you brush the wall a bit"): the
+// car was sideways, the push came on the side its tail hangs out to, and it goes on nearly as fast. m/s: of speed gone in the two tenths; and a push past which it is a crash all the same
+const BRUSH = 3, BRUSH_HIT = 6.5;
 const HIT_AGAIN = 1;                                      // s before another counts
 
 // ---- the points
@@ -95,11 +98,11 @@ export function driftCourse({ mid: M, edge: E, marks, back = 36, zones, legs, ro
   function driftJudge() {
     const fill = ZONES.map((z) => new Float64Array(z.bins)), near = ZONES.map((z) => (z.rim ? new Float64Array(z.bins) : null)), got = new Float64Array(ZONES.length), done = new Uint8Array(ZONES.length);
     const here = { s: 0, off: 0, i: 0, d: 0 }, w = { s: 0, off: 0, i: 0, d: 0 }, turned = road();
-    let has, px, pz, pyaw, hint, t, far, beta, pbeta, real, blew, side, live, began, beganT, quick, twice, state, why, ang, wob, wobN, lossN, offN, line, vSum, vN, straight, offOn, offT, spinT, slowT, change, sinceSide, lastZone, lastLoss, angNow, best, close1, sum, chain, combo, topCombo, slideT, gap, gave, gaveOf, dropped, calm, extra, spun, banked, hitN, hitT, vx, vz, wx1, wz1, ways, spinN, halt, idle, leftT, slid;
+    let has, px, pz, pyaw, hint, t, far, beta, pbeta, real, blew, side, live, began, beganT, quick, twice, state, why, ang, wob, wobN, lossN, offN, line, vSum, vN, straight, offOn, offT, spinT, slowT, change, sinceSide, lastZone, lastLoss, angNow, best, close1, sum, chain, slideWas, slide1, combo, topCombo, slideT, gap, gave, gaveOf, dropped, calm, extra, spun, banked, hitN, hitT, vx, vz, wx1, wz1, ways, spinN, halt, idle, leftT, slid;
     const reset = () => {
       has = false; px = pz = pyaw = 0; hint = -1; t = 0; far = 0; beta = pbeta = real = 0; blew = false; side = 0; live = false; began = -1; beganT = 0; quick = -1; twice = false; state = 0; why = '';
       ang = wob = wobN = lossN = offN = line = vSum = vN = 0; straight = 0; offOn = 0; offT = 0; spinT = slowT = 0; change = new Array(LEGS.length - 1).fill(-1); sinceSide = 0; lastZone = -1; lastLoss = ''; angNow = 0; best = 0;
-      sum = chain = 0; combo = topCombo = 1; slideT = gap = 0; gave = 0; gaveOf = ''; dropped = false; calm = false; extra = 0; spun = banked = 0; hitN = 0; hitT = 9; vx = vz = wx1 = wz1 = 0; ways = 0; spinN = 0; halt = slid = false; idle = 0; leftT = 0;
+      sum = chain = 0; combo = topCombo = 1; slideT = gap = 0; gave = 0; gaveOf = ''; dropped = false; calm = false; extra = 0; spun = banked = 0; hitN = 0; hitT = 9; vx = vz = wx1 = wz1 = 0; ways = 0; spinN = 0; halt = slid = false; idle = 0; leftT = 0; slideWas = slide1 = 0;
       for (const f of fill) f.fill(0); for (const f of near) f?.fill(0); close1 = 0;
       got.fill(0); done.fill(0); turned.reset();
     };
@@ -181,6 +184,9 @@ export function driftCourse({ mid: M, edge: E, marks, back = 36, zones, legs, ro
         px = x; pz = z; pyaw = yaw;
         // (how the car goes against two tenths ago)
         const ax = dx / STEP, az = dz / STEP, jolt = ways > 1 ? Math.hypot(ax - wx1, az - wz1) : 0;
+        // (the push to the car's right, and the slide of two tenths ago: both the same way round for a tail against a wall)
+        const brush = jolt > HIT && jolt < BRUSH_HIT && slideWas !== 0 && ((ax - wx1) * Math.cos(yaw) + (az - wz1) * Math.sin(yaw)) * slideWas > 0 && Math.hypot(wx1, wz1) - v < BRUSH;
+        slideWas = slide1; slide1 = Math.abs(beta) >= SIDE ? Math.sign(beta) : 0;
         wx1 = vx; wz1 = vz; vx = ax; vz = az; ways++; hitT += STEP;
         const s = here.s, on = moved ? 0 : Math.max(0, s - Math.max(far, s0)), way = Math.sign(beta), deg = Math.abs(beta), round = Math.abs(real);
         if (deg > best && deg < SPIN) best = deg;
@@ -225,7 +231,7 @@ export function driftCourse({ mid: M, edge: E, marks, back = 36, zones, legs, ro
           const deep = past > OVER ? 2 : off >= 2 ? 1 : 0;
           if (deep > offOn) { if (costs) { offN += judged * (deep - offOn); if (deep > 1) lose(); else drop(combo - 1); lastLoss = deep > 1 ? 'OFF THE TRACK' : 'WHEELS OFF'; } offOn = deep; if (deep > 1) slid = false; }
           if (deep) offT = 0; else if (offOn && (offT += STEP) > 0.6) offOn = 0;
-          if (jolt > HIT && hitT > HIT_AGAIN) { hitT = 0; if (costs) { hitN += judged; lose(); lastLoss = 'CRASH'; } slid = false; }
+          if (jolt > HIT && !brush && hitT > HIT_AGAIN) { hitT = 0; if (costs) { hitN += judged; lose(); lastLoss = 'CRASH'; } slid = false; }
         }
         // ---- the slide: its angle, how steady, its speed, where it went away
         const leg = legAt(s);

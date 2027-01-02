@@ -46,7 +46,7 @@ ARG = dict(a.split('=', 1) for a in sys.argv[1:] if '=' in a)
 CITY, SRC = ARG['city'], ARG.get('src', '/tmp/dl')
 # (the cities whose streets keep the look they have: their broken edges alone. Folder; the town's at the end of the city's road; where the measured kerbs lie; the timed laps)
 ONLY = {
-    'tartu': ('', 'rongu', 'tartu/walks', ['track', 'raadi', 'dragpath', 'ermland']),
+    'tartu': ('', 'rongu', 'tartu/walks', ['track', 'raadi', 'dragpath', 'ermland', 'vanamoisa']),
     'tln': ('tln', 'tapa', 'tln/town/walks', ['pirita', 'velopath', 'tapacross']),
     'prn': ('prn', None, 'prn/town/walks', ['audru', 'audrurx']),
     'rpl': ('rpl', None, 'rpl/town/walks.bin', ['rapla', 'raplasm']),

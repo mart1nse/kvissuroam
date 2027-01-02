@@ -1,5 +1,6 @@
 // The cars that stand at Tartu's hand-made places: the letters their keys begin with and each place's own list, in the order
 // they are dealt in (src/world/parked.js reads them; a page has its own city's alone, src/start.js).
+import { VANAMOISA_CARS } from '../world/tartu/vanamoisacars.js';
 import { AKSI_CARS } from '../world/aksi.js';
 import { SIRELI_CARS } from '../world/sireli.js';
 import { COOP_CARS } from '../world/coop.js';
@@ -81,4 +82,5 @@ export const CAR_LISTS = [
   ['rg', RONGU_CARS],
   ['kt', KVISSENTALI_CARS],
   ['te', TERMINAL_CARS],
+  ['vn', VANAMOISA_CARS],
 ];

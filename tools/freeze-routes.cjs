@@ -425,6 +425,9 @@ ROUTES.bikdrift = [...BDR, ...[...BDR].reverse(), ...BDR];
 // the Biķernieki speedway four times round from its spawn, off the circuit's start straight (27 Dec 2026, q=riga=1&city=riga; src/race/speedway.json)
 const SPO = require('../src/race/speedway.json'), SPW = [...SPO.pts.slice(SPO.spawn), ...SPO.pts.slice(0, SPO.spawn)].filter((_, i) => i % 5 === 0);
 ROUTES.speedway = [...SPW, ...SPW, ...SPW, ...SPW];
+// and the Vanamõisa ringrada, a lap and the first kilometre of the next (2 Jan 2027, q=city=tartu; src/race/vanamoisa.json, a point every 2 m)
+const { pts: VNM } = require('../src/race/vanamoisa.json'), VNM1 = VNM.filter((_, i) => i % 4 === 0);
+ROUTES.vanamoisa = [...VNM1.slice(-26), ...VNM1, ...VNM1.slice(0, 125)];
 // off the circuit onto the apron beside it, down and back up, and through the riders' gate onto the shale (1 Jan 2027, q=riga=1&city=riga; src/world/riga/between.js)
 ROUTES.between = [[7893,-1606],[7896,-1599],[7900,-1591],[7904,-1584],[7907,-1577],[7910,-1569],[7914,-1562],[7919,-1554],[7924,-1547],[7932,-1545],[7940,-1542],[7943,-1536],[7947,-1530],[7950,-1523],[7953,-1517],[7957,-1511],[7960,-1504],[7964,-1497],[7968,-1490],[7971,-1483],[7975,-1476],[7978,-1469],[7982,-1462],[7986,-1455],[7989,-1449],[7993,-1443],[7996,-1437],[8000,-1432],[7998,-1438],[7996,-1444],[7994,-1451],[7991,-1458],[7987,-1465],[7984,-1472],[7981,-1479],[7977,-1486],[7974,-1493],[7971,-1500],[7967,-1507],[7964,-1514],[7961,-1521],[7958,-1527],[7954,-1534],[7964,-1536],[7970,-1539],[7976,-1542]];
 // the first 2.1 km of Helsinki's and Riga's centres (29 Dec 2026, what the nightly check drives and measures: helcity from Parliament past the station, the Senate

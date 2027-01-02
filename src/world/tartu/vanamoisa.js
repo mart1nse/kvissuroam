@@ -11,6 +11,7 @@ import { trackEdge } from '../../race/trackedge.js';
 import { SURFACE } from '../data.js';
 import { COURSE, HW, N, NORM, P, border, find } from './vanamoisatrack.js';
 import { laneLines } from './vanamoisalines.js';
+import { askSide, sideThings } from './vanamoisaside.js';
 
 const BAY = 124;                                       // m of the lap a stretch (35 of them)
 const NEAR = 520;                                      // m: built as the car comes this near
@@ -63,6 +64,7 @@ export function createVanamoisa(scene, world, { shadows = true, phone = false } 
 
   function* build(b) {
     yield* laneLines(group, h, b.m, b.to, { phone });
+    yield* sideThings(group, world, h, b.m, b.to, { shadows, phone });
     b.done = true;
   }
   return {
@@ -75,6 +77,7 @@ export function createVanamoisa(scene, world, { shadows = true, phone = false } 
         const ok = there(b);
         if (!ok()) continue;
         b.built = true;
+        askSide();
         jobs.add(function* () { yield* build(b); }, 'vanamõisa ringrada', ok);
       }
     },

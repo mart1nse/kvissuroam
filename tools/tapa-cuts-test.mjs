@@ -9,6 +9,7 @@
 //   node tools/tapa-cuts-test.mjs [MAXD=300]        (about 20 s; exit code 1 when one does not hold)
 //   node tools/tapa-cuts-test.mjs track=vantaa      (Vantaa's kart track, src/race/vantaarules.js: 0.2 m free, 24 Dec 2026)
 //   node tools/tapa-cuts-test.mjs track=bikrx part=1/4   (Biķernieki's rallycross, src/race/bikrxrules.js, 30 Dec 2026; parts 1 to 4 side by side)
+//   node tools/tapa-cuts-test.mjs track=vanamoisa part=1/4   (the Vanamõisa ringrada, src/race/vanamoisarules.js, 2 Jan 2027; parts 1 to 4 side by side)
 //   node tools/tapa-cuts-test.mjs track=ahvenisto   (Ahvenisto's rallycross, src/race/ahvrxrules.js, 26 Dec 2026)
 // and where lines are drawn further out (src/race/ahvrxrelax.js): laps anywhere on that ground count with no seconds, on the page and in the room, the
 // seconds go by the metres past its lines, and the short cuts are tried from and to those lines too.
@@ -25,6 +26,7 @@ const TRACK = { tapa: ['src/race/taparules.js', 'TAPA_RX', 'TAPA_CHECK', { v: 19
   vantaa: ['src/race/vantaarules.js', 'VANTAA_RX', 'VANTAA_CHECK', { v: 24, free: 0.2, midAt: 700, cutAt: [70, 110, 1] }],
   bikrx: ['src/race/bikrxrules.js', 'BIKRX_RX', 'BIKRX_CHECK', { v: 20, free: 0.3, kinks: true, all: true, midAt: 700, cutAt: [462, 516, 1], relax: ['src/race/bikrxrelax.js', 'BIKRX_RELAX'] }],
   speedway: ['src/race/speedwayrules.js', 'SPEED_RX', 'SPEED_CHECK', { v: 17, free: 0.2, edge: 1, midAt: 20, cutAt: [100, 190, 1] }],
+  vanamoisa: ['src/race/vanamoisarules.js', 'VANAMOISA_RX', 'VANAMOISA_CHECK', { v: 38, free: 0.3, midAt: 700, cutAt: [1540, 1590, 1] }],
   ahvenisto: ['src/race/ahvrxrules.js', 'AHVRX_RX', 'AHVRX_CHECK', { v: 15, free: 0.5, kinks: true, midAt: 520, midSide: -1, cutAt: [264, 306, -1], relax: ['src/race/ahvrxrelax.js', 'AHVRX_RELAX'] }] }[process.argv.find((a) => a.startsWith('track='))?.slice(6) || 'tapa'];
 const R = (await import(root + TRACK[0]))[TRACK[1]], CFG = TRACK[3];
 const { BACK_MAX } = await import(root + 'src/race/rxwheels.js');

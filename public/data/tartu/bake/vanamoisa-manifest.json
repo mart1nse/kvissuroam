@@ -1,0 +1,24 @@
+{
+ "blender": "5.3.1",
+ "samples": 48,
+ "bytes": 198260,
+ "hash": "32108c44b94a",
+ "triangles": {
+  "pole": 126,
+  "tallpole": 140,
+  "wirepole": 1194,
+  "horn": 840,
+  "boxpost": 240,
+  "gate": 180,
+  "plank": 228,
+  "pollard": 1008,
+  "linna": 271,
+  "jurioo": 377,
+  "povvatu": 325,
+  "vana": 347,
+  "cloth": 672,
+  "stand": 1512,
+  "bales": 730,
+  "stone": 78
+ }
+}

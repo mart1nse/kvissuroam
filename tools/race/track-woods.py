@@ -36,6 +36,7 @@ AREAS = {
     'raadi': ('', ['raadi'], None, 3, 10.0),                                            # Tartu: Majoraadi
     'audru': ('prn/', ['audru', 'audrurx'], None, 6, 22.0),                             # Pärnu: the circuit and its rallycross
     'ermland': ('', ['ermland'], None, 3, 8.0),                                       # Tartu: the ERM jump's landing ground
+    'vanamoisa': ('', ['vanamoisa'], None, 3, 8.0),                                   # Tartu: the Vanamõisa ringrada (its floor alone, no plants)
     'ahvenisto': ('hml/', ['ahvenisto'], None, 6, 22.0),                               # Hämeenlinna: the Ahvenisto circuit
     'tapacross': ('tln/', ['tapacross'], None, 6, 12.0),                               # Tapa's autocross track (its floor alone, no plants)
     'thunder': ('hel/', ['thunder'], None, 3, 8.0),                                   # Helsinki: the Thunder circuit (its floor alone, no plants)

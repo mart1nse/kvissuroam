@@ -9,7 +9,7 @@
 // running tells the others so (flag 8), wears a glow and a HOTLAP tag on their screens, and no car
 // bumps into it or is bumped by it, on either side, so nobody can spoil a lap in progress. The same for a car
 // just put on the start, while it stays in the start lane (flag 64, src/race/startlane.js), without glow or tag.
-import { api, TARTU, TALLINN, RAPLA, CITY, countryOf } from '../city.js';
+import { api, TARTU, TALLINN, RAPLA, VANAMOISA, CITY, countryOf } from '../city.js';
 import { DRIFT_TOP, DRIFT_LEAST } from '../race/driftscore.js';
 import { DRIFT_ON, RUNS_ON, SWITCHED, LAPS_STAY, driftLap } from '../race/driftboards.js';
 import { RUN_TOP, RUN_LEAST } from '../race/driftruns.js';
@@ -480,11 +480,11 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
   // (not while racing: across the race and the online lists on a phone, 3 Dec 2026; the list and the car's tag carry it)
   // somebody else's car record here, with the track it is on (Martin 1 Dec 2026: "when somebody sets a lap record
   // then it does not show on which track"): "ALPHAWAVE · F40 RECORD ON THE VELODROME 0:16.187"
-  const TRACK_ON = { lap: CIRCUIT_NAME, velo: 'THE VELODROME', raadi: 'MAJORAADI', speed: 'THE SPEEDWAY' };
+  const TRACK_ON = { lap: CIRCUIT_NAME, velo: 'THE VELODROME', raadi: 'MAJORAADI', speed: 'THE SPEEDWAY', ...(VANAMOISA ? { rx: 'VANAMÕISA RINGRADA' } : {}) };
   const recToast = (who, short, track, ms) => `${who.toUpperCase()} · ${short ? `${short} ` : ''}RECORD ON ${TRACK_ON[track] || TRACK_ON.lap}${Number.isFinite(ms) ? ` ${fmtTime(ms / 1000, track === 'velo' ? 3 : 2)}` : ''}`;
   // (and in the online list and over the car: the car, the track and the time, Martin 1 Dec 2026 "show if its
   // velodrome or pirita": "22B STI · PIRITA-KOSE RECORD 2:41.16"; people.js shows the part after the dot on phones)
-  const TRACK_NAME = { lap: CIRCUIT_NAME, velo: 'VELODROME', raadi: 'MAJORAADI', speed: 'SPEEDWAY' };
+  const TRACK_NAME = { lap: CIRCUIT_NAME, velo: 'VELODROME', raadi: 'MAJORAADI', speed: 'SPEEDWAY', ...(VANAMOISA ? { rx: 'VANAMÕISA' } : {}) };
   const recFmt = (r) => fmtTime(r.ms / 1000, r.track === 'velo' ? 3 : 2);
   // with the lap's time after it (Martin 2026-11-23): "22B STI LAP RECORD 1:23.45"
   function recOf(n) {

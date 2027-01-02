@@ -156,7 +156,7 @@ else:
     E0, N0, H0 = 657800.0, 6477150.0, 34.0
     DATA = PUBLIC
     OUT = os.path.join(DATA, 'tartu')
-    LAPS = ['track.json', 'raadi.json', 'dragpath.json', 'ermland.json']      # (Toomemagi, Majoraadi, the drag strip, where the ERM's jump lands)
+    LAPS = ['track.json', 'raadi.json', 'dragpath.json', 'ermland.json', 'vanamoisa.json']      # (Toomemagi, Majoraadi, the drag strip, where the ERM's jump lands, the Vanamõisa ringrada)
     FIRST = [(2, 4), (2, 5), (2, 6), (3, 4), (3, 5), (3, 6), (3, 7), (3, 8), (4, 6), (4, 7), (4, 8)]      # the centre, Karlova and the lap, made first
     SQUARES = FIRST + [k for k in squares_of(DATA, (-11, 15), (-20, 25)) if k not in FIRST]              # and since the same evening the whole map ("feel free to tackle all the rest of the city too")
     SHEETS = [f'{n}6{e}' for n, es in {465: '59', 466: '51 52 53 54 55 56 57 58 59 60', 467: '51 52 53 54 56 57 58 59 60', 468: '52 53 54 55 56 57 58 59 60', 469: '51 52 53 54 55 56 57 58 59 62 63',

@@ -424,7 +424,8 @@
       [fmt(t.km, (t.km || 0) < 100 ? 1 : 0) + ' km', 'distance', fmt(misc.drives || 0) + ' DRIVE presses'],
       [fmt(laps.finish), ({ tallinn: 'Pirita-Kose laps finished', tartu: 'Toomemägi laps finished', parnu: 'Audru circuit laps finished', rapla: 'KART laps finished', hameenlinna: 'Ahvenisto laps finished', helsinki: 'Helsinki Thunder laps finished' })[city] || 'circuit laps finished', fmt(laps.start) + ' started'],
     ].concat(has('tartu') ? [[fmt((SP.tartu.stage || {}).finish), 'Majoraadi runs finished', fmt((SP.tartu.stage || {}).start) + ' started'],
-      [fmt((SP.tartu.drag || {}).runs), 'drag strip runs', fmt((SP.tartu.drag || {}).races) + ' races of two']] : [],
+      [fmt((SP.tartu.drag || {}).runs), 'drag strip runs', fmt((SP.tartu.drag || {}).races) + ' races of two'],
+      [fmt((SP.tartu.tl || {})['rx:finish']), 'Vanamõisa ringrada laps finished', fmt((SP.tartu.tl || {})['rx:start']) + ' started']] : [],
       has('tallinn') ? [[fmt((SP.tallinn.tl || {})['velo:finish']), 'velodrome laps finished', fmt((SP.tallinn.tl || {})['tower:finish']) + ' TV tower terrace laps']] : [],
       has('parnu') ? [[fmt((SP.parnu.tl || {})['rx:finish']), 'rallycross laps finished', fmt((SP.parnu.tl || {})['rx:start']) + ' started']] : [],
       has('rapla') ? [[fmt((SP.rapla.tl || {})['rx:finish']), 'SUPERMOTO laps finished', fmt((SP.rapla.tl || {})['rx:start']) + ' started']] : [],
@@ -510,6 +511,7 @@
     if (has('tartu')) {
       if (city === 'all') h += '<h2 class="city">Tartu</h2>';
       h += lapCards(SP.tartu, name, d.board || {}, part('tartu'), d.hours, LAPS.toomemagi);
+      h += rxCards(SP.tartu, name, d.board || {}, RX.vana);
       h += stageCards(SP.tartu, name, d.board || {});
       h += dragCards(SP.tartu, name, d.board || {}, days, d.hours);
       h += races(SP.tartu, name, LAPS.toomemagi, city === 'all');
@@ -922,6 +924,7 @@
     { c: 'tartu', id: 'toome', name: 'Toomemägi', col: '#338ced', T: function (X) { return (X.runT || {}).lap; }, K: function (X) { return (X.runKm || {}).lap; }, s: function (X) { return (X.laps || {}).start; }, f: function (X) { return (X.laps || {}).finish; } },
     { c: 'tartu', id: 'stage', name: 'Majoraadi stage', col: '#e76624', T: function (X) { return (X.runT || {}).stage; }, K: function (X) { return (X.runKm || {}).stage; }, s: function (X) { return (X.stage || {}).start; }, f: function (X) { return (X.stage || {}).finish; }, runs: true },
     { c: 'tartu', id: 'drag', name: 'Drag strip', col: '#00a888', T: function (X) { return (X.drag || {}).etSum; }, K: function (X) { return ((X.drag || {}).fin || 0) * 0.402336; }, s: function (X) { return (X.drag || {}).runs; }, f: function (X) { return (X.drag || {}).fin; }, runs: true },
+    { c: 'tartu', id: 'vana', name: 'Vanamõisa ringrada', col: '#c9a227', T: function (X) { return (X.runT || {}).rx; }, K: function (X) { return (X.runKm || {}).rx; }, s: function (X) { return (X.tl || {})['rx:start']; }, f: function (X) { return (X.tl || {})['rx:finish']; } },
     { c: 'tallinn', id: 'pirita', name: 'Pirita-Kose', col: '#d28e05', T: function (X) { return (X.runT || {}).lap; }, K: function (X) { return (X.runKm || {}).lap; }, s: function (X) { return (X.laps || {}).start; }, f: function (X) { return (X.laps || {}).finish; } },
     { c: 'tallinn', id: 'velo', name: 'Velodrome', col: '#e24d8b', T: function (X) { return (X.runT || {}).velo; }, K: function (X) { return (X.runKm || {}).velo; }, s: function (X) { return (X.tl || {})['velo:start']; }, f: function (X) { return (X.tl || {})['velo:finish']; } },
     { c: 'parnu', id: 'audru', name: 'Audru circuit', col: '#9887ef', T: function (X) { return (X.runT || {}).lap; }, K: function (X) { return (X.runKm || {}).lap; }, s: function (X) { return (X.laps || {}).start; }, f: function (X) { return (X.laps || {}).finish; } },
@@ -1018,6 +1021,8 @@
       n: 'rallycross', x: 'Off the course, the wrong way, behind a tyre wall, or cancelled by its other rules.', pen: 'Times a lap got penalty seconds for a cut corner.' },
     sm: { title: 'Rapla SUPERMOTO', about: 'The supermoto gravel loop west of the Rapla kart track and its bridge, flying laps from its line. Counted since Rapla opened on 19 December 2026.',
       n: 'SUPERMOTO', x: 'Off the course, the wrong way, or cancelled by its other rules.', pen: 'Times a lap got penalty seconds.' },
+    vana: { title: 'Vanamõisa ringrada', about: 'The 4.34 km road circuit east of Tartu that was raced round from 1959 to 1965, rebuilt over today\'s roads and fields. Counted since it opened on 2 January 2027.',
+      n: 'Vanamõisa', x: 'Off the course, the wrong way, or cancelled by its other rules.', pen: 'Times a lap got penalty seconds.' },
     ahv: { title: 'Ahvenisto rallycross', about: 'The rallycross track beside the Ahvenisto circuit, gravel and tarmac, flying laps from the shared start line. Counted since Finland opened on 26 December 2026.',
       n: 'rallycross', x: 'Off the course, the wrong way, or cancelled by its other rules.', pen: 'Times a lap got penalty seconds.' },
   };

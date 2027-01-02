@@ -13,7 +13,7 @@ const raadi = J('race/raadi');
 // id: [its course from the line on, its heights, how many points]
 const TRACKS = {
   toome: [lap('track'), HIGH['tartu:toome'], 260], raadi: [raadi.pts.slice(raadi.start, raadi.finish + 1), HIGH['tartu:raadi'], 200],
-  pirita: [lap('pirita'), HIGH['tallinn:toome'], 260], velo: [from(J('race/velopath').pts, 41), null, 200],
+  vanamoisa: [J('race/vanamoisa').pts, HIGH['tartu:rx'], 260], pirita: [lap('pirita'), HIGH['tallinn:toome'], 260], velo: [from(J('race/velopath').pts, 41), null, 200],
   audru: [lap('audru'), HIGH['parnu:toome'], 200], audrurx: [lap('audrurx'), HIGH['parnu:rx'], 200],
   kart: [lap('rapla'), HIGH['rapla:toome'], 200], sm: [lap('raplasm'), HIGH['rapla:rx'], 200],
   ahvenisto: [lap('ahvenisto'), HIGH['hameenlinna:toome'], 200], ahvrx: [lap('ahvrx'), HIGH['hameenlinna:rx'], 200], ahvdrift: [J('world/hml/ahvenisto-drift').mid, null, 200],

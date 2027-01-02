@@ -5,7 +5,7 @@ Where its roads still are (Ringraja tee, Põvvatu külatee, most of the Põvvatu
 pictures of 1965 and the maps of 1969 and 1977 show, laid over today's ground. Driven as then, against the clock: from the line south
 east down the straight, Vanamõisa kurv, Ringraja tee, over the fields, Põvvatu kurv, the Jüriöö S, Linna kurv. All turns but the S's
 second one are left.
-Writes src/race/vanamoisa.json: a point every 2 m, its half width, all in the map's metres (x = E - 657800, z = 6477150 - N).
+Writes src/race/vanamoisa.json: a point every 2 m, its half width, all in the map's metres (x = E - 657800, z = 6477150 - N), and vanamoisaline.json.
 
   python3 tools/tartu/vanamoisa/course.py
 """
@@ -112,6 +112,9 @@ def main():
             print(f'  {i * L / len(P):5.0f} m  x {P[i, 0]:.0f} z {P[i, 1]:.0f}  radius {r[i]:4.0f} m  {"left" if kap[i] < 0 else "right"}  {2 * HW[i]:.1f} m wide')
     out = dict(name='VANAMÕISA RINGRADA', step=2, length=round(float(L), 1), pts=[[round(float(x), 2), round(float(z), 2)] for x, z in P], hw=[round(float(w), 2) for w in HW])
     json.dump(out, open(f'{ROOT}/src/race/vanamoisa.json', 'w'), separators=(',', ':'), ensure_ascii=False)
+    # (and the line that the track's picture on a button is drawn from, on every city's page: a point every 8 m)
+    line = dict(length=out['length'], pts=[[round(x, 1), round(z, 1)] for x, z in out['pts'][::4]])
+    json.dump(line, open(f'{ROOT}/src/race/vanamoisaline.json', 'w'), separators=(',', ':'))
 
 
 if __name__ == '__main__':

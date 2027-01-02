@@ -40,7 +40,7 @@ export function createSpectate({ touch = false, mp, world, toast, canStart, busy
   // the watched car as the camera and the HUD want a car: the fields of our own after its physics step
   const view = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, roll: 0, vx: 0, vy: 0, yawRate: 0, hit: 0, rpm: 0, gear: '', manual: false,
     reversing: false, airborne: false, inWater: false, waterTime: 0, spec: null, halfLen: 2.2, halfWid: 0.9, mark: '#2ff3ff' };
-  const focus = { x: 0, z: 0 };
+  const focus = { x: 0, z: 0, yaw: 0 };
 
   const el = document.createElement('div');
   el.id = 'watch';
@@ -217,7 +217,7 @@ export function createSpectate({ touch = false, mp, world, toast, canStart, busy
     mp.hold?.(to);
     o.el.classList.add('watched');                // (their name is in the pill)
     shown = false;                                // the camera stays on the last car until the ground there is in
-    focus.x = o.pose[0]; focus.z = o.pose[1];
+    focus.x = o.pose[0]; focus.z = o.pose[1]; focus.yaw = o.pose[3];
     el.classList.remove('hidden');
     document.body.classList.add('watching');
     onStart(o, !was);
@@ -317,7 +317,7 @@ export function createSpectate({ touch = false, mp, world, toast, canStart, busy
       // was, see scrubbing and skip above)
       const now = performance.now();
       held = (hold && !!scrub && now - scrub.still < SCRUB_REST * 1000) || (!!rp && now - windAt < SCRUB_REST * 1000);
-      if (!held) { focus.x = p[0]; focus.z = p[1]; }
+      if (!held) { focus.x = p[0]; focus.z = p[1]; focus.yaw = p[3]; }
       const ready = world.ready(p[0], p[1]);
       // a replay runs once the camera is on it and the ground where the car is has come in (let go of the slider
       // somewhere not loaded yet, it waits there a moment)

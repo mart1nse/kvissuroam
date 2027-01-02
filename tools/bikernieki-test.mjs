@@ -160,6 +160,18 @@ if (doing('laps')) {
 if (doing('rx')) {
   // the rallycross track inside it (src/race/bikrx.json): two laps by its own clock, the ground under the car, and what the circuit's laps feel of it
   const RX = JSON.parse(readFileSync(here('../src/race/bikrx.json'))), PALE = JSON.parse(readFileSync(here('../src/world/riga/bikrx-plan.json'))).pale;
+  // whoever is put on it finds its own walls standing and nothing of the drift's day (Martin, 2 Jan 2027, of its spawn), whoever is put on the circuit or the drift course the other way round
+  const put = await p.evaluate(async (P) => {
+    const g = __game, two = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))), o = {}, { GATE_OUT, BIK_START } = await import('/src/world/riga/bikgate.js'), { BIKRX_RX } = await import('/src/race/bikrxrules.js');
+    const S = BIKRX_RX.P, along = (i, back = 0) => { const a = S[i], b = S[(i + 4) % S.length]; return { x: a[0], z: a[1], yaw: Math.atan2(b[0] - a[0], -(b[1] - a[1])) + back }; };
+    const see = async (n) => { await two(); await two(); o[n] = g.bik().sets; };
+    g.goRx(); await see('spawn'); g.place(BIK_START); await see('circuit'); g.place(GATE_OUT.rx()); await see('portal'); g.place(along(300, Math.PI)); await see('against');
+    g.place(along(1302)); await see('grid'); g.goDrift(); await see('drift'); g.goRx(); await see('again');
+    return o;
+  }, RX.pts);
+  const its = (s) => s.rx === 1 && s.crowd === 0 && s.loop === 0 && s.pit === 0 && s.black === 0, not = (s) => s.rx === 0 && s.crowd === 1 && s.black === 1;
+  check('rallycross: put on its spawn, out of the portal or on its grid: its walls stand, the drift\'s day is gone', [put.spawn, put.portal, put.grid, put.again].every(its), JSON.stringify(put));
+  check('rallycross: put on the circuit\'s start, the drift\'s or the wrong way round: as it was', [put.circuit, put.drift, put.against].every(not));
   const lap = await p.evaluate(({ secs, P, CP }) => {
     const g = __game, car = g.car, rx = g.rx, dt = 1 / 60, N = P.length;
     g.goRx(); g.sim(1, {});

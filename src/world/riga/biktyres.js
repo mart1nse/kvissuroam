@@ -193,7 +193,7 @@ export function createBikTyres(world, { shadows = true, phone = false } = {}) {
       const r = tickTyreWalls(world, car, dt), hit = own.tyreWallHit || 0;
       own.tyreWallHit = 0;
       if (!loose) return;
-      rxWay(car.x, car.z, dt, drift);
+      rxWay(car.x, car.z, car.yaw, dt, drift);
       rising();
       if (shut) { shut = false; for (const R of risen) R.row.W.off = up < 0.5; }
       for (let k = 0; k < runs.length; k++) if (runs[k].row.W.anyDirty) moved(runs[k]);

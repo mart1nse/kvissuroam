@@ -2593,12 +2593,12 @@ const atFar = () => RX_FAR && rxBox(car.x, car.z, 100);
 // Another car that is watched, for what of the tracks is there for whoever drives them (Martin, 31 Dec 2026: "so if i watch the RX replay there are RX props shown"):
 // who it is, where, and which track a replay is of (`lap`: 'toomemagi' the city's circuit, 'rx' its second track, 'speed', 'driftrun', ...; '' a player, told by
 // its drive as our own car is). null: our own car. All that such a lap shows of its own asks this, and stands there from the replay's first frame, wound to wherever
-const SEEN = { who: null, x: 0, z: 0, lap: '', edgesOff: false };
+const SEEN = { who: null, x: 0, z: 0, yaw: 0, lap: '', edgesOff: false };
 function seenTrack() {
   const f = watch?.focus;
   if (!f) return null;
   const rp = watch.id === '~replay' ? mp?.replay?.rp : null;
-  SEEN.who = rp || watch.id; SEEN.x = f.x; SEEN.z = f.z;
+  SEEN.who = rp || watch.id; SEEN.x = f.x; SEEN.z = f.z; SEEN.yaw = f.yaw;
   SEEN.lap = rp ? (rp.drag ? 'drag' : rp.track || 'other') : '';
   SEEN.edgesOff = SEEN.lap ? SEEN.lap !== 'toomemagi' : !!ways?.seen;
   return SEEN;

@@ -203,6 +203,9 @@ other way, and the gates to the speedway lie across the road.
 | `crowd` | else | the drift event's crowd triangle with its printed belts |
 | `loop` | on a drift run that has turned into the loop | the loop's wall over the start straight, the cloth row by the stands |
 
+  Whoever drives shows it by 14 m of their way. Whoever is put on the rallycross with the nose its way is on it at once, and the sets stand so in that very frame (the same day; Martin, of "when I am on RX spawn and
+  lap": "it seems to still have some parts of the drift layout"): its spawn, R and H, the portal's way out, a race's grid (`faces` in `src/world/riga/bikrxrise.js`, `cut` in `bikswitch.js`). While a car is on
+  it the drift's zones show no outlines (`silent` of `createDriftRuns`) and the black of the drift's tyres is off the road, fading over a second (`strong` of `driftRubber`).
   What is half up stops nobody, and nothing comes up within 3.4 m of the car. Nothing solid may stand in the access road's two openings nor in the gates to the speedway (`../between/README.md`).
 - **Order** after a change in `corner.py`: `rx/course.py`, `rx/ground.py`, `drift/course.py`, `blender/drift.py` (bakes `blender/packs.py`, the strapped walls, end blocks, cloths and the marquee, too), then the three plans in
   this order, `plan.py`, `rx/plan.py`, `drift/plan.py`; `drift/rubber.py`, `rx/line.py` and `rx/marks.py` if a course moved. Raise `RUN_V` with a moved zone.

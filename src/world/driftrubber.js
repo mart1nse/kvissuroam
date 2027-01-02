@@ -38,13 +38,14 @@ varying vec2 vUv;
 varying vec4 vP;
 uniform sampler2D uRub;
 uniform vec3 uBlack;
+uniform float uStrong;
 ${RX_FRONT_GLSL}float h21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 float vn(vec2 p) {
   vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
   return mix(mix(h21(i), h21(i + vec2(1.0, 0.0)), f.x), mix(h21(i + vec2(0.0, 1.0)), h21(i + 1.0), f.x), f.y);
 }
 void main() {
-  float w = texture2D(uRub, vUv).r;
+  float w = texture2D(uRub, vUv).r * uStrong;
   if (w < 0.01) discard;
   #ifdef GRAIN
     // near the camera the picture's streaks have the finer ones of a tyre's own ribs in them, drawn out along the way
@@ -81,8 +82,9 @@ async function rubberPicture(LONG, COLS) {
 }
 
 // mid: the course's middle, [x, z] every few metres; long, wide: m the picture covers along it and across (as the tool that made it); top(x, z, i): the
-// road's height by the lap's point i; P: the lap's points, or none; both(x, z): how far inside a rallycross's gravel the place is, m, or none
-export function* driftRubber(group, { mid: M, long: LONG, wide: WIDE = 16, name, top, P = null, both = () => -9 }) {
+// road's height by the lap's point i; P: the lap's points, or none; both(x, z): how far inside a rallycross's gravel the place is, m, or none; strong: a
+// uniform of the place's own, 1 all of it, 0 none (Biķernieki's goes for whoever drives the rallycross: src/world/riga/bikswitch.js); made: a list its pieces go on
+export function* driftRubber(group, { mid: M, long: LONG, wide: WIDE = 16, name, top, P = null, both = () => -9, strong = { value: 1 }, made = null }) {
   const COLS = Math.round(WIDE / 2), S = [0];
   for (let i = 1; i < M.length; i++) S.push(S[i - 1] + Math.hypot(M[i][0] - M[i - 1][0], M[i][1] - M[i - 1][1]));
   const middle = (s, out) => {
@@ -98,7 +100,7 @@ export function* driftRubber(group, { mid: M, long: LONG, wide: WIDE = 16, name,
   jobs.upload(pic.t);
   yield;
   const mat = new THREE.ShaderMaterial({
-    uniforms: { ...THREE.UniformsUtils.merge([THREE.UniformsLib.fog]), uRub: { value: pic.t }, uBlack: { value: new THREE.Vector3(...BLACK) }, uRxF: RX_FRONT },
+    uniforms: { ...THREE.UniformsUtils.merge([THREE.UniformsLib.fog]), uRub: { value: pic.t }, uBlack: { value: new THREE.Vector3(...BLACK) }, uStrong: strong, uRxF: RX_FRONT },
     vertexShader: VERT, fragmentShader: frag(LONG, WIDE), defines: TOUCH ? {} : { GRAIN: 1 }, fog: true, transparent: true, depthWrite: false, toneMapped: false,
     blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.DstColorFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
     blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1,
@@ -126,7 +128,7 @@ export function* driftRubber(group, { mid: M, long: LONG, wide: WIDE = 16, name,
     const m = new THREE.Mesh(cardOnly(g), mat);
     m.name = name; m.renderOrder = -0.5; m.matrixAutoUpdate = false; m.userData.within = 420;
     haze.inAside(m, false);
-    group.add(m);
+    group.add(m); made?.push(m);
     yield;
   }
 }

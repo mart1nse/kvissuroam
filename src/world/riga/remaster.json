@@ -11,6 +11,7 @@
  "alberta5": {"at":[546.0,2.4,-842.0],"models":["main","fine"],"houses":[{"base":218,"x":548.6,"z":-835.2,"wall":14209734,"reach":25,"hide":1}],"walls":[]},
  "bastejkalns": {"at":[880.0,5.0,60.0],"models":["main","fine"],"houses":[{"base":384,"x":842.9,"z":121.6,"wall":14209734,"reach":19,"hide":1}],"walls":[]},
  "biblioteka": {"at":[-119.0,4.0,1170.0],"models":["main","fine"],"houses":[{"base":-24,"x":-120.3,"z":1165.7,"wall":14209734,"reach":110,"hide":1}],"walls":[]},
+ "bikyard": {"at":[7878.6,8.283999999999985,-2027.0],"models":["main","fine"],"houses":[{"base":706,"x":7913.0,"z":-2005.2,"wall":14209734,"hide":1},{"base":750,"x":7919.8,"z":-1943.1,"wall":14209734,"hide":1},{"base":782,"x":7864.4,"z":-2025.7,"wall":14209734,"hide":1}],"walls":[]},
  "brivibas": {"at":[890.278,5.25,11.331],"models":["main","fine"],"houses":[{"base":525,"x":894.8,"z":7.0,"wall":14209734,"reach":25,"hide":1}],"walls":[]},
  "cars_akropole": {"at":[4778.0,8.1,3010.0],"models":["main","fine","light"],"houses":[],"walls":[]},
  "cars_arena": {"at":[1425.0,2.2850000000000037,-1922.0],"models":["main","fine","light"],"houses":[],"walls":[]},

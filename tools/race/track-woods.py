@@ -141,6 +141,14 @@ def near(mask, r):
                 out |= np.roll(np.roll(mask, dz, 0), dx, 1)
     return out
 
+# Yards that somebody measured since (Martin, 2 Jan 2027, of the houses on the left after the Bikernieki spawn): the survey's trees in there stood on the roofs. No wood, no young trees.
+BARE = {'bikernieki': [[(7857.2, -2031.0), (7860.4, -2045.4), (7882.2, -2054.6), (7896.7, -2071.6), (7943.0, -2067.2), (7934.9, -2037.7), (7969.1, -1956.7), (7913.8, -1933.3), (7898.6, -1955.1), (7878.5, -1993.3), (7875.0, -2000.5), (7871.7, -2000.7)]]}
+def inside(P, x, z):
+    r = np.zeros(np.shape(x), bool)
+    for (a, b), (c, d) in zip(P, P[1:] + P[:1]):
+        r ^= ((b > z) != (d > z)) & (x < (c - a) * (z - b) / (d - b if d != b else 1e-9) + a)
+    return r
+
 dense = box(grid(T[:, [0, 2]]), 5) >= DENSE
 house = near(grid(HO) > 0, int(HOUSE / C))
 stem = near(grid(T[:, [0, 2]]) > 0, 2)                  # within about 7 m of a stem, as Rapla's floor
@@ -155,6 +163,7 @@ for i in range(0, len(P), 3):
     d[b0:b1, a0:a1] = np.minimum(d[b0:b1, a0:a1], sub)
 lapnear = d <= REACH
 wood = dense & stem & ~house & ~road & lapnear
+for Q in BARE.get(AREA, []): wood &= ~inside(Q, gx, gz)
 # (a lone cell or two of wood between gardens is no wood: keep cells with wood round them)
 wood &= box(wood.astype(np.float32), 5) >= 8
 OUT = ROOT + f'public/data/{DATA}{AREA}-woods'
@@ -171,6 +180,7 @@ ok = (ti[:, 0] >= 0) & (ti[:, 1] >= 0) & (ti[:, 0] < NC) & (ti[:, 1] < NC)
 tw, ti = tw[ok], ti[ok]
 inw = wood[ti[:, 1], ti[:, 0]] | near(wood, 1)[ti[:, 1], ti[:, 0]]
 inw &= d[ti[:, 1], ti[:, 0]] <= 60
+for Q in BARE.get(AREA, []): inw &= ~inside(Q, tw[:, 0], tw[:, 1])
 keep = tw[inw]
 json.dump({'x0': X0, 'z0': Z0, 'cell': C, 'n': NC, 'reach': REACH, 'trees': [round(float(v), 1) for v in keep.ravel()]},
           open(OUT + '.json', 'w'), separators=(',', ':'))

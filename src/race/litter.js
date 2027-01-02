@@ -56,9 +56,9 @@ import { layFine, KINDS as FINE } from './litterfine.js';
 
 export const LITTER = typeof location === 'undefined' || !/[?&]litter=0/.test(location.search);
 export const BITS = {
-  roll: { rough: 'lump', see: 26, lift: 1, out: 1, spin: 4, float: 0.25, wind: 0.12, air: 0.9, spare: 40, glow: 0.05, tint: [0xffffff, 0xb4b2ae] },
-  crumb: { rough: 'lump', see: 26, lift: 1.1, out: 1.1, spin: 5, float: 0.15, wind: 0.1, air: 0.8, spare: 90, glow: 0.05, tint: [0xffffff, 0xb4b2ae] },
-  shred: { rough: 'lump', see: 34, lift: 0.8, out: 1, spin: 2, float: 0.5, wind: 0.2, air: 1, sway: 0.03, spare: 0, glow: 0.05, tint: [0xffffff, 0xa8a6a2] },
+  roll: { rough: 'lump', flat: true, see: 26, lift: 1, out: 1, spin: 4, float: 0.25, wind: 0.12, air: 0.9, spare: 40, glow: 0.05, tint: [0xffffff, 0xb4b2ae] },
+  crumb: { rough: 'lump', flat: true, see: 26, lift: 1.1, out: 1.1, spin: 5, float: 0.15, wind: 0.1, air: 0.8, spare: 90, glow: 0.05, tint: [0xffffff, 0xb4b2ae] },
+  shred: { rough: 'lump', flat: true, see: 34, lift: 0.8, out: 1, spin: 2, float: 0.5, wind: 0.2, air: 1, sway: 0.03, spare: 0, glow: 0.05, tint: [0xffffff, 0xa8a6a2] },
   stone: { rough: 'lump', see: 28, lift: 1, out: 0.9, spin: 5, rattle: 1, spare: 60, tint: [0xf0e6d8, 0x9f978d] },
   pebble: { rough: 'lump', see: 28, lift: 0.8, out: 0.8, spin: 4, rattle: 0.7, spare: 20, phone: 0.3, tint: [0xe6d6bd, 0xa08d78] },
   clod: { see: 50, lift: 0.35, out: 0.5, spin: 1, breaks: ['soil', 5], spare: 16, phone: 0.6, glow: 0.12 },
@@ -120,8 +120,12 @@ void litPut() {
 #define instanceMatrix litM
 `;
 const START = /void\s+main\s*\(\s*\)\s*\{/;
-function bitMaterial(uniform) {
-  const m = new THREE.MeshLambertMaterial({ color: 0xffffff, transparent: true, side: THREE.DoubleSide, forceSinglePass: true });
+// Loose rubber, and anything in its far form, leaves no depth (2 Jan 2027, Martin, standing at Biķernieki: "marbles still are doing it to some extent"). Whatever
+// is laid on the frame out of its depths, the cars' lamps most of all, asked a bit under a pixel which way it faces and how far off it stands, and it stood now in the
+// one frame and not in the next: dark and bright dots hopped along the whole ridge. By the road's own depth it is lit, and kept over the frames, as the road is.
+const DEPTHLESS = typeof location === 'undefined' || !/[?&]bitdepth=1/.test(location.search);
+function bitMaterial(uniform, flat) {
+  const m = new THREE.MeshLambertMaterial({ color: 0xffffff, transparent: true, side: THREE.DoubleSide, forceSinglePass: true, depthWrite: !(flat && DEPTHLESS) });
   m.name = 'track litter';
   m.onBeforeCompile = (s) => {
     s.uniforms.uLit = uniform;
@@ -266,7 +270,7 @@ function poolOf(g, mat, cap, r, name) {
 }
 
 export function createLitter({ world, phone = false, sun, kinds = BITS, units = ['data/litter/units.bin'], mayLand = null, sound = null, room = 0, most = 26, bed = null, puffs = 0 }) {
-  const NAMES = Object.keys(kinds), K = NAMES.map((n) => ({ see: 30, lift: 1, out: 1, spin: 2, float: 0, sway: 0, wind: 0, air: 0, back: 0, rattle: 0, spare: 0, phone: 0.4, curl: 0, whirl: 1, shade: 1, stay: false, rough: '', fine: 15, ...kinds[n] })), M = K.length;
+  const NAMES = Object.keys(kinds), K = NAMES.map((n) => ({ see: 30, lift: 1, out: 1, spin: 2, float: 0, sway: 0, wind: 0, air: 0, back: 0, rattle: 0, spare: 0, phone: 0.4, curl: 0, whirl: 1, shade: 1, stay: false, rough: '', flat: false, fine: 15, ...kinds[n] })), M = K.length;
   for (const k of K) { if (phone) { k.fine *= 0.6; k.see *= 0.65; k.spare = Math.ceil(k.spare * 0.5); } k.br = k.breaks ? NAMES.indexOf(k.breaks[0]) : -1; k.bn = k.breaks ? k.breaks[1] : 0; }
   const U = { value: new THREE.Vector4(0, 0, 0, 0.7) }, SUN = { value: new THREE.Vector3(0, 1, 0) };
   // every bit's figures, as the card reads them: where it left, its size (under 0: gone once down) | where it lies, its turn | when it left, for how long,
@@ -611,20 +615,20 @@ export function createLitter({ world, phone = false, sun, kinds = BITS, units = 
       for (let j = 0; j < n0; j++) reachOf(A[j * S], A[j * S + 2]);
       yield;
       // how many of a kind are ever round a car at once: counted over squares of the ground
-      const mat = bitMaterial(U);
+      const mat = bitMaterial(U, false), flat = bitMaterial(U, true);
       for (let k = 0; k < M; k++) {
         const r = K[k].see + FILL + (phone ? 4 : 7), q = r, cells = new Map(); let lot = 0;
         for (let j = 0; j < n0; j++) if (KIND[j] === k) { const key = Math.floor(A[j * S] / q) * 65536 + Math.floor(A[j * S + 2] / q); cells.set(key, (cells.get(key) || 0) + 1); }
         for (const [key, c] of cells) { let t = c; for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) if (a || b) t += cells.get(key + a * 65536 + b) || 0; if (t > lot) lot = t; }
         const cap = Math.max(1, K[k].cap || Math.min(900, Math.ceil(lot * 0.85)) + spareN[k]), g = have[k] ? shapeOf(got.get(K[k].of || NAMES[k]), K[k]) : new THREE.BufferGeometry();
-        pools.push(poolOf(g, mat, cap, r, NAMES[k]));
+        pools.push(poolOf(g, K[k].flat ? flat : mat, cap, r, NAMES[k]));
         if (K[k].wind > 0 && K[k].air > widest) widest = K[k].air;
         if (r > widestSeen) widestSeen = r;
         if (have[k]) { group.add(pools[k].im); if (K[k].rough) FAR_OF[k] = M; }
         yield;
       }
       for (let k = 0; k < M; k++) if (FAR_OF[k] >= 0) {
-        FAR_OF[k] = pools.length; pools.push(poolOf(roughOf(pools[k].im.geometry, K[k].rough), mat, pools[k].cap, pools[k].r, `${NAMES[k]}, far`)); group.add(pools[FAR_OF[k]].im);
+        FAR_OF[k] = pools.length; pools.push(poolOf(roughOf(pools[k].im.geometry, K[k].rough), flat, pools[k].cap, pools[k].r, `${NAMES[k]}, far`)); group.add(pools[FAR_OF[k]].im);
         yield;
       }
       if (pic) {

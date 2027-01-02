@@ -2354,7 +2354,8 @@ build, no relaxed budgets. `tools/fin/README.md` has the data, the frame, the to
   hit is flown by the graphics card from sixteen figures; the fine ones are strips on the road (`litterfine.js`), the dust a pool of puffs. Three programs, all made with the place. What lies at
   which metre is the place's own (`src/world/hml/tracklitter.js`: rubber out of the bends off the worn line, stones where cars run wide, earth and turf where they cut in, needles by the
   woods, two faint powder streaks). Another track gives its own list and, for its own things, a file of units and a kind's figures; never a mesh of its own. Only for the eye: no grip,
-  no lap knows of it. The dust never makes the road paler: what lies fine is as dark as the tarmac, only what is thrown up is lighter.
+  no lap knows of it. Loose rubber and every far form leave no depth (`flat` there; `?bitdepth=1` as before; 2 Jan 2027, Martin: "marbles still are doing it to some extent"): what is under a pixel and has a
+  depth of its own is lit by itself by all that works out of the frame's depths (the cars' lamps), and blinks. A new kind of small dark bits on the road says `flat: true`. The dust never makes the road paler: what lies fine is as dark as the tarmac, only what is thrown up is lighter.
   Since 29 Dec 2026 (Martin: "the main asphalt road is failry dusty ... reduce it on the asphalt circuit everywhere. add it however to the rallycross parts") a wheel raises an eighth of that dust at
   most on the circuit's tarmac (`airy`), and the rallycross's gravel has a cloud and small stones of its own (`BED`, `bed` of `createLitter`; `gravelUnder` in `rallycross.js`: on the stretch it shares
   with the drift loop only for whoever sees gravel there), out of the same pool of puffs. A place with loose gravel off its lap says `bed` the same way; how strong it is anywhere is `BED`.

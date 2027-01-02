@@ -573,5 +573,9 @@ the yards it cut), sixteen new map squares (12_5 to 15_8) and three that grew (1
 4. `greens_zones.py <pbf> <squares>` and `yards.py write <squares>`, `greensquares.py`; `roadwear.py`, `roadside-dump.mjs` and `roadside.py`, `street_bumps.py`, `map_under.py` last.
 5. Stops, lamps, signs, benches and poles by hand where no survey has them: a stop that is only a sign on a post has `bin` -1, and `hw` 0 where no yellow zigzag is painted. Look each new stop up against the edge:
    one 440 m outside it came along.
+6. Before the houses: `tools/tartu/spoil.py` (the height flight caught the gardens while they were being built: old heaps of soil go) and `tools/tartu/nocrown.py` (one tree in five of the list stood in mown gardens and
+   ploughed fields: what the newest air photo does not show goes; `show=x0,z0,x1,z1,out.jpg` draws it first). A road or a lap's tool that writes one of these squares anew from older data runs both again.
+7. Its 180 homes are twenty recipes, `tools/tartu/blender/{ringraja,ratsu,kaariku,vankri,hobu,toone}*.py` over `eastkit.py`: one `E.home(...)` a house on the survey's own walls, `made=` where the survey is older than the
+   house, `on=` what stands before a wall. Hedges, netting and thujas newer than the 2024 flight are lists in `src/world/tartu/eastgardens.js`. Drives: `CITY=tartu marks-test only=east`.
 
 Guessed: the exact spot of some signs and of the lamps (read off the air photo), what a garden fence is made of. Checks: `freeze-profile route=ringraja`, `phone-lap-memory.cjs track=ringraja`, both with `q=city=tartu`.

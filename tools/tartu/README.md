@@ -577,5 +577,6 @@ the yards it cut), sixteen new map squares (12_5 to 15_8) and three that grew (1
    ploughed fields: what the newest air photo does not show goes; `show=x0,z0,x1,z1,out.jpg` draws it first). A road or a lap's tool that writes one of these squares anew from older data runs both again.
 7. Its 180 homes are twenty recipes, `tools/tartu/blender/{ringraja,ratsu,kaariku,vankri,hobu,toone}*.py` over `eastkit.py`: one `E.home(...)` a house on the survey's own walls, `made=` where the survey is older than the
    house, `on=` what stands before a wall. Hedges, netting and thujas newer than the 2024 flight are lists in `src/world/tartu/eastgardens.js`. Drives: `CITY=tartu marks-test only=east`.
+   The farms and single houses round the estates are eight more (`east1` to `east8`, 35 houses); what stands deep in trees was read off the slanted photos as far as they show it.
 
-Guessed: the exact spot of some signs and of the lamps (read off the air photo), what a garden fence is made of. Checks: `freeze-profile route=ringraja`, `phone-lap-memory.cjs track=ringraja`, both with `q=city=tartu`.
+Guessed: the exact spot of some signs and of the lamps (read off the air photo), what a garden fence is made of. Checks: `freeze-profile route=ringraja` and `eastfarms`, `phone-lap-memory.cjs track=ringraja`, both with `q=city=tartu`.

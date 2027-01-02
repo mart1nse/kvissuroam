@@ -176,8 +176,9 @@ export const jobs = {
   // first showed them, 23 Dec 2026. Never a page of one place's own: a phone's card has no room for all of them)
   sendNow(tex) { if (uploader) try { uploader(tex); } catch (err) { console.warn(err); } },
   // a big picture (an ImageBitmap without smaller copies), some rows a frame while somebody drives: `yield* jobs.uploadSteps(tex)`. The light of a big hall
-  // (src/world/halllight.js, 1536 px) was 2.4 megapixels in one frame on the way past Tartu's Kvartal (28 Dec 2026)
-  *uploadSteps(tex, px = 1.2e6) {
+  // (src/world/halllight.js, 1536 px) was 2.4 megapixels in one frame on the way past Tartu's Kvartal (28 Dec 2026); a megapixel a
+  // step since 2 Jan 2027, as much as the ground's photos: with 1.2 two halls were four of the lap's ten heavy frames
+  *uploadSteps(tex, px = 1.05e6) {
     const im = tex.image, W = im?.width || 0, H = im?.height || 0;
     if (!live || !card || W * H <= px) { if (live) this.upload(tex); else this.sendNow(tex); return; }
     const done = tex.onUpdate, gl = card.getContext(), st = card.state, many = Math.max(1, Math.floor(px / W));

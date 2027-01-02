@@ -421,6 +421,8 @@ ROUTES.ahvrx = [...ARX1, ...ARX1];
 // and Biķernieki's, from its button's place, twice round (27 Dec 2026, q=riga=1&city=riga; src/race/bikrx.json)
 const { pts: BRX, spawn: BRX0 } = require('../src/race/bikrx.json'), BRX1 = [...BRX.slice(BRX0), ...BRX.slice(0, BRX0)].filter((_, i) => i % 6 === 0);
 ROUTES.bikrx = [...BRX1, ...BRX1];
+// and past and through the yard on the left of its spawn (2 Jan 2027; tools/riga/blender/bikyard.py): in from the speedway's side, between workshops and containers, round the north end
+ROUTES.bikyard = [[7975, -1955], [7950, -1972], [7927, -1958], [7905, -1956], [7893, -1976], [7882, -2003], [7868, -2035], [7886, -2044], [7868, -2035], [7882, -2003], [7893, -1976], [7905, -1956], [7927, -1958], [7950, -1972], [7975, -1955]];
 // its drift course, up it and back down and up again (1 Jan 2027, q=riga=1&city=riga; src/world/riga/bikernieki-drift.json)
 const BDR = require('../src/world/riga/bikernieki-drift.json').mid.filter((_, i) => i % 2 === 0);
 ROUTES.bikdrift = [...BDR, ...[...BDR].reverse(), ...BDR];

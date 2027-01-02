@@ -23,7 +23,7 @@ const root = new URL('..', import.meta.url).href;
 // cutAt: a bend whose inside the room's check is tried with, its points; midAt, midSide: a place with no line drawn; kinks: its borders turn sharply in places; all: a line is drawn all the way round, so nothing is counted from a border
 const TRACK = { tapa: ['src/race/taparules.js', 'TAPA_RX', 'TAPA_CHECK', { v: 19, free: 0.5, midAt: 600, cutAt: [326, 352, 1] }],
   vantaa: ['src/race/vantaarules.js', 'VANTAA_RX', 'VANTAA_CHECK', { v: 24, free: 0.2, midAt: 700, cutAt: [70, 110, 1] }],
-  bikrx: ['src/race/bikrxrules.js', 'BIKRX_RX', 'BIKRX_CHECK', { v: 20, free: 0.3, kinks: true, all: true, midAt: 700, cutAt: [432, 486, 1], relax: ['src/race/bikrxrelax.js', 'BIKRX_RELAX'] }],
+  bikrx: ['src/race/bikrxrules.js', 'BIKRX_RX', 'BIKRX_CHECK', { v: 20, free: 0.3, kinks: true, all: true, midAt: 700, cutAt: [462, 516, 1], relax: ['src/race/bikrxrelax.js', 'BIKRX_RELAX'] }],
   speedway: ['src/race/speedwayrules.js', 'SPEED_RX', 'SPEED_CHECK', { v: 17, free: 0.2, edge: 1, midAt: 20, cutAt: [100, 190, 1] }],
   ahvenisto: ['src/race/ahvrxrules.js', 'AHVRX_RX', 'AHVRX_CHECK', { v: 15, free: 0.5, kinks: true, midAt: 520, midSide: -1, cutAt: [264, 306, -1], relax: ['src/race/ahvrxrelax.js', 'AHVRX_RELAX'] }] }[process.argv.find((a) => a.startsWith('track='))?.slice(6) || 'tapa'];
 const R = (await import(root + TRACK[0]))[TRACK[1]], CFG = TRACK[3];

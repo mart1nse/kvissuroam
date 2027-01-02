@@ -14,7 +14,7 @@ from real import *
 BRICK, SALMON, TIMBER, BROWN, PLASTER, INK, SHADE = 0xc98058, 0xdca083, 0x71655f, 0x5a5250, 0xe2ded5, 0x41434d, 0x34363e
 FL, FU, CL, CU, TOP, HIGH, LOW = 1.4, 4.55, 5.9, 8.9, 21.4, 28.8, 14.4
 OUT = [(8.3, -100.6), (38.8, -100.6), (38.8, -87.2), (99.2, -87.2), (99.2, 0), (0, 0), (0.1, -33.6), (2.5, -33.6), (2.5, -57.7), (0.4, -57.7), (0.4, -82.2), (8.3, -82.2)]
-begin('kvartal', (1812.1, 3252.7), (1883.4, 3183.8), OUT, FL, CL, FL + 3.3, TOP)
+begin('kvartal', (1812.1, 3252.7), (1883.4, 3183.8), OUT, FL, CL, FL + 3.3, TOP); H.level = 'rooms'
 turu, soola, riia, burger, corner, side = (front(*p) for p in ((99.2, -40), (50, 0), (70, -87.2), (25, -100.6), (8.3, -92), (38.8, -94)))
 alek, step, north, notch = (front(*p) for p in ((0, -15), (2.5, -45), (0.4, -70), (4.4, -82.2)))
 s, k = kit('shell'), kit('in')

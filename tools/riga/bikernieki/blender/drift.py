@@ -11,6 +11,7 @@ it in maximum relaism in blender"), read off his recordings; every word on it is
     dmcan             a can of oil as big as a van, blown up                dmarch            the blown up arch over the start
     dmwedge1, 2, 3    low wedges of foam with a print, on the grass         dmflag            a white feather flag
     dmlounge          red tub chairs under a sunshade                       dmtruss           a camera's tower of scaffolding, nobody on it
+    (and the walls of tyres round the corner all three tracks share: packs.py)
 
 A bay lies as walls.py's do; a thing stands on its own foot, v = 0 its front, looking to -v. <name>far is the plain form."""
 from rxthings import *
@@ -18,6 +19,7 @@ from rxthings import cloth, done, dress, hems, pic, pipe, printed, rod, skin, ti
 from rxwalls import CELLS, uvs
 from walls import panel, rubber, tyres_row, BLACKS, tyre
 import walls
+import packs
 AIR = 'weave'                                                       # (what blown up things are sewn of)
 W_ = lambda a, b: row(AIR, a, 0.05 + 0.9 * (b % 1))
 
@@ -261,6 +263,6 @@ def dmtruss(near=True):
 
 EVENT = (dmtree, dmcone, dmconeo, dmext, dmball, dmcan, dmarch, dmwedge1, dmwedge2, dmwedge3, dmflag, dmlounge, dmtruss)
 if __name__ == '__main__':
-    M = {'dmwall1': dmwall1, 'dmwall2': dmwall2, 'dmwallfar': dmwallfar, 'dmrow': dmrow, 'dmrowfar': dmrowfar}
+    M = {'dmwall1': dmwall1, 'dmwall2': dmwall2, 'dmwall1far': dmwallfar, 'dmwall2far': dmwallfar, 'dmrow': dmrow, 'dmrowfar': dmrowfar}
     for x, n, s in (('w', 'white', 3), ('t', 'teal', 5), ('p', 'pink', 8), ('c', 'coral', 11)): M[f'dmcloth{x}'], M[f'dmcloth{x}far'] = clothfence(n, s)
-    bake('drift', M | {n: m for f in EVENT for n, m in ((f.__name__, f), (f.__name__ + 'far', lambda f=f: f(False)))})
+    bake('drift', M | packs.UNITS | {n: m for f in EVENT for n, m in ((f.__name__, f), (f.__name__ + 'far', lambda f=f: f(False)))})

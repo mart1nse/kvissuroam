@@ -1,7 +1,7 @@
 // A judged run of Biķernieki's drift course in Riga (Martin, 1 Jan 2027: "review the dirft masters 2026 layout and check would it be possible to add also
 // drift track here ... with always the drift scorin starting rom the score line ... simialr scoring as in ahveninsto"). The course is that event's of July 2026 as
 // its briefing and his recordings have it (tools/riga/bikernieki/drift/course.py): from the score line before the circuit's last right hander down the
-// straight the other way from the rallycross, and round the loop between the stands to a finish on the start straight. 475 m, six zones, three changes of side.
+// straight the other way from the rallycross, and round the loop between the stands to a finish on the start straight. 476 m, six zones, three changes of side.
 //
 // The points, the combo, what is at stake and the judges' 100 are Ahvenisto's own rules (src/race/driftrun.js; what each means stands at the head of
 // ahvdriftrun.js). What differs is the course's:
@@ -14,7 +14,7 @@ import LAP from './bikernieki.json';
 import { driftCourse } from './driftrun.js';
 import { RUN_TOP, RUN_LEAST } from './driftruns.js';
 
-export const RUN_V = 2;                                   // the rules' number: the server counts its kept runs again when it changes
+export const RUN_V = 3;                                   // the rules' number: the server counts its kept runs again when it changes
 
 // On along the circuit where the loop leaves it is no run any more: so many metres of it driven, OFF m from the course's middle
 const OFF = 10, SURE = 10, WIDE = 3;

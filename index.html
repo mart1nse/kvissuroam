@@ -444,6 +444,9 @@
     // away from the line in some browsers"). Until then the line was 212 pieces and the dot one more, each moved by the
     // browser by itself: Safari's engine moved the dot on while the pieces waited for the page. Where a worker cannot draw,
     // the page does, by the same lines.
+    // But that engine copies each picture a worker draws, whole, and the copy waits until the page has a moment to take it, however many wait already: 2.6 MB each on an
+    // iPhone 13, 60 a second, so a start that held its page for three seconds had 470 MB of them on top of itself, in every city (2 Jan 2027, Martin: "iphone 13 chroem refresh
+    // when going to old town in riga"). So there the page says when it has taken one (`took`), and the worker draws ever more seldom while they wait, `most` bytes of them at most.
     // `__lap(real, ceil, secs)` is the bar's call: quickly to the real figure, then slower and slower to the ceiling.
     (function () {
       var box = document.getElementById('loadlap');
@@ -467,7 +470,7 @@
       // (what draws the line and the dot, in the worker or on the page: `say` takes a size { w, h, k, t }, in the canvas's own
       // pixels, or a move { to, top, secs, still, anew }. It stands on its own: the worker is given its text)
       var pen = function (P, at) {
-        var cv, g, z = null, S = { t0: 0, cur: 0, to: 0, top: 0, lead: 0.3, secs: 1 }, K = 2.4, on = false, n = P.length - 1;
+        var cv, g, z = null, S = { t0: 0, cur: 0, to: 0, top: 0, lead: 0.3, secs: 1 }, K = 2.4, on = false, n = P.length - 1, most = 0, few = 0, wait = 0, due = 0;
         var now = function () { return performance.now() / 1000; };
         var next = typeof requestAnimationFrame === 'function' ? function (f) { requestAnimationFrame(f); } : function (f) { setTimeout(f, 16); };
         var where = function (t) {                  // (the share of the lap shown t seconds into the last move)
@@ -494,17 +497,23 @@
           var disc = function (r, c) { g.beginPath(); g.arc(x, y, r, 0, 6.2832); g.fillStyle = c; g.fill(); };
           disc(t * 6, q); disc(t * 2.6, 'rgba(255,43,214,.6)'); disc(t * 1.7, '#fff');
         };
+        // (with `most`: 30 pictures a second, half as many with each quarter of the few that may wait)
+        var show = function (f) {
+          draw(f);
+          if (most) { due = now() + Math.pow(2, Math.floor(4 * wait / few)) / 30 - 0.01; wait++; postMessage(0); }
+        };
         var step = function () {
           on = false;
           if (!z || !cv) return;
-          var t = now() - S.t0;
-          draw(where(t));
-          if (t < S.lead + S.secs) go();
+          var t = now() - S.t0, later = most && (wait >= few || now() < due);
+          if (!later) show(where(t));
+          if (later || t < S.lead + S.secs) go();
         };
         var go = function () { if (!on) { on = true; next(step); } };
         return function (m) {
-          if (m.cv) { cv = m.cv; g = cv.getContext('2d'); }
-          if (m.w) { z = m; cv.width = m.W; cv.height = m.H; draw(where(now() - S.t0)); }     // (a new size is drawn at once, or it shows empty)
+          if (m.took) { wait--; return; }
+          if (m.cv) { cv = m.cv; g = cv.getContext('2d'); most = m.most || 0; }
+          if (m.w) { z = m; cv.width = m.W; cv.height = m.H; few = Math.max(6, most / (4 * m.W * m.H)); show(where(now() - S.t0)); }     // (a new size is drawn at once, or it shows empty)
           if (m.secs) {
             var c = m.anew || !S.t0 ? 0 : where(now() - S.t0), to = Math.max(m.to, c);
             S = { t0: now(), cur: m.still ? to : c, to: to, top: m.still ? to : Math.max(m.top, to), lead: 0.3, secs: Math.max(0.05, m.secs) };
@@ -512,9 +521,9 @@
           go();
         };
       };
-      var cv = null, say = null, work = null, last = null;
+      var cv = null, say = null, work = null, last = null, safari = /Apple/.test(navigator.vendor || '');      // (Safari's engine: every browser on an iPhone)
       var size = function () {
-        var w = box.offsetWidth, h = box.offsetHeight, t = box.parentNode.offsetWidth * 0.0042, k = Math.min(3, window.devicePixelRatio || 1), m = Math.ceil(t * 7);
+        var w = box.offsetWidth, h = box.offsetHeight, t = box.parentNode.offsetWidth * 0.0042, k = Math.min(safari && work ? 2 : 3, window.devicePixelRatio || 1), m = Math.ceil(t * 7);
         if (!w || !cv) return;
         cv.style.cssText = 'position:absolute;left:' + -m + 'px;top:' + -m + 'px;width:' + (w + 2 * m) + 'px;height:' + (h + 2 * m) + 'px';
         say({ w: w * k, h: h * k, x: m * k, y: m * k, t: t * k, W: Math.round((w + 2 * m) * k), H: Math.round((h + 2 * m) * k) });
@@ -531,8 +540,9 @@
             var url = URL.createObjectURL(new Blob(['var P=' + JSON.stringify(P) + ',at=' + JSON.stringify(at) + ',say=(' + pen + ')(P,at);onmessage=function(e){say(e.data)}'], { type: 'text/javascript' }));
             work = new Worker(url);
             work.onerror = function (e) { if (e.preventDefault) e.preventDefault(); if (work) { close(); open(true); if (last) say(last); } };
+            if (safari) work.onmessage = function () { if (work) work.postMessage({ took: 1 }); };
             var off = cv.transferControlToOffscreen();
-            work.postMessage({ cv: off }, [off]);
+            work.postMessage({ cv: off, most: safari ? 28e6 : 0 }, [off]);
             say = function (m) { work.postMessage(m); };
           }
         } catch (e) { close(); sheet(); }

@@ -17,6 +17,7 @@ import { cutOut } from '../loosecut.js';
 import { FREE } from './biktyres.js';
 import { askGear, askTurf } from './bikturf.js';
 import { baysOf, gives, lineOf } from './bikbays.js';
+import { packed } from './bikpacks.js';
 
 const FILES = ['bikwalls', 'bikfences', 'bikgraffiti', 'bikpit', 'bikposts', 'bikstands', 'bikback', 'bikmore', 'bikrxwalls', 'bikrxthings', 'bikdrift'];
 // a run's kind: its bays in turn, its far form, metres a bay, how near the fine ones, how far any (m), the ground's squares, a shadow worth drawing
@@ -37,17 +38,16 @@ const BAY = {
   rxblocks: [['rxblocks'], 'far', 2.5, 46, 420, 60, 1], rxbluewall: [['rxbluewall'], 'far', 4, 60, 420, 60, 1], rxboard1: [['rxboard1', 'rxboard2'], 'far', 5, 80, 420, 60, 1], rxscreen: [['rxscreen'], 'far', 4, 60, 420, 60, 0],
   rxwater1: [['rxwater1'], 'far', 2, 46, 420, 60, 1], rxwater2: [['rxwater2'], 'far', 2, 46, 420, 60, 1], rxrail: [['rxrail'], 'far', 3, 60, 420, 60, 0],
   // the drift course's: the loop's wall, printed cloths, a low row of tyres (blender/drift.py)
-  dmwall: [['dmwall1', 'dmwall2', 'dmwall1'], 'far', 4, 50, 620, 60, 1], dmrow: [['dmrow'], 'far', 2, 34, 420, 40, 1],
+  dmwall: [['dmwall1', 'dmwall2', 'dmwall1'], 'far', 4, 50, 620, 60, 1],
   // (and the walls of tyres round the corner that all three tracks share: blender/packs.py, a print on two bays each)
-  dmpack: [['dmpackb', 'dmpacka'], 'far', 2.5, 42, 620, 60, 1], dmpack1: [['dmpack1'], 'far', 1.3, 42, 620, 60, 1], dmnear: [['dmnearb', 'dmneara'], 'far', 2.5, 42, 620, 60, 1],
-  dmlow: [['dmlow'], 'far', 2, 34, 420, 40, 1], dmthin: [['dmthinb', 'dmthina', 'dmthind', 'dmthinc'], 'far', 2.5, 46, 420, 60, 1], dmprint: [['dmprintb', 'dmprinta'], 'far', 2.5, 60, 420, 60, 0],
+  dmlow: [['dmlow'], 'far', 2, 34, 420, 40, 1], dmthin: [['dmthinb', 'dmthina', 'dmthind', 'dmthinc'], 'far', 2.5, 46, 420, 60, 1],
   dmclothw: [['dmclothw'], 'far', 5, 46, 420, 60, 1], dmclotht: [['dmclotht'], 'far', 5, 46, 420, 60, 1], dmclothp: [['dmclothp'], 'far', 5, 46, 420, 60, 1], dmclothc: [['dmclothc'], 'far', 5, 46, 420, 60, 1],
   crowdbar: [['crowdbar'], 'crowdbarfar', 2.3, 40, 260, 60, 0], cable: [['cable'], '', 7, 160, 160, 60, 0],
 };
 // (two pages of models have a cabin and a wooden pole each)
 const MODEL = { postkiosk: ['bikposts', 'kiosk'], kiosk: ['bikpit', 'kiosk'], woodpole: ['bikfences', 'woodpole'] };
 // (what is seen from far: a lot of its own each, and how near its fine form; the rest goes by squares of ground)
-const IN_TURN = new Set(['gwall', 'creeper', 'creepred']), READ = new Set(['dmpack', 'dmnear', 'dmthin', 'dmprint']);   // (their bays go on from one another; READ's in the order a driver reads them)
+const IN_TURN = new Set(['gwall', 'creeper', 'creepred']), READ = new Set(['dmthin']);   // (their bays go on from one another; READ's in the order a driver reads them)
 const BIG = { gantry: 170, tower: 130, pitbuilding: 130, mast: 160, canopy: 110, floodmast: 120, grey: 130, red4: 130, main1: 130, main2: 130, main3: 130, speed4: 90, speed2: 90, cov4: 100, cov4r: 100, cov1: 90, open4: 100, open3: 100, open2: 90,
   officehall: 220, whitecube: 200, terracehouse: 170, redroofhouse: 130, garagerow: 110, yardhouse: 110, yardback: 110, waveshed1: 100, waveshed2: 100, tyrefield: 80, digitboard: 200, rxarm: 130, rxbig: 130, dmball: 80, dmcan: 90, dmarch: 120, dmtruss: 80, dmmarquee: 110 };
 const NIGH = 60, SQUARE = 70;
@@ -135,7 +135,7 @@ export function* sides(group, h, { shadows = true, phone = false, own: places = 
   const lots = new Map();
   for (const t of PLAN.things) {
     const [name, x, z, yaw, up] = t;
-    if (FREE.test(name) || !model(name)) continue;            // (free stacks: biktyres.js)
+    if (FREE.test(name) || packed(name) || !model(name)) continue;            // (free stacks: biktyres.js; what gives: bikgive.js)
     const big = BIG[name], key = t[5] ? `set ${t[5]}` : big ? `${name} ${x}` : `${Math.floor(x / SQUARE)} ${Math.floor(z / SQUARE)}`;
     let l = lots.get(key);
     if (!l) lots.set(key, (l = { near: big || NIGH, big: !!big, fine: [], far: [], loose: new Map(), key, set: t[5] }));

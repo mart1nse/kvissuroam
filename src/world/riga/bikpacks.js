@@ -1,5 +1,5 @@
 // The walls of tyres strapped tight in black belts beside Biķernieki's drift course, and the blocks at their ends (Martin, 2 Jan 2027, with a picture of the long one on the
-// west side: "soften the tire stacks"): they give under a car from every side, face, ends and back, and spring back but for a third of the dent, which stays until the garage.
+// west side: "soften the tire stacks"): they give under a car from every side, face, ends and back, and spring back but for some two fifths of the dent, which stay until the garage.
 // Numbers alone, no page needed (tools/bik-gives-test.mjs); bikbays.js makes them with the rallycross's own, bikgive.js draws them.
 //
 // A thick one is a ring of points under half a metre apart, each with its way in, round a firm core (tools/riga/bikernieki/drift/plan.py, SOFT: the same figures). A wall of one row
@@ -8,7 +8,7 @@ import { addTyreWall } from '../../cars/tyrewall.js';
 import PLAN, { SETS } from './bikplan.js';
 
 // long: a bay, m; per: its points; deep: how thick; room: how far the face and the ends go in, behind: the back; the rest as KIND in bikbays.js has it
-const RING = { ring: true, room: 0.5, behind: 0.4, r: 0.4, keep: 0.3, slope: 0.21, rub: 0.5, thin: 0.6, rise: 0.08, crease: 0.4, near: 42, reach: 620, high: 1 };
+const RING = { ring: true, room: 0.5, behind: 0.4, r: 0.4, keep: 0.4, slope: 0.21, rub: 0.5, thin: 0.6, rise: 0.08, crease: 0.4, near: 42, reach: 620, high: 1 };
 const ROW = { ...RING, ring: false, room: 0.42, r: 0.35, thin: 0.15 };
 export const PACK = {
   dmpack: { ...RING, long: 2.5, per: 6, deep: 1.9, names: ['dmpackb', 'dmpacka'] }, dmnear: { ...RING, long: 2.5, per: 6, deep: 2.2, high: 0.9, names: ['dmnearb', 'dmneara'] },

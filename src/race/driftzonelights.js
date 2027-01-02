@@ -38,20 +38,14 @@ void main() {
   mvPosition.xyz *= max(0.05, 1.0 - 0.35 / max(length(mvPosition.xyz), 0.6));
   gl_Position = projectionMatrix * mvPosition;
 }`;
-// The course's two lines (Martin, 2 Jan 2027, of Biķernieki's: "show drift finish line aswell"): where the scoring begins a plain bar of light across the road, where it ends a
-// chequered one, brighter once a run is on. Pieces of the same mesh after the zones (`lines`), w over 1.5: 2 the first, 3 the finish. A course without them has the program it had.
-const START_W = 0.3, CHECK = 0.45, FINISH_W = 3 * CHECK;      // m along the road
+// The course's two lines (Martin, 2 Jan 2027, of Biķernieki's: "show drift finish line aswell"): a plain bar of light across the road where the scoring begins and one where it
+// ends, brighter once a run is on (the finish was chequered for an hour: "just a straight line is fine for the finish too"). Pieces of the same mesh after the zones (`lines`), their w 2.
+// A course without them has the program it had.
+const LINE_W = 0.3;      // m along the road
 const BARS = /* glsl */ `
   if (vZ.w > 1.5) {
     float lit = mix(0.42, 1.0, smoothstep(0.0, 1.0, vZ.x)) + 0.35 * smoothstep(1.0, 2.0, vZ.x), body = inn;
-    vec3 tint = vec3(1.0, 0.93, 0.86);
-    if (vZ.w > 2.5) {
-      vec2 e = vBox.xy / ${CHECK.toFixed(2)}, f = max(fwidth(e), 1e-4), t = abs(fract(e * 0.5) - 0.5) * 2.0 - 0.5, k = clamp(t / f + 0.5, 0.0, 1.0);
-      k = mix(k, vec2(0.5), smoothstep(0.5, 1.5, f));          // (squares under a pixel: their mean)
-      body *= k.x * (1.0 - k.y) + k.y * (1.0 - k.x);
-      tint = vec3(1.0, 0.96, 0.94);
-    }
-    c = tint * (body * 0.85 + line * 0.35 * step(2.5, vZ.w)) * lit + vec3(1.0, 0.45, 0.75) * halo * 0.22 * lit;
+    c = vec3(1.0, 0.93, 0.86) * body * 0.85 * lit + vec3(1.0, 0.45, 0.75) * halo * 0.22 * lit;
   }`;
 const FRAG = (R, lines) => /* glsl */ `
 #include <common>
@@ -101,7 +95,7 @@ function bar([a, b], deep, onCourse) {
 // lines: [where the scoring begins, where it ends], each from one side of the road to the other; none at Ahvenisto
 // C: the course (driftCourse in driftrun.js); round: m, how far its corners are rounded (none at Ahvenisto)
 export function createZoneLights(scene, world, { onCourse, ZONES, round = 0, lines = null }) {
-  const ALL = lines ? [...ZONES, ...lines.map((l, i) => ({ ring: bar(l, i ? FINISH_W : START_W, onCourse) }))] : ZONES, NZ = ZONES.length, N = ALL.length;
+  const ALL = lines ? [...ZONES, ...lines.map((l) => ({ ring: bar(l, LINE_W, onCourse) }))] : ZONES, NZ = ZONES.length, N = ALL.length;
   const pos = [], box = [], zi = [], idx = [], from = [], roof = (x, z) => (world.topAt ? world.topAt(x, z, 1) : world.heightAt(x, z));      // (the first zone lies on the tunnel's deck)
   ALL.forEach((Z, k) => {
     const rows = strip(Z.ring, onCourse), us = [0], mid = (r) => [(r[0][0] + r[1][0]) / 2, (r[0][1] + r[1][1]) / 2];
@@ -120,7 +114,7 @@ export function createZoneLights(scene, world, { onCourse, ZONES, round = 0, lin
   const g = new THREE.BufferGeometry();
   const P = new THREE.Float32BufferAttribute(pos, 3); from.push(pos.length / 3);
   g.setAttribute('position', P); g.setAttribute('aBox', new THREE.Float32BufferAttribute(box, 4)); g.setAttribute('aZ', new THREE.Float32BufferAttribute(zi, 1)); g.setIndex(idx);
-  const state = ALL.map((_, k) => new THREE.Vector4(0, 0, 9, k < NZ ? 0 : 2 + k - NZ)), on = { value: 0 }, time = { value: 0 };
+  const state = ALL.map((_, k) => new THREE.Vector4(0, 0, 9, k < NZ ? 0 : 2)), on = { value: 0 }, time = { value: 0 };
   const mat = keepAlpha(new THREE.ShaderMaterial({ uniforms: { ...THREE.UniformsUtils.merge([THREE.UniformsLib.fog]), uZone: { value: state }, uOn: on, uT: time }, vertexShader: VERT(N), fragmentShader: FRAG(round.toFixed(2), lines), fog: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true, toneMapped: false }));
   const m = new THREE.Mesh(g, mat);
   m.name = 'drift zones'; m.visible = false; m.renderOrder = 2; m.matrixAutoUpdate = false;

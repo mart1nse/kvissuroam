@@ -3688,7 +3688,7 @@ async function boot() {
     lost: () => lostMs,                  // (the time the game lost to long frames: the server's race check reads by it)
     // (where another car's timed lap is, for its tag in the online list: Martin 1 Dec 2026, "PIRITA and VELODROME and
     // then some icon which would indicate hotlapping"; the Majoraadi stage's runs have their own group there)
-    hotTrack: (x, z, yaw) => (PARNU ? 'AUDRU' : RAPLA ? 'RAPLA' : HML ? 'AHVENISTO' : HEL ? (VANTAA && rxBox(x, z, 60) ? 'VANTAA' : 'THUNDER') : RIGA ? (speedLap?.here(x, z) ? 'SPEEDWAY' : bikRxWay(x, z, yaw) ? 'BIKERNIEKI RX' : 'BIKERNIEKI') : TALLINN ? (veloOval(x, z) ? 'VELODROME' : TAPA && rxBox(x, z) ? 'TAPA' : 'PIRITA') : stage && Math.hypot(x - 2660, z - 470) < 600 ? '' : VANAMOISA && rxBox(x, z) ? 'VANAMÕISA' : 'TOOMEMÄGI'),
+    hotTrack: (x, z, yaw) => (PARNU ? 'AUDRU' : RAPLA ? 'RAPLA' : HML ? 'AHVENISTO' : HEL ? (VANTAA && rxBox(x, z, 60) ? 'VANTAA' : 'THUNDER') : RIGA ? (speedLap?.here(x, z) ? 'SPEEDWAY' : bikRxWay(x, z, yaw) ? 'BIKERNIEKI RX' : 'BIKERNIEKI') : TALLINN ? (veloOval(x, z) ? 'VELODROME' : TAPA && rxBox(x, z) ? 'TAPA' : 'PIRITA') : stage && Math.hypot(x - 2660, z - 470) < 600 ? '' : VANAMOISA && rxBox(x, z) ? (RX_PRACTICE ? '' : 'VANAMÕISA') : 'TOOMEMÄGI'),
     // (a timed lap or stage run on: its start is told to the server again after a lost connection, multiplayer.js lapMark)
     lapOn: () => !!race?.running || !!velo?.running || !!stage?.running || !!rx?.running || !!speedLap?.running,
     hotlap: () => ((!!race?.running || !!stage?.running || stage?.phase === 'count' || !!velo?.on || !!velo?.running || !!rx?.running || !!speedLap?.running || !!driftRuns?.on) && mode === 'drive') || !!raceMode?.ghost,
@@ -4047,7 +4047,8 @@ async function boot() {
     // short buttons to either circuit's start, straight from the driving screen
     const tp = document.createElement('div');
     tp.id = 'trackpills';
-    if (VANAMOISA && drag) tp.className = 'four';      // (Tartu's four tracks: a phone's MAJORAADI and a computer's ÜLENURME by their mark alone, or the row runs under the lap clock)
+    const vanaPill = VANAMOISA && (!RX_PRACTICE || params.get('vanamoisa') === '1');      // (no button to it while it is a practice track, but with ?vanamoisa=1: Martin, 2 Jan 2027, "It should not be promoted yet")
+    if (vanaPill && drag) tp.className = 'four';      // (Tartu's four tracks: a phone's MAJORAADI and a computer's ÜLENURME by their mark alone, or the row runs under the lap clock)
     // each with its circuit's outline before the name, from the lap's and the stage's own lines (Martin 26 Nov: "a
     // minioutline of the track and stage as an icon before the text"): the lists' marks (trackpick.js), drawn in
     // the button's cyan, left out of what a screen reader says (the name follows)
@@ -4060,7 +4061,7 @@ async function boot() {
       : HML ? `<button data-act="track-toome" title="Ahvenisto circuit, on the main straight">${mark('toome')}<span>AHVENISTO</span></button><button data-act="track-drift" title="Ahvenisto drift layout, in its start box on the main straight (H there: back in it)">${DRIFT_ICON.replace(/ role="img" aria-label="[^"]*"><title>[^<]*<\/title>/, ' aria-hidden="true">')}<span>DRIFT</span></button><button data-act="track-rx" title="Ahvenisto rallycross, on the main straight before the line (H there: back on it)">${mark('rx')}<span class="lg">RALLYCROSS</span><span class="sm">RX</span></button>`
       : TALLINN ? `<button data-act="track-toome" title="Pirita-Kose lap start">${mark('toome')}<span>PIRITA-KOSE</span></button><button data-act="track-velo" title="Pirita velodrome, on its back straight">${mark('velo')}<span>VELODROME</span></button>${TAPA ? `<button data-act="track-rx" title="Tapa autocross, on the start straight (H there: back on it)">${mark('rx')}<span>TAPA</span></button>` : ''}`
       // (the drag strip first, as ÜLENURME with its two lanes, between the TALLINN pill and Toomemägi: Martin 2 Dec 2026)
-      : `${drag ? `<button data-act="track-drag" title="Drag strip at Ülenurme (H there: back on the line)">${DRAG_MARK}<span>ÜLENURME</span></button>` : ''}<button data-act="track-toome" title="Toomemägi lap start">${mark('toome')}<span>TOOMEMÄGI</span></button>${stage ? `<button data-act="track-raadi" title="Majoraadi rally stage start">${mark('raadi')}<span>MAJORAADI</span></button>` : ''}${VANAMOISA ? `<button data-act="track-rx" title="Vanamõisa ringrada, before the start line (H there: back on it)">${mark('rx')}<span>VANAMÕISA</span></button>` : ''}`;
+      : `${drag ? `<button data-act="track-drag" title="Drag strip at Ülenurme (H there: back on the line)">${DRAG_MARK}<span>ÜLENURME</span></button>` : ''}<button data-act="track-toome" title="Toomemägi lap start">${mark('toome')}<span>TOOMEMÄGI</span></button>${stage ? `<button data-act="track-raadi" title="Majoraadi rally stage start">${mark('raadi')}<span>MAJORAADI</span></button>` : ''}${vanaPill ? `<button data-act="track-rx" title="Vanamõisa ringrada, before the start line (H there: back on it)">${mark('rx')}<span>VANAMÕISA</span></button>` : ''}`;
     // (with ?tln=1, the other city a tap away, Martin 28 Nov: "push a button and go from one to another": the page
     // loads again in that city's world and server room, src/city.js goCity) (first in the row, Martin 1 Dec 2026)
     // (a button for each other city: two since Pärnu, ?audru=1)

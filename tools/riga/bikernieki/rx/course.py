@@ -3,7 +3,7 @@
     python3 tools/riga/bikernieki/rx/course.py [look.jpg rgb.tif]
 
 LINE is its middle, corner by corner the way it is driven, read off the air photo of the year it was graded in and set right by the three
-recordings; for each point the half widths to the left and to the right, metres. The real lap is 1,295 m by the works teams' own track sheet.
+recordings; for each point the half widths to the left and to the right, metres; the first bend is laid between its two painted borders (FIRST). The real lap is 1,294 m by the organisers' sheet, this one 1,312.
 Writes src/race/bikrx.json (a point a metre with both borders, as src/race/rxrules.js wants a course; two checkpoints, spawn) and src/world/riga/bikrx-shape.json (both borders at each
 station; ground.py puts the heights in). With a name it draws the course over the photo to look at.
 """
@@ -87,7 +87,27 @@ LINE = [
 ]
 
 
-SPAWN = 1129         # m: where a car is put for the lap, 154 m before the line, ahead of the last hairpin (100 m further back since 30 Dec 2026, Martin)
+# The first bend goes through the loop that the drift course shares with it, not over the short link of LINE (Martin, 2 Jan 2027, of a whole audit of this corner; all three of his
+# recordings drive it so): off the start straight past the pit wall's end, round the near wall's end and north between the kerb of the two greens and the access road. LINE keeps its
+# points over the short link for one reason: every station from the last of FIRST on stays where it was, to the last figure. The two borders here are what is painted and built there, off the
+# photo of 2016 and the drone's film of 2023 laid on it by its white paint; WAY is only where the search for the middle between them begins.
+FIRST = (10, 108)      # the stations of LINE's course between which it lies
+LEFT = [(7907.1, -1523.5), (7904.6, -1529.5), (7902.6, -1532.2), (7899.5, -1532.7), (7893, -1529.8), (7885, -1525.9), (7876.5, -1523.7), (7870, -1523.4), (7864.5, -1524.7), (7860, -1526.9),      # round the pit wall's end, along the painted line before the loop's wall
+        (7856, -1530.1), (7852.6, -1534.3), (7850.2, -1538.8), (7848.6, -1543.8), (7847.7, -1548.7), (7847.6, -1553.5), (7848.5, -1560), (7850.3, -1567.5), (7852, -1574.5), (7853.2, -1580.5), (7853.9, -1587),
+        (7854.3, -1593.8), (7854.9, -1601.2), (7855.3, -1606), (7854.7, -1613.3), (7852.8, -1622.2), (7851.1, -1628.1), (7848.9, -1636.5), (7846.2, -1644.0), (7843.61, -1652.55)]      # over the access road's mouth and along the west wall
+RIGHT = [(7930.6, -1516), (7927.3, -1519.6), (7890.6, -1555.4),                                          # the line slanting over the start straight to the near wall's far end
+         (7884.2, -1552.6), (7878.2, -1550), (7873.7, -1546.6), (7870.1, -1544.9), (7866, -1543.9), (7862.6, -1544.1), (7860.2, -1545.6), (7859.2, -1547.7), (7859.7, -1551),      # the near wall, half a metre off, and its round end
+         (7861.4, -1557.7), (7864.7, -1577.9),                                                            # the lower green's kerb
+         (7865.0, -1584.0), (7865.9, -1588.1), (7868.7, -1607.7),                                         # over the side road's mouth, the upper green's one straight kerb (his yellow line)
+         (7869.4, -1615), (7869.7, -1619.6), (7869.3, -1626.5),                                           # the painted curve over to the stands' side
+         (7866.71, -1635.39), (7865.86, -1637.16), (7865.03, -1638.93), (7864.18, -1640.7), (7863.34, -1642.46), (7862.53, -1644.24), (7861.77, -1646.03), (7861.0, -1647.79), (7860.19, -1649.5),
+         (7859.37, -1651.2), (7858.53, -1652.93), (7857.66, -1654.73), (7856.77, -1656.59), (7855.87, -1658.45), (7854.98, -1660.28), (7854.07, -1662.08), (7853.18, -1663.88), (7852.31, -1665.69),
+         (7851.46, -1667.53)]                                                                             # 0.6 m inside the circuit's own border there, which is the kerb
+WAY = [(7922.3, -1513.1), (7911, -1529), (7899, -1540), (7885, -1539.5), (7870, -1537), (7858, -1535), (7853.5, -1541), (7854.5, -1557), (7858.5, -1577), (7860, -1590), (7861.5, -1607), (7860, -1625),
+       (7855, -1643)]
+
+SPAWN = 1159         # m: where a car is put for the lap, 154 m before the line, ahead of the last hairpin (100 m further back since 30 Dec 2026, Martin)
+CHECKPOINTS = [436, 874]
 
 
 def course():
@@ -105,14 +125,87 @@ def course():
     T = np.roll(P, -1, 0) - np.roll(P, 1, 0)
     T /= np.linalg.norm(T, axis=1)[:, None]
     NR = np.c_[-T[:, 1], T[:, 0]]                 # (x right, z down: to the right of the way driven)
-    return P, W, NR, s[-1]
+    L, R = P - NR * W[:, :1], P + NR * W[:, 1:]
+    return through((L + R) / 2, L, R)
+
+
+def even(p, step):
+    p = np.asarray(p, float)
+    s = np.r_[0, np.cumsum(np.hypot(*np.diff(p, axis=0).T))]
+    a = np.linspace(0, s[-1], max(2, round(s[-1] / step)) + 1)
+    return np.c_[np.interp(a, s, p[:, 0]), np.interp(a, s, p[:, 1])]
+
+
+def soft(p, times):
+    p = p.copy()
+    for _ in range(times):
+        p[1:-1] = (p[:-2] + 2 * p[1:-1] + p[2:]) / 4
+    return p
+
+
+def reach(p, d, line):
+    """Metres from p along d to the line (nan: it is not met)."""
+    a, b = line[:-1], np.diff(line, axis=0)
+    q, den = a - p, d[0] * b[:, 1] - d[1] * b[:, 0]
+    den = np.where(np.abs(den) < 1e-9, 1e-9, den)
+    t, u = (q[:, 0] * b[:, 1] - q[:, 1] * b[:, 0]) / den, (q[:, 0] * d[1] - q[:, 1] * d[0]) / den
+    ok = (u >= -1e-6) & (u <= 1 + 1e-6) & (t > -1.5)
+    return t[ok].min() if ok.any() else np.nan
+
+
+def through(M, L, R):
+    """The course with its first bend through the loop: M, L, R at each station. A middle is moved square to itself until it lies between the two borders."""
+    a, b = FIRST
+    left, right = (soft(even(np.vstack([B[a - 3:a + 1], line, B[b:b + 4]]), 0.5), 6) for B, line in ((L, LEFT), (R, RIGHT)))
+    mid = even(np.vstack([M[a], WAY, M[b]]), STEP)
+
+    def across(mid):
+        q = np.vstack([M[a - 1], mid, M[b + 1]])
+        T = q[2:] - q[:-2]
+        T /= np.linalg.norm(T, axis=1)[:, None]
+        N = np.c_[-T[:, 1], T[:, 0]]
+        d = np.array([[reach(p, -n, left), reach(p, n, right)] for p, n in zip(mid, N)])
+        return N, np.where(d > 30, np.nan, d)
+
+    for k in range(300):                          # (first with the middle itself evened, so it gets round the wall's end whole, then by the distances alone, until it stands square)
+        N, d = across(mid)
+        ok, i = np.isfinite(d).all(1), np.arange(len(mid))
+        d = np.c_[[np.interp(i, i[ok], d[ok, side]) for side in (0, 1)]].T
+        mid = mid + N * gaussian_filter1d((d[:, 1] - d[:, 0]) / 2, 1, mode='nearest')[:, None] * (0.5 if k < 120 else 0.35)
+        mid[0], mid[-1] = M[a], M[b]
+        mid = even(soft(mid, 3) if k < 120 else mid, STEP)
+    N, d = across(mid)
+    assert np.isfinite(d).all()
+    # where it turns tighter than it is wide the stations' ends would fall over one another on the inside: each border's places are evened along it, and the middles between them set 2 m apart again
+    i, sides = np.arange(len(mid)), []
+    whole = np.clip(np.minimum(i, i[::-1]) / 6, 0, 1)
+    for line, p in ((left, mid - N * d[:, :1]), (right, mid + N * d[:, 1:])):
+        s = np.r_[0, np.cumsum(np.hypot(*np.diff(line, axis=0).T))]
+        q = np.array([s[:-1][k] + t for k, t in (foot(v, line) for v in p)])
+        sides.append((line, s, q + whole * (gaussian_filter1d(q, 4, mode='nearest') - q)))
+    u = np.linspace(0, len(mid) - 1, 20 * len(mid))
+    on = lambda u: [np.c_[[np.interp(np.interp(u, i, q), s, line[:, k]) for k in (0, 1)]].T for line, s, q in sides]
+    far = np.r_[0, np.cumsum(np.hypot(*np.diff(sum(on(u)) / 2, axis=0).T))]
+    l, r = on(np.interp(np.linspace(0, far[-1], len(mid)), far, u))
+    wide, step = np.hypot(*(r - l).T), [np.hypot(*np.diff(e, axis=0).T).min() for e in (l, r)]
+    print(f'first bend: {len(mid)} stations of {far[-1] / (len(mid) - 1):.3f} m for {b - a + 1}, {wide.min():.1f} to {wide.max():.1f} m wide, its borders\' least steps {step[0]:.2f} and {step[1]:.2f} m')
+    put = lambda old, new: np.vstack([old[:a], new, old[b + 1:]])
+    return put(M, (l + r) / 2), put(L, l), put(R, r)
+
+
+def foot(p, line):
+    """The piece of the line nearest to p, and the metres along it."""
+    a, v = line[:-1], np.diff(line, axis=0)
+    far = np.hypot(*v.T)
+    t = np.clip(((p - a) * v).sum(1) / far ** 2, 0, 1)
+    k = int(np.argmin(np.hypot(*(a + v * t[:, None] - p).T)))
+    return k, t[k] * far[k]
 
 
 def main():
-    P, W, NR, length = course()
-    L, R = P - NR * W[:, :1], P + NR * W[:, 1:]
-    M, hw = (L + R) / 2, W.sum(1) / 2
-    n = len(P)
+    M, L, R = course()
+    hw = np.hypot(*(R - L).T) / 2
+    n = len(M)
     far = np.hypot(*(np.roll(M, -1, 0) - M).T).sum()
     v, b = np.roll(M, -3, 0) - M, M - np.roll(M, 3, 0)
     turn = np.arctan2(b[:, 0] * v[:, 1] - b[:, 1] * v[:, 0], (b * v).sum(1))
@@ -130,7 +223,7 @@ def main():
             print(f"  {'R' if turn[q].mean() > 0 else 'L'} point {start % n}-{j % n}, tightest {rad[q].min():.0f} m at {tuple(np.round(M[q[rad[q].argmin()]]).astype(int))}")
             start = None
     fine = lambda V: np.round(metres(V), 2).tolist()
-    lap = {'name': 'Bikernieki RX', 'length': round(float(far), 1), 'pts': fine(M), 'L': fine(L), 'R': fine(R), 'finish': 0, 'checkpoints': [428, 856], 'spawn': SPAWN}
+    lap = {'name': 'Bikernieki RX', 'length': round(float(far), 1), 'pts': fine(M), 'L': fine(L), 'R': fine(R), 'finish': 0, 'checkpoints': CHECKPOINTS, 'spawn': SPAWN}
     json.dump(lap, open(f'{ROOT}/src/race/bikrx.json', 'w'), separators=(',', ':'))
     f = f'{ROOT}/src/world/riga/bikrx-shape.json'
     was = json.load(open(f)) if os.path.exists(f) else {}

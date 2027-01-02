@@ -1,0 +1,60 @@
+"""The corner that four tracks share at Biķernieki: where its kerbs, walls, painted lines and tarmac really are (README.md, "The shared corner").
+
+The circuit leaves its last bend here and goes down the start straight, the rallycross comes up it, turns off into the loop and goes north, the drift course
+comes in from the north and goes round the same loop the other way. Every tool that sets something down here reads it off this list, so that all of them mean
+one ground (Martin, 2 Jan 2027: "have a holistic view of having all these disciplines implemented in this one location").
+
+Map metres (x east, z south). Measured on the air photo of 2016 and on the drone's film of 2023, which was laid on that photo by its white paint (49 marks, left
+over 0.2 m on average), and held against the recordings of 2026 and of three rallycross weekends: within about half a metre. All for looking at only.
+"""
+import numpy as np
+
+# ---- kerbs, along their road side
+TIP = [(7868.7, -1607.7), (7865.9, -1588.1)]                    # the upper green's: one straight line, north to south
+LOWER = [(7864.7, -1577.9), (7861.4, -1557.7)]                  # the lower green's west side
+LOWER_NE = [(7880.4, -1576.0), (7882.4, -1575.8), (7884.1, -1575.1), (7885.3, -1574.4), (7886, -1573.7), (7887.1, -1571.5), (7888, -1570.1), (7889.3, -1566.9)]      # and round its corner on the start straight
+ENTRY = [(7838.3, -1661.7), (7843.1, -1651.4), (7847.2, -1642.5)]                 # on the west, where the last bend lets the cars out
+STRIP = [(7851.7, -1586.6), (7852.05, -1582.7), (7851.8, -1578.8), (7850.9, -1574.5), (7850.0, -1570.6), (7848.9, -1567), (7848.2, -1563.5), (7847.3, -1560), (7846.6, -1556.5), (7846.2, -1554)]       # at the foot of the loop's wall
+
+# ---- white paint
+WEST = [(7847.2, -1643.1), (7849.2, -1636.5), (7850.3, -1632.5), (7851.1, -1628.1), (7852.8, -1622.2), (7854.7, -1613.3), (7855.3, -1606), (7854.9, -1601.2), (7854.2, -1593.8)]      # from the entry kerb's end to the access road
+NORTH = [(7866.1, -1637.2), (7868.4, -1631.9), (7869.3, -1626.5), (7869.7, -1619.6), (7869.4, -1615), (7868.8, -1610.8)]                       # from the stands' kerb over to the upper green's
+ARC = [(7865.9, -1588.1), (7863.9, -1582.6), (7861.6, -1577.2), (7859.3, -1571.5), (7857.5, -1566), (7856.25, -1560), (7855.3, -1554), (7855, -1549.5), (7855.8, -1546.3), (7858, -1542.5), (7860.2, -1540.7), (7863, -1539.25),
+       (7868, -1537.5), (7873.7, -1536.6), (7880.8, -1537.4), (7888.5, -1541), (7894, -1544), (7895.4, -1546), (7895.5, -1547.8)]                # the drift's inside, round the loop
+INNER = [(7846.2, -1554), (7847.5, -1550), (7847.9, -1546), (7849, -1541.5), (7850.75, -1536.5), (7853.5, -1532), (7856.5, -1528.5), (7860, -1525.75), (7866, -1523), (7872.5, -1521.1), (7879, -1521.1), (7882, -1521.6),
+         (7885.5, -1523.1), (7891, -1526.25), (7896, -1529.5), (7899.5, -1534.25), (7902.25, -1541.5), (7903.5, -1550.2)]                         # its outside, along the wall
+
+# ---- the upper green: a point of bare sandy earth in the north, lawn south of it, its south side along the mouth of the old paddock road
+UPPER = [(7869.3, -1608.9), (7868.7, -1607.7), (7865.95, -1588.4), (7866.1, -1587.0), (7867.0, -1586.1), (7868.6, -1585.7), (7881.5, -1584.5)]
+
+# ---- walls and tyres, each along its foot on the road's side. (In the drone's film their tops lean up to two metres away from the camera: the foot is where the dark line is.)
+HEAD = [(7848.1, -1598.8), (7850, -1593.8), (7851.1, -1590.6), (7851.7, -1587.2)]                # tyres under a belt, before the first of the loop's wall
+WALL = [(7851.3, -1587.2), (7851.35, -1582.7), (7851.1, -1578.7), (7850.2, -1574.5), (7849.3, -1570.6), (7848.3, -1567), (7847.4, -1564), (7846.6, -1561), (7845.9, -1557.5), (7845.6, -1553.5), (7845.65, -1550), (7846.1, -1546.5),
+        (7847, -1542), (7848, -1539), (7849.25, -1536), (7850.75, -1533.25), (7852.5, -1530.75), (7854.5, -1528.75), (7856.5, -1526.9), (7858.8, -1525.2), (7861.5, -1523.7), (7864.5, -1522.4), (7868, -1521), (7872, -1520.1),
+        (7876, -1519.8), (7880, -1519.8), (7883, -1520.2), (7886, -1521.1), (7889.5, -1523), (7892.5, -1524.9), (7895.3, -1527), (7897.8, -1529.5), (7899.8, -1532.2), (7901.6, -1535.2), (7903, -1538.6), (7904, -1542.4),
+        (7904.6, -1546.5), (7904.8, -1550.5), (7904.6, -1554.5), (7904.1, -1558.6)]                 # the loop's, concrete, the last of it out over the start straight for the drift cars alone
+NEAR = [(7888.4, -1556.4), (7886, -1554.75), (7882.5, -1552.9), (7879.5, -1551.75), (7876, -1550.1), (7872.5, -1546.9), (7869, -1545.1), (7866, -1544.75), (7863, -1545), (7860.9, -1546.4)]                  # between the lower green and the loop
+SOUTH = [(7873.5, -1543.5), (7880, -1543.4), (7891, -1544.2)]                                      # the other two sides of the place where the crowd of a drift weekend stands
+EAST = [(7888.8, -1556.4), (7893.4, -1549.6), (7891.2, -1544.3)]
+TYRES = [(7837.3, -1660.2), (7842.0, -1650.2), (7846.5, -1641.0), (7848.85, -1636.4), (7849.95, -1632.4), (7850.75, -1628.0), (7852.45, -1622.1), (7853.95, -1615.3)]         # the west side's, from the entry kerb on
+BLOCK = [(7854.55, -1611), (7854.95, -1606), (7854.75, -1603.2)]                                    # its thick end
+ROW = [(7854.5, -1602.6), (7854.15, -1599), (7853.9, -1596)]                                        # and a low row that closes it, at the access road's mouth
+
+# ---- the tarmac between all of it, which the tools even as one: from the start straight's far side over the mouth and the loop to its wall
+FLOOR = [(7868.8, -1611), (7866, -1588), (7868, -1585.5), (7881.5, -1584.5), (7890, -1567), (7888, -1556.5), (7897, -1538), (7909, -1514), (7921, -1519), (7904.9, -1550)] + WALL[-3:10:-1] + STRIP[::-1] + [(7852.7, -1594.2), (7854.9, -1601.2), (7855.3, -1606), (7854.7, -1613.3), (7852.8, -1622.2), (7851.1, -1628.1), (7848.9, -1636.5), (7857, -1641), (7864, -1629)]
+
+
+def dense(line, step=0.5):
+    """A point every `step` metres of a line."""
+    p = np.asarray(line, float)
+    s = np.r_[0, np.cumsum(np.hypot(*np.diff(p, axis=0).T))]
+    a = np.linspace(0, s[-1], max(1, round(s[-1] / step)) + 1)
+    return np.c_[np.interp(a, s, p[:, 0]), np.interp(a, s, p[:, 1])]
+
+
+def soft(line, step=0.5, times=6):
+    """The same line with its corners eased, its ends where they are."""
+    p = dense(line, step)
+    for _ in range(times):
+        p[1:-1] = (p[:-2] + 2 * p[1:-1] + p[2:]) / 4
+    return p

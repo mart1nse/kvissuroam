@@ -5,7 +5,10 @@
 The laser flew in 2016, a year before the track was opened: its ground there is the old paddock roads, the sand somebody had begun to lay and an
 old bank. Across each station the surface is one even slope from border to border, its height and tilt the laser's, evened along the lap (BANK
 metres), with the one jump both recordings fly over put on the long straight (JUMP); it goes on level for BESIDE metres past the borders and
-eases into the land over FADE more. On the circuit's own tarmac nothing changes, to the last figure: its laps were driven on that ground.
+eases into the land over FADE more. On the circuit's own tarmac nothing changes, to the last figure: its laps were driven on that ground. But for one place,
+where the circuit's start straight, this course and the drift's loop lie in one another (../corner.py): a gutter ran there at the foot of the old pit wall, which is out of the way
+now for all but a timed lap of the circuit, and cars cross it at speed. The tarmac between them is evened as one (`corner`), some centimetres of the straight's last
+two metres with it.
 What a wheel is on is tarmac there (the pale part's lower grip is src/race/bikrxgrip.js), no tree stands within CLEAR metres of it.
 Works from the squares as they were before (rxframe.BASE) and writes only inside its own outline into the squares as they are now, so a second run
 changes nothing and the neighbours' work stays. Then ground.py's band() is made again. Then paint.py here.
@@ -22,10 +25,11 @@ from scipy import ndimage
 import rxframe as X
 from rxframe import F, RX, smooth
 
+import corner as C
 import ground as G
 
 BESIDE, FADE, CLEAR, BANK = 2.2, 4.0, 4.5, 14.0
-JUMP = (692.0, 716.0, 721.0, 752.0, 1.55)        # m along: its foot, its crest from and to, its far foot; how high
+JUMP = (722.0, 746.0, 751.0, 782.0, 1.55)        # m along: its foot, its crest from and to, its far foot; how high
 HN, SN, DN, Q, OFF, S, G0 = G.HN, G.SN, G.DN, G.Q, G.OFF, G.S, G.G0
 
 
@@ -53,6 +57,55 @@ def surface(H, x0, z0):
     return c + jump(np.arange(RX.N) * 2.0), k * (1 - 0.8 * (jump(np.arange(RX.N) * 2.0) > 0)), y.mean(1)
 
 
+OPEN = [(3467.0, 3512.0), (3566.0, 3598.0)]      # m along the circuit: where no wall stands between it and the corner's other tracks for good, over the access road and the old pit wall's first bays
+GUTTER = [(7893.6, -1552.0), (7902.6, -1529.0)]  # the low line at that wall's foot
+BACK = [(7838, -1662), (7860, -1662), (7899, -1580), (7899, -1520), (7890, -1500), (7838, -1500)]      # where the squares first go back to what they were: until 2 Jan 2027 the course went over the short link between the greens (the stands' side past it is ../../between's)
+
+
+def corner(new, gx, gz):
+    """The tarmac that the three tracks share, evened as one: the smallest bends (second differences both ways and across) for the least change."""
+    from scipy import sparse
+    from scipy.sparse import linalg
+    floor = shapely.Polygon(C.FLOOR).buffer(0).union(X.outline(1.0).intersection(shapely.Polygon(C.FLOOR).buffer(6).buffer(0)))
+    m, _, out = F.of(gx, gz, 40.0)
+    out = np.where(np.isfinite(out), out, 40.0)
+    apart = np.zeros(gx.shape, bool)
+    for a, b in OPEN:
+        apart |= (m > a) & (m < b) & (out > -2.5)
+    free = shapely.contains_xy(floor.buffer(1.5), gx, gz) & ((out > 1.8) | apart)
+    line = shapely.LineString(GUTTER)
+    low = np.array([line.distance(shapely.Point(x, z)) if f else 99.0 for x, z, f in zip(gx.ravel(), gz.ravel(), free.ravel())]).reshape(gx.shape)
+    keep = np.where(free, 0.12 + 0.88 * smooth((low - 2.5) / 3.0), 0)
+    at = np.full(gx.shape, -1)
+    at[free] = np.arange(free.sum())
+    R, K, V, rhs, n = [], [], [], [], 0
+    for rows, cols, f in (((0, 0, 0), (-1, 0, 1), (1, -2, 1)), ((-1, 0, 1), (0, 0, 0), (1, -2, 1)), ((0, 0, 1, 1), (0, 1, 0, 1), (1.4, -1.4, -1.4, 1.4))):
+        j, i = np.nonzero(ndimage.binary_dilation(free, iterations=1))
+        ids = np.array([at[j + a, i + b] for a, b in zip(rows, cols)])
+        known = np.array([np.where(free[j + a, i + b], 0, new[j + a, i + b]) * c for a, b, c in zip(rows, cols, f)]).sum(0)
+        some = (ids >= 0).any(0)
+        ids, known = ids[:, some], known[some]
+        for k, c in zip(ids, f):
+            o = k >= 0
+            R.append(n + np.nonzero(o)[0])
+            K.append(k[o])
+            V.append(np.full(o.sum(), float(c)))
+        rhs.append(-known)
+        n += ids.shape[1]
+    w = np.sqrt(keep[free])
+    R.append(n + np.arange(len(w)))
+    K.append(np.arange(len(w)))
+    V.append(w)
+    rhs.append(w * new[free])
+    A = sparse.csr_matrix((np.concatenate(V), (np.concatenate(R), np.concatenate(K))), shape=(n + len(w), len(w)))
+    b = np.concatenate(rhs)
+    done = new.copy()
+    done[free] = linalg.spsolve((A.T @ A).tocsc(), A.T @ b)
+    on = free & (out < 0)
+    print(f'corner: {int(free.sum())} nodes, most moved {np.abs(done - new).max() * 100:.0f} cm; on the circuit\'s own tarmac {int(on.sum())}, most {np.abs(done - new)[on].max() * 100:.0f} cm')
+    return done
+
+
 def main():
     H, x0, z0 = grid(lambda n: X.base(f'public/data/riga/sec/{n}.kvs'))
     c, k, was = surface(H, x0, z0)
@@ -70,6 +123,7 @@ def main():
     w = smooth(1 - (out[ok] - BESIDE) / FADE) * smooth((apart - 1.8) / 4.0) * ~shapely.contains_xy(X.speedway(), gx[ok], gz[ok])
     new = H.copy()
     new[ok] += w * (y - H[ok])
+    new = corner(new, gx, gz)
     new = np.round((new - OFF) / Q) * Q + OFF
     rd = lambda A, p: ndimage.map_coordinates(A, [(p[:, 1] - z0) / 2, (p[:, 0] - x0) / 2], order=1)
     up = np.gradient(ndimage.gaussian_filter1d(rd(new, RX.M), 1, mode='wrap')) / 2 * 100
@@ -88,13 +142,15 @@ def main():
         path = f'{F.RIGA}/sec/{n}.kvs'
         r = gzip.open(path).read()
         b = gzip.decompress(X.base(f'public/data/riga/sec/{n}.kvs'))
-        old = np.frombuffer(r, '<u2', HN * HN, 32).reshape(HN, HN)
+        old, first = (np.frombuffer(a, '<u2', HN * HN, 32).reshape(HN, HN) for a in (r, b))
         mine = new[off:off + HN] != H[off:off + HN]
-        hq = np.where(mine, np.round((new[off:off + HN] - OFF) / Q), old).astype('<u2')
+        hq = np.where(mine, np.round((new[off:off + HN] - OFF) / Q), np.where(shapely.contains_xy(shapely.Polygon(BACK), gx[off:off + HN], gz[off:off + HN]), first, old)).astype('<u2')
         o = 32 + HN * HN * 2
-        sur = np.frombuffer(r, 'u1', SN * SN, o).reshape(SN, SN).copy()
+        sur, was_ = (np.frombuffer(a, 'u1', SN * SN, o).reshape(SN, SN).copy() for a in (r, b))
         cx, cz = np.meshgrid(X0 + np.arange(SN) + 0.5, Z0 + np.arange(SN) + 0.5)
         apart = (F.of(cx, cz, 30.0)[2] > 0.5) & ~shapely.contains_xy(X.speedway(), cx, cz)
+        back = shapely.contains_xy(shapely.Polygon(BACK), cx, cz)
+        sur[back] = was_[back]
         for kind, v in (('earth', 3), ('sand', 2), ('gravel', 2), ('paved', 1)):
             if not ground[kind].is_empty:
                 sur[apart & shapely.contains_xy(ground[kind], cx, cz)] = v

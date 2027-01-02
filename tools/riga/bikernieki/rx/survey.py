@@ -5,8 +5,8 @@ rx/plan.py makes the game's list of it."""
 
 # side, from, to, how far out it begins, how wide, how high at its back, metres a block, look, level behind it
 KERBS = [       # (a tenth figure: over how many metres it widens from a narrow beginning)
-    # (the shared corner: the pit wall's nose, the end of the wall inside the loop, the two greens' west sides, and where the circuit's last bend comes out)
-    ('L', 52.5, 68.5, 0.0, 1.15, 0.06, 1.0, 'redwhite', 0, 6), ('R', 113, 127, 0.0, 0.6, 0.05, 1.0, 'redwhite', 0), ('R', 136, 156, 0.0, 0.8, 0.06, 1.0, 'redwhite', 0), ('R', 166, 186, 0.0, 0.85, 0.07, 1.0, 'redwhite', 0),
+    # (the shared corner: the pit wall's nose, its blocks between the white line and the black wall's foot, the end of the wall inside the loop, the two greens' west sides, and where the circuit's last bend comes out)
+    ('L', 49.5, 65.5, 0.0, 0.75, 0.06, 1.0, 'redwhite', 0, 4), ('R', 113, 127, 0.0, 0.6, 0.05, 1.0, 'redwhite', 0), ('R', 136, 156, 0.0, 0.8, 0.06, 1.0, 'redwhite', 0), ('R', 166, 186, 0.0, 0.85, 0.07, 1.0, 'redwhite', 0),
     ('L', 225, 250.5, 0.0, 1.35, 0.12, 2.02, 'redwhite', 0),
     ('L', 309, 345, 0.0, 0.85, 0.07, 1.0, 'redwhite', 0), ('R', 352, 381, 0.0, 0.7, 0.05, 1.0, 'worn', 0), ('R', 426, 466, 0.0, 0.75, 0.05, 1.0, 'worn', 0),
     ('L', 466, 511, 0.0, 0.9, 0.07, 1.0, 'redwhite', 0), ('R', 956, 989, 0.0, 0.85, 0.07, 1.0, 'redwhite', 0), ('R', 1090, 1117, 0.0, 0.85, 0.07, 1.0, 'redwhite', 0),

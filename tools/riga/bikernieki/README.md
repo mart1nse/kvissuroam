@@ -241,8 +241,9 @@ other way, and the gates to the speedway lie across the road.
   The west side is the rallycross's own since that day too (he, with three more recordings: "review and chekc if it looks right now"): in all three there is lawn west of the loop's road, no crowd, no long tyres, and the printed wall
   goes straight on over that lawn (`RXWALL`, `TONGUE` in `corner.py`). What of a set a car may knock over (the lounge, tents, flags) is met while its set stands and no longer (`given` in `bikswitch.js`, `off` of a
   `world.giveWay` list). Its course, borders and length are as they were.
-  Its first corner too, by the pits (the same day; he, with pictures: "frist corner turnign left looks different in vids"): one smooth black wall with big round signs runs before the pit wall's last stretch and round past its
-  end (`BLACK` in `corner.py`, `rxblack` in `blender/packs.py`; its end solved out of two frames' cameras to a metre), the tall fence goes on behind it, the kerb begins at its end and widens round the point (a kerb's tenth
+  Its first corner too, by the pits (the same day; he, with pictures: "frist corner turnign left looks different in vids"): one smooth black wall with big round signs runs before the pit wall's last stretch and straight on past
+  its end (`BLACK` in `corner.py`, `rxblack` in `blender/packs.py`), a metre off the white line with the kerb at its foot, and ends beside the kerb's tip (he, with four more pictures: "there is a longish gap between wall Nd inside
+  kerb": the wall had turned away five metres early), the tall fence goes on behind it, the kerb widens from a narrow beginning (a kerb's tenth
   figure in `rx/survey.py`), and between it and the loop's wall (`OPEN`) it is open tarmac back to the lane behind the pits, where the photo of 2016 has lawn (a `paved` area in `survey/sec6.json`: no tile painted).
   And the wall at the apex of its first S (the same day; he, with eight pictures: "it is a straight wall with a specifc endign in the apex ... pay special attention to the tire wall shape and location in the apex"):
   the drift's near wall, which bends round the loop, is away in a rallycross and a dead straight one of 40 m stands there (`STRAIGHT` in `corner.py`, off the widest picture, its camera solved by the lower green's corners

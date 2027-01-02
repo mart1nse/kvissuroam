@@ -165,7 +165,7 @@ run('rxnear', 1, C.SECOND, set_='rx', circuit=-99, rx=0.5, lane=-99); run('rxwat
 # ---- kerbs that are on nobody's border, each along a line of its own: [line, side, width, height, a block's length, look, its top level]
 for line, side, wide, top in ((C.STRIP[:-3] + C.STRIP_END, 1, 0.5, 0.03), (C.LOWER_NE, 1, 0.6, 0.05), (C.FLAT, 1, 0.45, 0.02)): out['kerbs'].append([[r2(v) for v in C.soft(line, 0.5, 4)[::2].reshape(-1)], side, wide, top, 1.0, 'redwhite', 0])
 # ---- white paint, 12 cm wide, as the corner has it (../rx/plan.py and the circuit leave their own borders out here)
-for line in (C.EDGE, C.NORTH, [(7876.5, -1543.1), (7897, -1544.2)], C.LOWER_LINE, C.ACROSS, C.TAIL, C.beside(C.NEAR[:-3], 0.2), *C.ACCESS): out['lines'].append(['white', 0.12, [r2(v) for v in (C.soft(line, 1.0, 2) if len(line) > 2 else C.dense(line, 2.0)).reshape(-1)]])
+for line in (C.EDGE, C.NORTH, [(7876.5, -1543.1), (7897, -1544.2)], C.LOWER_LINE, C.ACROSS, C.TAIL, C.PAINT, *C.ACCESS): out['lines'].append(['white', 0.12, [r2(v) for v in (C.soft(line, 1.0, 2) if len(line) > 2 else C.dense(line, 2.0)).reshape(-1)]])
 # sprayed anew for the event, whole and soft (src/world/riga/bikrx.js draws both looks out of one picture, blender/loopmarks.py `spray`): round the loop's inside and the clipping zone's two closing lines
 # ('sprayed'), and the zone's own line, its wall on the right ('zone'), beside whose end tyres dragged the wet paint off. And two yellow angles and a bar the teams' measuring left beside its east end.
 flat = lambda l: [r2(v) for v in np.asarray(l, float).reshape(-1)]

@@ -102,7 +102,10 @@ vec3 light(vec4 t) {
 // where no one way leads, the leaves of a crown, the picture stays as drawn. The average is of the squares: the screen's own
 // figures left a bright tube beaded, light itself (five times a white wall) left the teeth in its faint outer edge. All of it
 // in the round's own small writes: the paint's program, which every pixel of a car runs, is what it was.
-vec4 squared(vec4 t) { return vec4(t.rgb * t.rgb, t.a); }
+// And a pixel counts by its cover (2 Jan 2027, Martin, of the clouds in a boot lid: "check also the edges of the clouds, they seem a bit off"):
+// the picture's colour comes times its cover, and squared without regard to that, an edge before the sky, half of it a hole, came
+// out 1.4 times too bright, which the tone curve turned round makes a white: white crumbs along every cloud and crown.
+vec4 squared(vec4 t) { return vec4(t.rgb * t.rgb / max(t.a, 0.004), t.a); }
 vec2 mark(vec4 t) { return vec2(dot(t.rgb, vec3(0.3, 0.59, 0.11)), t.a); }
 vec4 evened(vec3 d) {
   vec4 t = textureLod(tWorld, d, uRead);
@@ -134,7 +137,7 @@ vec4 evened(vec3 d) {
     sum += (squared(textureLod(tWorld, p + to, uRead)) + squared(textureLod(tWorld, p - to, uRead))) * w;
   }
   sum /= 4.898;
-  return mix(t, vec4(sqrt(sum.rgb), sum.a), sure);
+  return mix(t, vec4(sqrt(sum.rgb * sum.a), sum.a), sure);
 }
 #endif
 #ifdef SKYLINE

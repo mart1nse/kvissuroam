@@ -1406,7 +1406,8 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
     is written once more at its own 256 pixels, averaged along its edges and hardly across them, and the two sharp levels are read from that: a
     round's writes 84 to 102 ms on the software card, where a frame is some 800 and a round takes 15 frames or more; no program and no
     drawing of the scene more, 1.5 MB on a computer's card. Never in the paint's own program, which every pixel of a car
-    runs. Not a phone: its sharp levels are half as fine, and the teeth there are those levels' own pixels.
+    runs. A look's sky is a hole and its colours come times their cover, so whatever averages a look's pixels counts each by its cover: squared without it,
+    every cloud and crown had white crumbs along its edge (2 Jan 2027, Martin: "check also the edges of the clouds"). Not a phone: its sharp levels are half as fine, and the teeth there are those levels' own pixels.
   - A car that stands still begins no new round until it has gone 0.3 m, or two seconds have passed (16 Dec 2026, the
     night's optimizations: `STILL_EVERY` in `src/reflect.js`): at the grid, the garage's door or a stop the round's
     drawings went on four times a second for the same picture.

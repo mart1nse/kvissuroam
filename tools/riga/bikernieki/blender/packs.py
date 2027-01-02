@@ -9,7 +9,7 @@ Baked with the drift course's own things by drift.py; every word on a cloth is m
     dmthina to d 2.5  a thin white wall, a red and white foot, print on it
     dmprinta, b  2.5  the rallycross's own cloth, the blue of its walls, hung before whatever wall stands there
     rxnear       2.5  the rallycross's straight wall at the apex of its first S: smooth black sheets, two rows of tyres half a tyre apart, a row of pale concrete behind, 1.5 m deep
-    rxnearend    2.7  its end at the apex: no concrete, three rows of tyres in tight belt, a white panel with a red foot on the corner the cars cut
+    rxnearend    2.7  its end at the apex: no concrete, three rows of tyres in tight belt, a white sheet with a red foot bent round the corner the cars cut
     dmblock, dmblock2, dmend   the thick block at the road's narrowest place, the small one before that, the near wall's end
     rxblack      2.5  the smooth black wall at the rallycross's first corner, a big pale sign of our own in the middle of each bay
     dmmarquee    a white hall of cloth, 12 by 12 m, by the access road
@@ -155,9 +155,24 @@ def _straight(k, near):
         for i in range(4):
             low = 0.05 * r.random() if r.random() < 0.3 else 0.0; u = -1.25 + 0.625 * (i + (0.5 if row == 0 else 0.0))
             tyre(k, u + 0.012 * (r.random() - 0.5), 0.345 + 0.54 * row, H - 0.185 - low, 0.308, 0.2, 710 + row * 7 + i, 9, None, BLACKS[int(r.random() * 4)], top=True, tread=False, tilt=((r.random() - 0.5) * 0.05, (r.random() - 0.5) * 0.05))
+def _edging(k, near, u, v, r, along, back):
+    """The white sheet bent round the corner the cars cut (at u, v; round by r): so far along the face, so far across the end, under the tyres' rim; a red foot, a thin dark blue hem on the face."""
+    P = [(u - r - along, v, 0, -1), (u - r - along + 0.045, v, 0, -1), (u - r - along / 2, v, 0, -1)]; n = 7 if near else 3
+    P += [(u - r + r * math.sin(a), v + r - r * math.cos(a), math.sin(a), -math.cos(a)) for a in (math.pi / 2 * i / n for i in range(n + 1))] + [(u, v + r + back * 0.5, 1, 0), (u, v + r + back, 1, 0)]
+    crease = lambda i, y: 0.006 * math.sin(i * 2.1 + y * 7) if near and 1 < i < len(P) - 1 else 0.0
+    Q = lambda i, y, off=0.022: (P[i][0] + P[i][2] * (off + crease(i, y)), P[i][1] + P[i][3] * (off + crease(i, y)), y)
+    ys = (UNDER, 0.075, 0.19, 0.44, 0.7, 0.915) if near else (UNDER, 0.19, 0.915)
+    for i in range(len(P) - 1):
+        a, b = P[i], P[i + 1]; N = [(a[2], a[3], 0), (b[2], b[3], 0), (b[2], b[3], 0), (a[2], a[3], 0)]
+        for y0, y1 in zip(ys, ys[1:]):
+            red = y1 <= 0.19; col = lambda q, y: soft(mixed(0x1c2450 if i == 0 else 0xb8392f if red else 0xe9e7e0, DUSTY, clamp(0.34 * (1 - y / 0.3) + 0.1 * noise(q * 0.8, y * 4, 31)) if near else 0.05))
+            k._smooth('paint', [Q(i, y0), Q(i + 1, y0), Q(i + 1, y1), Q(i, y1)], N, [col(i, y0), col(i + 1, y0), col(i + 1, y1), col(i, y1)])
+        if near: k.face('paint', [Q(i, 0.915), Q(i + 1, 0.915), Q(i + 1, 0.915, -0.02), Q(i, 0.915, -0.02)], 0xdad8d1, UP)       # (its upper edge)
+    if near:
+        for i, o in ((0, (-1, 0, 0)), (len(P) - 1, (0, 1, 0))): k.face('paint', [Q(i, UNDER), Q(i, 0.915), Q(i, 0.915, -0.02), Q(i, UNDER, -0.02)], 0x8f8d88, o)
 def _apex(k, near):
     pack(k, -1.345, 1.33, 0.0, 1.95, 0.95, 4, 3, 173, near, bolts=False, r=0.3)
-    k.box('paint', 1.325, 1.36, 0.02, 0.72, 0.17, 0.93, 0xe9e7e0, skip=''); k.box('paint', 1.325, 1.364, 0.015, 0.725, UNDER, 0.17, 0xb8392f, skip='b')
+    _edging(k, near, 1.33, 0.0, 0.3, 0.52, 0.62)
 def _end(k, near):
     pack(k, -1.15, 0.5, 0.0, 0.74, 0.95, 3, 1, 157, near); faced(k, 'white', -1.14, 0.5, *BARE, 0.95, 9, near=near, y0=0.06)
     faced(Turned(k, lambda u, v: (v - 1.15, -u)), 'white', -0.74, 0.0, *BARE, 0.95, 4, near=near, y0=0.06)          # (round onto the side a driver comes along)

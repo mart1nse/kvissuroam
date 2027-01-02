@@ -8,6 +8,7 @@ import LOOSE from './loose.json';
 import { planWorld, standFirm } from '../placeplan.js';
 import { layAreas } from '../tln/remasterkit.js';
 import { askTamme } from './tammeground.js';
+import { eastGardens } from './eastgardens.js';
 
-export const tartuPlacesWorld = (world) => planWorld(AREAS, PLAN, world, LOOSE);
+export const tartuPlacesWorld = (world) => { eastGardens(); return planWorld(AREAS, PLAN, world, LOOSE); };
 export const createTartuPlaces = (scene, world, o) => layAreas(AREAS, scene, world, { dir: 'tartu/bake/', loose: LOOSE, bays: (name) => PLAN[name].bays, firm: (name, e) => standFirm(PLAN[name], e, world), before: { tamme: askTamme, tammeplats: askTamme, tammekyljed: askTamme, tammelaas: askTamme }, ...o });

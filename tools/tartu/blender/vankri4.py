@@ -1,4 +1,4 @@
-"""Vankri tee 29 to 52, and five houses newer than the survey, seen on the newest air photo alone, east of Tartu (2 Jan 2027; eastkit.py says how it is made and measured). Walls that no photo shows have guessed windows.    python vankri4.py (bpy 5.3.1, 3 s)"""
+"""Vankri tee 29 to 52, east of Tartu (2 Jan 2027; eastkit.py says how it is made and measured). Walls that no photo shows have guessed windows.    python vankri4.py (bpy 5.3.1, 3 s)"""
 from eastkit import East, Site
 
 S = Site('vankri4', (8815, 3885), 0.0); E = East(S); W = 0xe9e7df

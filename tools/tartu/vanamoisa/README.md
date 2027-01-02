@@ -26,7 +26,7 @@ of the race. The film, its frames, the research pages and the photographs are fo
 Python with numpy, scipy, shapely; `common.py` has the frame (x = E - 657800, z = 6477150 - N, y = height - 34).
 1. `course.py` the course itself: `src/race/vanamoisa.json` and what the game draws its tarmac from. A wish about the line is a knot in it.
 2. `ground.py` the ground under it: the lap's own heights and tilt, easing out into what is there. Not twice on the same squares.
-3. `tidy.py` what stood on it: trees, plants, fences, walks, lamps and signs within reach of the tarmac.
+3. `tidy.py` what stood on it: trees, plants, fences, walks, lamps and signs within reach of the tarmac. Then `stumps.py` (a minute): the unseen trunks of trees taken off the list, in all the squares of the east.
 4. `python3 tools/race/track-woods.py vanamoisa`, the floor of woods and fields along it.
 5. `node tools/roadside-dump.mjs tartu <dump.json>`, then `python3 -I tools/bake/roadwear.py city=tartu dump=<dump.json>`: today's broken road edges keep off it.
 6. `<bpy python> tools/tartu/blender/vanamoisa.py` what stands beside it, then `side.py`, which says where each thing stands (`src/world/tartu/vanamoisaplan.js`).

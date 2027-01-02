@@ -19,6 +19,7 @@ from scipy.spatial import cKDTree
 from common import DATA, lap, squares
 
 CHECK = 'check' in sys.argv[1:]
+RUIN = 7.0                                                           # metres kept free of the ruin's walls: cars run wide in Põvvatu kurv
 P, W, N = lap()
 TREE = cKDTree(P)
 
@@ -78,8 +79,8 @@ def vectors():
     for w in v['walls']:
         a = np.array(w, float)
         if a[:, 0].max() > 7300 and a[:, 1].min() > 2950 and a[:, 1].max() < 4500:
-            s = cut_line(w, 3.2)
-            if s != [w] and min(out(a[i] + (a[i + 1] - a[i]) * t)[0] for i in range(len(a) - 1) for t in np.linspace(0, 1, 30)) < 3.2:
+            s = cut_line(w, RUIN)
+            if s != [w] and min(out(a[i] + (a[i + 1] - a[i]) * t)[0] for i in range(len(a) - 1) for t in np.linspace(0, 1, 30)) < RUIN:
                 print('wall', w, '->', s)
                 walls += s
                 continue

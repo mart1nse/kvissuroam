@@ -26,6 +26,6 @@
 ["Kaariku, a new one stops it from one side", 8831.2, 4005.6, 8840.5, 3992.2, {"stop": 11.5}],
 ["Kaariku, a new one stops it from the other side", 8849.8, 3978.8, 8840.5, 3992.2, {"stop": 11.5}],
 ["along Vankri tee", 8700, 3709, 8745, 3751, {"over": 1}],
-["over the ground where the heaps of soil were", 8904, 3852, 8872, 3862, {"over": 1}],
+["over the ground where the heaps of soil were", 8909, 3847, 8890, 3861, {"over": 1}],
 ["along Hobunurme tee", 7950, 3770, 7990, 3806, {"over": 1}]
 ]

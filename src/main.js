@@ -4046,6 +4046,7 @@ async function boot() {
     // short buttons to either circuit's start, straight from the driving screen
     const tp = document.createElement('div');
     tp.id = 'trackpills';
+    if (VANAMOISA && drag) tp.className = 'four';      // (Tartu's four tracks: a phone's MAJORAADI and a computer's ÜLENURME by their mark alone, or the row runs under the lap clock)
     // each with its circuit's outline before the name, from the lap's and the stage's own lines (Martin 26 Nov: "a
     // minioutline of the track and stage as an icon before the text"): the lists' marks (trackpick.js), drawn in
     // the button's cyan, left out of what a screen reader says (the name follows)

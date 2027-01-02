@@ -5583,7 +5583,7 @@ function place(pose, keep = false) {
   // Martin, 18 Dec 2026, his Xiaomi on HIGH at Toomemägi's start: "29 hitches in the last 57 s ... 12 building ... 19 of
   // them in the first 30 s after a start"; the map squares and ground of the new spot were built for 3 s after GETTING
   // READY had gone, 0.7 s after START. "to load before the car spawns is always ok behind the loading screen")
-  if (mode === 'drive' && !keep && moved > 400) { getReady(true, 6000); readyRound = true; }
+  if (mode === 'drive' && !keep && moved > 400 && !hopping) { getReady(true, 6000); readyRound = true; }
   wetAt = null; wreckAt = null; roofPut = null;
   ermJump?.reset();
   towerLap?.reset();
@@ -5891,12 +5891,14 @@ function goSpeed(out = null) {
 }
 
 // The gate at Biķernieki's start (src/world/riga/bikgate.js; Martin, 1 Jan 2027: "is it possible to keep the speed you are driving through the portal in the next spawn? Old town van start from
-// standstill"): through its left side onto the speedway, its right the rallycross, each on the straight before its last bends with the speed, gear and revs the car had. They wait while GETTING READY
-// is up: the car's own step is left out meanwhile (hopHolds), so it drives on as the road opens, as fast as it came.
+// standstill"): through its left side onto the speedway, its right the rallycross, each on the straight before its last bends with the speed, gear and revs the car had. It drives on there from its first
+// frame (2 Jan: "the game puts you to the track with the car standing still during loading for ahalf a sec and then only starting to move. perhaps let the movement happen still"): the cover of a far move
+// is left out (`hopping` in place). Only where that map square is not in yet does it wait, its own step left out meanwhile (hopHolds).
+let hopping = false;
 function hopHolds() {
   if (!hop) return false;
   const h = hop;
-  if (readyOn && performance.now() - h.at < 9000) { car.vx = 0; return true; }
+  if (!world.ready(car.x, car.z) && performance.now() - h.at < 9000) { car.vx = 0; return true; }
   hop = null;
   car.vx = h.v; car.gear = h.gear; car.rpm = h.rpm;
   return false;
@@ -5906,8 +5908,10 @@ function gateGo(to, v) {
   if (mode !== 'drive' || dropping || respawning) return;
   if (to === 'city') { const s = SPOTS.find((q) => q.id === 'melngalvji'); if (s) { audio.portal?.(8); dropAt(s.x, s.z, s); } return; }
   const { gear, rpm } = car, pose = parts.riga.GATE_OUT[to]();
-  if (to === 'rx') goRx(pose); else goSpeed(pose);
+  hopping = true;
+  try { if (to === 'rx') goRx(pose); else goSpeed(pose); } finally { hopping = false; }
   hop = { v, gear, rpm, at: performance.now() };
+  hopHolds();
   audio.portal?.(v);
 }
 

@@ -31,7 +31,15 @@ const ALONG_K = 0.5, ALONG_MAX = 5;   // what is left of its speed along the wal
 const ROOF_MU = 0.6;                  // paint and steel on the road
 const WHEELS = 0.62, SIDE = 0.16;     // shares of the endings (the rest: the roof); half the sides end on the wheels
 const BAL_MIN = 0.45, BAL_MORE = 0.55, DROP_S = 0.42, RIGHT_S = 0.7, SETTLE_S = 0.3;
-const tmpG = [0, 0];
+const tmpG = [0, 0], tmpO = [0, 0], tmpS = [];
+// how far a point is from an upright box, under nothing inside it, and the way out of it (to)
+function outOf(b, px, pz, to) {
+  const c = Math.cos(b.yaw), s = Math.sin(b.yaw), dx = px - b.x, dz = pz - b.z, u = dx * c - dz * s, v = dx * s + dz * c;
+  const qu = Math.abs(u) - b.hx, qv = Math.abs(v) - b.hz, both = qu > 0 && qv > 0, d = both ? Math.sqrt(qu * qu + qv * qv) : Math.max(qu, qv);
+  const gu = (both ? qu / d : qu > qv ? 1 : 0) * (u < 0 ? -1 : 1), gv = (both ? qv / d : qu > qv ? 0 : 1) * (v < 0 ? -1 : 1);
+  to[0] = gu * c + gv * s; to[1] = gv * c - gu * s;
+  return d;
+}
 
 // The body's height, for lying on its roof (no spec carries it: 2.45 times the height of its weight is within a
 // few centimetres for these cars, on the low side, so a roof never hangs in the air).
@@ -167,13 +175,23 @@ export function crashStep(car, world, dt) {
   car.x += wx * dt; car.z += wz * dt;
   car.yaw += car.yawRate * dt;
   fx = Math.sin(car.yaw); fz = -Math.cos(car.yaw); rx = Math.cos(car.yaw); rz = Math.sin(car.yaw);
-  // ---- walls: its middle and both ends kept out of them (the street's other side is not far)
+  // ---- walls: its middle and both ends kept out of them (the street's other side is not far), and out of what the map's field does not know: boxes with a low
+  // side, which stand over a street or come and go (src/world/riga/bikswitch.js), unless it is over or under them
   const reach = car.halfLen * Math.abs(Math.cos(c.P));
+  let lows = 0;
+  if (world.solidsNear) {
+    const y = ground();
+    world.solidsNear(car.x, car.z, reach + 1, tmpS);
+    for (let k = 0; k < tmpS.length; k++) { const b = tmpS[k]; if (b.low !== undefined && y + 1.5 > b.low && world.solidTop(b, y + 0.4) > y + 0.3) tmpS[lows++] = b; }
+  }
   for (let k = -1; k <= 1; k++) {
     const px = car.x + fx * reach * k, pz = car.z + fz * reach * k;
-    const d = world.sdfAt(px, pz), keep = k === 0 ? car.halfWid : 0.25;
+    let d = world.sdfAt(px, pz);
+    const keep = k === 0 ? car.halfWid : 0.25;
+    tmpG[0] = tmpG[1] = 0;
+    if (d < keep) world.sdfGrad(px, pz, tmpG);
+    for (let j = 0; j < lows; j++) { const e = outOf(tmpS[j], px, pz, tmpO); if (e < keep && e < d) { d = e; tmpG[0] = tmpO[0]; tmpG[1] = tmpO[1]; } }
     if (d >= keep) continue;
-    world.sdfGrad(px, pz, tmpG);
     if (tmpG[0] === 0 && tmpG[1] === 0) continue;
     car.x += tmpG[0] * (keep - d); car.z += tmpG[1] * (keep - d);
     const vn = wx * tmpG[0] + wz * tmpG[1];

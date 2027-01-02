@@ -188,7 +188,7 @@ export function bakeMat(part, kind = '') {
   return m;
 }
 
-const NO_SHADOW = new Set(['glass', 'clear', 'net', 'lamp', 'line', 'mesh', 'twine', 'glow', 'skid', 'pool', 'netting', 'bars', 'poly', 'mark', 'sport']);          // (the last five: tartu/tammeground.js)
+const NO_SHADOW = new Set(['glass', 'clear', 'net', 'lamp', 'line', 'mesh', 'twine', 'glow', 'skid', 'pool', 'netting', 'bars', 'poly', 'mark', 'sport', 'bikwire', 'bikrope']);          // (the five before the last two: tartu/tammeground.js; those: riga/bikturf.js)
 // a sheet of wires, its uv in metres (the garden fences' own way: partkit.js WEAVE): panels of upright wires every 5 cm and a level one every
 // 20 ('mesh'), or a net of 10 cm squares ('twine'); each wire a pixel wide at least and as much fainter, the sheet gone by 70 m
 const woven = (m, part) => {

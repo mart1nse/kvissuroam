@@ -83,4 +83,29 @@ def beside(line, d):
     return p + np.c_[t[:, 1], -t[:, 0]] * d
 
 
-EDGE = WEST + [(7853.2, -1589.6)] + [tuple(v) for v in beside(STRIP, 0.35)[3:-3:4]] + INNER[1:]       # all of the west side's white line, in one from the entry kerb's end round the loop
+# ---- the drift course's own, off the stills of 2026 Martin sent of the loop's wall (a drone's laid on the map by the wall, its fence and the white arc: 0.1 to 0.2 m)
+# its right border from the last bend over the access road's mouth and on along the loop: one even curve, a hand's breadth off the kerb. WEST, the kerb and INNER each end by themselves, and
+# joined as they are they made a kink (Martin, 2 Jan 2027: "right hand side yellow kink is not needed")
+RIGHT = WEST[:-1] + [(7854.2, -1593.8), (7853.5, -1589), (7852.8, -1584), (7852.05, -1579), (7851.25, -1574.5), (7850.35, -1570.6), (7849.4, -1567), (7848.6, -1563.5), (7847.9, -1560), (7847.4, -1556.5), (7847.2, -1553),
+                     (7847.35, -1549.5), (7847.9, -1546), (7849, -1541.5)] + INNER[4:]
+STRIP_END = [(7848.2, -1563.5), (7847.63, -1561.3)]                                                # the kerb at the wall's foot ends here, where the zone begins
+EDGE = [q for q in RIGHT if q[1] < -1562] + [(7848.2, -1561.6)]                                    # the white line painted along it from the entry kerb's end to the kerb's; none of it round the loop
+LOOP = np.vstack([np.array(HEAD[:-1], float), soft(WALL)])                                         # the loop's concrete in one, from its corner on the access road: "m" below are metres along it (drift/plan.py's too)
+ZONE_OFF = [(39.7, 2.8), (42.5, 2.74), (45, 2.63), (47.8, 2.51), (50.2, 2.29), (56, 2.25), (90, 2.25), (106, 2.18), (114, 2.13), (117, 2.04), (119.9, 1.9)]      # m, and how far off the wall the clipping zone's white line lies there
+
+
+def along(line, m, off=0.0):
+    """The places `m` metres along a line and `off` metres to the left of its way (the road's side of the loop's wall)."""
+    p = np.asarray(line, float)
+    s = np.r_[0, np.cumsum(np.hypot(*np.diff(p, axis=0).T))]
+    at = lambda v: np.c_[np.interp(v, s, p[:, 0]), np.interp(v, s, p[:, 1])]
+    m = np.atleast_1d(np.asarray(m, float)); t = at(m + 0.9) - at(m - 0.9); t /= np.hypot(*t.T)[:, None]
+    return at(m) + np.c_[t[:, 1], -t[:, 0]] * np.broadcast_to(off, m.shape)[:, None]
+
+
+zone_off = lambda m: np.interp(m, *zip(*ZONE_OFF))
+_m = np.r_[np.arange(ZONE_OFF[0][0], ZONE_OFF[-1][0], 1.0), ZONE_OFF[-1][0]]
+ZONE = along(LOOP, _m, zone_off(_m))                                                               # that line, sprayed anew for the event, whole from end to end
+ZONE_ENDS = [along(LOOP, [m, m], [0.3, zone_off(m)]) for m in (ZONE_OFF[0][0], ZONE_OFF[-1][0])]   # and the two that close it across to the wall
+LOWER_LINE = beside(LOWER, -0.28)                                                                  # along the lower green's kerb
+ACROSS = [(7857.6, -1574.65), (7862.8, -1572.25)]                                                  # an old one between it and the arc

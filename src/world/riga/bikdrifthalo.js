@@ -6,7 +6,7 @@ import { createRxHalo } from '../prn/rxhalo.js';
 import DRIFT from './bikernieki-drift.json';
 
 const COLOURS = [new THREE.Color(0xff6c3a), new THREE.Color(0xffcf45)];
-const FACE = 0.45, OPEN = 6.2, MOST = 11, LOOSE = 7.7;           // m the band stands off the loop's wall; half the road where nothing bounds it; no border further off than this; past this far inside the loop it is the apron's corner, no edge
+const FACE = 0.9, OPEN = 6.2, MOST = 11, LOOSE = 7.7;           // m the band stands off the loop's wall, past the rubber at its foot; half the road where nothing bounds it; no border further off than this; past this far inside the loop it is the apron's corner, no edge
 
 // where a line across the course from its middle meets a border: m, 0 none
 function across(line, x, z, nx, nz) {
@@ -51,12 +51,19 @@ export function driftEdges(circuit) {
     // (a step between two borders is led over some metres)
     for (let r = 0; r < 14; r++) for (let s = 1, p = Q[0]; s < len - 1; s++) { const v = (p + Q[s] * 2 + Q[s + 1]) / 4; p = Q[s]; Q[s] = v; }
   }
-  const side = (k) => pts.map(([x, z], s) => [x + N[s][0] * W[k][s] * (k ? 1 : -1), z + N[s][1] * W[k][s] * (k ? 1 : -1)]);
-  return { pts, L: side(0), R: side(1), shy };
+  const side = (k) => pts.map(([x, z], s) => [x + N[s][0] * W[k][s] * (k ? 1 : -1), z + N[s][1] * W[k][s] * (k ? 1 : -1)]), L = side(0), R = side(1);
+  // Nothing of it lies across the circuit's road, neither where the course leaves it nor where it comes back to it: a border ends at the road's edge (Martin, 2 Jan 2027: "drift
+  // track halos extend to the main track and go over it to the grass"). Down to the fork it is the road's own edge.
+  const fork = pts[Math.round(DRIFT.fork)], far = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]), road = [];
+  circuit.pts.forEach((p, k) => { if (Math.min(far(p, fork), far(p, pts[len - 1])) < 60) road.push([p[0], p[1], hw[k]]); });
+  const into = (q) => { let v = -9; for (const p of road) v = Math.max(v, p[2] - far(p, q)); return v; };          // m inside the road's edge
+  const keep = [L, R].map((B, k) => {
+    const on = B.map((q, s) => (s < DRIFT.fork - 17 ? 1 : Math.min(1, Math.max(0, 1.5 - into(q)))));
+    return on.map((_, s) => { let a = 0; for (let j = -3; j <= 3; j++) a += on[Math.min(len - 1, Math.max(0, s + j))]; return (a / 7) * (1 - 0.5 * shy[k][s]) * Math.min(1, s / 6, (len - 1 - s) / 6); });      // (and eased in and out over its first and last metres)
+  });
+  return { pts, L, R, keep };
 }
 export function createBikDriftHalo(scene, world, circuit, small) {
-  const { pts, L, R, shy } = driftEdges(circuit), len = pts.length;
-  // (a loop of bands joins its last point to its first: none there)
-  const ends = (i) => Math.min(1, i / 6, (len - 1 - i) / 6);
-  return createRxHalo(scene, world, { course: { pts, L, R }, circuit, keep: (i, k) => (1 - 0.5 * shy[k][i]) * Math.max(0, ends(i)), colours: COLOURS, name: 'bikernieki drift halo', ...(small || {}) });
+  const { pts, L, R, keep } = driftEdges(circuit);
+  return createRxHalo(scene, world, { course: { pts, L, R }, circuit, open: true, keep: (i, k) => keep[k][i], colours: COLOURS, name: 'bikernieki drift halo', ...(small || {}) });
 }

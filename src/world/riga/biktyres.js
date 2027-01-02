@@ -188,7 +188,7 @@ export function createBikTyres(world, { shadows = true, phone = false } = {}) {
   return {
     build,
     info: () => ({ rows: rows.length, stacks: rows.reduce((s, r) => s + r.length, 0), loose: drawn }),
-    // every frame after the car has moved: what slides, hops and flies, and its sound (car: whichever is met here, own: ours; drift: it is round the drift loop)
+    // every frame after the car has moved: what slides, hops and flies, and its sound (car: whichever is met here, own: ours; drift: it is on a drift run, or round its loop)
     tick(car, dt, sound, own, drift = false) {
       clock += dt;
       const r = tickTyreWalls(world, car, dt), hit = own.tyreWallHit || 0;

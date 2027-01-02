@@ -12,7 +12,7 @@ import { jobs } from '../../jobs.js';
 import { warm } from '../../warm.js';
 import { CAR_BACK } from '../carback.js';
 import { bakeCarAOSteps, aoFill, carAOBox } from '../carao.js';
-import { scanKind, solidKind } from '../carkinds.js';
+import { scanKind, solidKind, darkPicture } from '../carkinds.js';
 
 // The body's picture packed (KTX2 beside the GLB, tools/bake/car-ktx2.mjs; Martin, 17 Dec 2026, of the night's ideas:
 // "smaller car body pictures"): its 2048 JPG was 22 MB on the graphics card with its mipmaps for every kind of car on the
@@ -192,6 +192,49 @@ function askFor(pieces) {
   try { warm.ready(g).then(end, end); } catch (e) { end(); }
   return asked;
 }
+// The back of the player's own car by a finer picture (Martin, 2 Jan 2027: "any options for fully sharp car from the near chase visible parts"; `opts.rear`,
+// computers; `?rearfine=0`): the scan's has some 170 dots a metre there where the near chase view shows 450. tools/cars/gt3rs/rear.py draws one of 1024 a
+// metre and a list of the triangles that wear it. Those are drawn as a piece of their own over the same corners, where each stands in the picture worked
+// out here; so a picture (3 to 6 MB on the card, let go with the car), a drawing and a list of places more, no corner, program or pixel.
+const REAR_FINE = typeof location === 'undefined' || !/[?&]rearfine=0/.test(location.search);
+function rearOf(file) {
+  const got = { done: false, tex: null, plan: null }, base = `${import.meta.env.BASE_URL}models/${file.replace(/\.glb$/, '.rear')}`;
+  Promise.all([ktx.loadAsync(`${base}.ktx2`), fetch(`${base}.json`).then((a) => (a.ok ? a.json() : Promise.reject(new Error(a.status))))])
+    .then(([tex, plan]) => { got.tex = tex; got.plan = plan; }).catch((e) => console.warn('car rear: no picture', e)).finally(() => { got.done = true; });
+  return got;
+}
+const halves = new Map();                // (a scan's shape in two, [the rest, the back]: made once, kept as the scan is)
+function halvesOf(g, { box: [x0, x1, v0, v1], tilt, n, tris }) {
+  if (halves.has(g)) return halves.get(g);
+  const I = g.index?.array, P = g.attributes.position;
+  if (!I || I.length !== n * 3) return null;                   // (another scan than the one the picture was made for)
+  const bits = Uint8Array.from(atob(tris), (c) => c.charCodeAt(0)), a = [], b = [], uv = new Float32Array(P.count * 2), s = Math.sin(tilt * Math.PI / 180), c = Math.cos(tilt * Math.PI / 180);
+  for (let t = 0; t < n; t++) { const to = bits[t >> 3] >> (t & 7) & 1 ? b : a; to.push(I[t * 3], I[t * 3 + 1], I[t * 3 + 2]); }
+  for (let i = 0; i < P.count; i++) { uv[i * 2] = (P.getX(i) - x0) / (x1 - x0); uv[i * 2 + 1] = (v1 - P.getY(i) * c + P.getZ(i) * s) / (v1 - v0); }
+  if (!g.boundingSphere) g.computeBoundingSphere();
+  if (!g.boundingBox) g.computeBoundingBox();
+  const two = [a, b].map((list) => {
+    const h = new THREE.BufferGeometry();
+    for (const k of Object.keys(g.attributes)) h.setAttribute(k, g.attributes[k]);
+    h.setIndex(new THREE.BufferAttribute(new I.constructor(list), 1)); h.boundingSphere = g.boundingSphere; h.boundingBox = g.boundingBox; h.userData.glb = true;
+    return h;
+  });
+  two[1].setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  halves.set(g, two);
+  return two;
+}
+// the body's piece gives its back to one with the finer picture, handed back
+function giveRear(body, { tex, plan }) {
+  const two = halvesOf(body.geometry, plan), old = body.material.map;
+  if (!two) return null;
+  tex.colorSpace = old.colorSpace; tex.anisotropy = old.anisotropy; tex.flipY = false; tex.name = 'car rear'; tex.userData.keepImage = true;
+  tex.onUpdate = () => { tex.onUpdate = null; for (const l of tex.mipmaps) l.data = null; };     // (the page's copy goes once the card has it)
+  const m = body.material.clone(), back = scanMesh(two[1], m);
+  m.map = tex; m.emissiveMap = darkPicture(); m.userData.lit = false;                            // (the lamps are pieces of their own)
+  body.geometry = two[0];
+  back.name = body.name; back.position.copy(body.position);
+  return back;
+}
 const LIT_AS = { lamps: 'glbLamps', headlamps: 'glbHead' };   // (which of car.lit a lit material of the body is; any other: glb)
 export function useGlbBody(car, file, opts = {}) {
   // (no page here, in the worker or in node: the page puts the scan on, see deserializeCar)
@@ -234,7 +277,7 @@ export function useGlbBody(car, file, opts = {}) {
     // first corner (Martin, 30 Dec 2026). For the first step, which looks at the car, the scan stands in it and the stand-in does not.
     // Computers alone: a phone does not wait for the scan's programs, so there it is shown at once and shaded after, as before. Waiting for the
     // shading put the stand-in on the screen for some frames, and its picture on the card, a megapixel inside a drawing (31 Dec 2026)
-    const before = own && warm.swapsAhead;
+    const before = own && warm.swapsAhead, rear = before && ktx && REAR_FINE && opts.rear ? rearOf(file) : null;
     if (before) {
       yield 'wait';                                              // (into the queue, a step a frame, in the garage too)
       if (!meshes[0].geometry.userData.aoBaked) {
@@ -252,6 +295,12 @@ export function useGlbBody(car, file, opts = {}) {
         meshes[0].geometry.userData.aoBaked = true;
       }
       if (liner) for (const [k, w] of Object.entries(car.wheels)) { yield; wells[k] = yield* well(w, out(k, w)); }
+    }
+    if (rear) {
+      for (const t0 = performance.now(); !rear.done && performance.now() - t0 < 10000;) yield 'wait';
+      const body = rear.plan && pieces.find((m) => /body$/.test(m.material.name)), back = body && giveRear(body, rear);
+      if (back) { pieces.push(back); jobs.upload(rear.tex); }    // (while driving, ahead of its first drawing)
+      yield;
     }
     if (asked && warm.swaps(car.group)) for (const t0 = performance.now(); !asked.done && performance.now() - t0 < 60000;) yield 'wait';
     car.group.add(...pieces);

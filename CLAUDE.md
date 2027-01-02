@@ -3878,3 +3878,6 @@ Focus, Impreza), the GT3 RS the sixth; only the Murciélago's stood still.
   shape in a place's own `Parts`; a tyre much narrower or wider than today's says so in `TYRES` (`src/world/parked.js`), or the shade at its foot has a hole.
 - Every car stands equally far before CHASE and CLOSE, measured from its own back end (30 Dec 2026, Martin, the Subaru the benchmark; `src/cars/viewdist.js`, where both views' distances by speed are too). A new or
   longer car gets its line in `REAR` there; `node tools/view-dist-test.mjs page` (dev server, half a minute) says the figure.
+- The GT3 RS's back has a finer picture on the player's own car, computers alone (2 Jan 2027, Martin: "any options for fully sharp car from the near chase visible parts"; `rearOf` in `src/cars/models/glbbody.js`; `?rearfine=0`): the scan's has some
+  170 dots a metre there where that view shows 450. `tools/cars/gt3rs/rear.py` draws one of 1024 a metre with the seams set anew, and says which triangles wear it, over the same corners: a picture, a drawing, no program. After a change to
+  the GLB's body run it again (light-lint says so). Another car: a tool like it and `rear: true`. A thin line drawn there has to be deep with a bright lip, or the paint's mirror takes it away.

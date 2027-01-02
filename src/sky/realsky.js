@@ -109,11 +109,19 @@ const WHITE_SUN = STAR_CLOUDS ? `    if (T_fxA.y > 1.0) {
       sunCol = mix(sunCol, w * (1.0 - 0.08 * smoothstep(0.55, 1.0, ang / R)), min(1.0, 4.0 * (T_fxA.y - 1.0)));
     }
 ` : '';
+// (and its rim and slits are as sharp as the picture is, one dot wide whatever its size; the slits run straight across the disc, not round the sky
+// at one height. Martin, 2 Jan 2027: "a more sharper vaporave moon". Riga's alone: elsewhere the rim is 8 % of the disc, a soft evening sun's)
+const SHARP = STAR_CLOUDS ? {
+  dot: '  float sunPx = clamp(0.75 * length(vec2(dFdx(ang), dFdy(ang))) / R, 0.001, 0.05);\n',
+  y: '(d.y * sqrt(1.0 - uSun.y * uSun.y) - dot(d.xz, sw) * uSun.y) / R',
+  rim: 'smoothstep(R * (1.0 - 2.0 * sunPx), R, ang)',
+  slit: 'smoothstep(w - 5.2 * sunPx, w + 5.2 * sunPx, b) * (1.0 - smoothstep(1.0 - 10.4 * sunPx, 1.0, b))',
+} : { dot: '', y: '(d.y - uSun.y) / R', rim: 'smoothstep(R * 0.93, R * 1.01, ang)', slit: 'smoothstep(w - 0.05, w + 0.05, b) * (1.0 - smoothstep(0.95, 1.0, b))' };
 const SUN = /* glsl */ `  float ang = acos(clamp(dot(d, uSun), -1.0, 1.0)), R = 0.088 * max(1.0, T_fxA.y);      // (slits over 1: a sun that much larger)
-  if (ang < R * 3.2) {
-    float y = (d.y - uSun.y) / R;
+${SHARP.dot}  if (ang < R * 3.2) {
+    float y = ${SHARP.y};
     vec3 sunCol = mix(T_discL, T_discH, smoothstep(-0.95, 0.55, y));
-${WHITE_SUN}    float disc = (1.0 - smoothstep(R * 0.93, R * 1.01, ang)) * (1.0 + min(T_fxC.x, 0.0)), bar = 1.0;
+${WHITE_SUN}    float disc = (1.0 - ${SHARP.rim}) * (1.0 + min(T_fxC.x, 0.0)), bar = 1.0;
     if (y < 0.25 && uLay.w < 0.5 && T_fxC.x + T_fxB.z < 0.5) {
       float k = (0.25 - y) / 1.25, wob = texture2D(tM, vec2(dot(d.xz, vec2(-sw.y, sw.x)) * 1.7, y * 0.09)).r;
       bar = 1.0 - 0.85 * smoothstep(0.42, 0.62 + 0.2 * (1.0 - k), abs(fract(k * 4.6 + 0.35 * wob) - 0.5) + 0.30 * k) * smoothstep(0.0, 0.25, k);
@@ -121,7 +129,7 @@ ${WHITE_SUN}    float disc = (1.0 - smoothstep(R * 0.93, R * 1.01, ang)) * (1.0 
     // (the old sky's: straight slits, wider towards its foot)
     if (T_fxA.y > 0.0 && uEnv < 0.5) {
       float k = max(0.15 - y, 0.0) / 1.15, b = fract(k * 6.0 - 0.15), w = 0.18 + 0.38 * k;
-      bar = mix(bar, y < 0.15 ? smoothstep(w - 0.05, w + 0.05, b) * (1.0 - smoothstep(0.95, 1.0, b)) : 1.0, min(T_fxA.y, 1.0));
+      bar = mix(bar, y < 0.15 ? ${SHARP.slit} : 1.0, min(T_fxA.y, 1.0));
     }
     // (the moon: its own face, the seas, the highlands and the hills as they are, tools/sky/moon.py: how light its ground is and how warm
     // that grey. Even until the picture is there. The light ground stands a little under what the picture can show, or its craters burn out)

@@ -99,7 +99,7 @@ clouds. have some movement within the cloud formations, let them do cloudy stuff
   as the screen already, what is soft in them is Blender's own grain, and twice as fine would be 200 MB on the card. So the heaps are read askew through the torn wisps, which breaks their edges and folds up at the
   screen's own size, an edge is firm at a head and thins out between, and a cloud before the Milky Way has some of its rose light, most at its edge (`uBand` in `greatclouds.js`). Phones too; no picture or memory more,
   the clouds' own drawing a fifth heavier, under 1 % of a frame on the software card.
-- The white sun is the evening's own with slits (`fxA`'s second figure: over 1 it is that much larger). Its colours, white to rose, are `WHITE_SUN` in `realsky.js`,
+- The white sun is the evening's own with slits (`fxA`'s second figure: over 1 it is that much larger). Its rim and slits are one dot of the picture wide, the slits straight across the disc (`SHARP`, Riga's skies alone). Its colours, white to rose, are `WHITE_SUN` in `realsky.js`,
   not the style's `discL` and `discH`: any sky with a sun over 1 in Riga has them.
 
 - A cloud lit through its whole body looks flat: `carved` draws its heads out from how far off each stands. A summit keeps clear of its cell's top edge, or it is cut straight.

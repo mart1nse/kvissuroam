@@ -84,7 +84,7 @@ export function addTyreWall(world, stacks, { name = 'tyre wall', r = STACK_R, h 
     tyres0: new Int8Array(n), tyres: new Int8Array(n), awake: new Uint8Array(n), dirty: new Uint8Array(n), anyDirty: false,
     wake: [], nbStart: null, nbList: null, gnx: 0, gnz: 0, gstart: null, gitems: null, x0: 0, z0: 0, x1: 0, z1: 0, off: false, touched: false, stamp: 0, seen: new Int32Array(n),
     // (a soft wall's: how far a point may lie from the next, how many times the usual it rubs, what holds which to the next, the shaking, the car against it just now)
-    SOFT: soft ? 1 : 0, SKIN: soft ? SOFT_SKIN : 0, SLOPE: soft?.slope || 0, RUB: soft?.rub || 1, KEEP: soft?.keep ?? SOFT_KEEP, link: new Uint8Array(soft ? n : 0), wob: new Float64Array(soft ? n : 0), held: new Uint8Array(soft ? n : 0),
+    SOFT: soft ? 1 : 0, SKIN: soft ? SOFT_SKIN : 0, SLOPE: soft?.slope || 0, RING: soft?.ring ? 1 : 0, RUB: soft?.rub || 1, KEEP: soft?.keep ?? SOFT_KEEP, link: new Uint8Array(soft ? n : 0), wob: new Float64Array(soft ? n : 0), held: new Uint8Array(soft ? n : 0),
     // (a free one's: how high it is off the ground and how fast it rises, how it is turned, how it rocks)
     FREE: free ? 1 : 0, HOP: free?.hop || 0, KNOCK: free?.knock || 0, BACK: free?.back || 0, LEAP: free?.leap || LEAP, LOOSE: free?.most || FLY_MAX, boxes: boxList(free?.boxes),
     hy: new Float64Array(free ? n : 0), hv: new Float64Array(free ? n : 0), ya: new Float64Array(free ? n : 0), yv: new Float64Array(free ? n : 0), wx: new Float64Array(free ? n : 0), wz: new Float64Array(free ? n : 0),
@@ -624,6 +624,8 @@ function tickSoft(W, dt) {
   for (let a = 0; a < A.length; a++) { if (A[a] < lo) lo = A[a]; if (A[a] > hi) hi = A[a]; }
   for (let i = lo; i + 1 < W.n; i++) if (!(W.link[i] && follow(W, i, i + 1)) && i >= hi) break;
   for (let i = hi; i > 0; i--) if (!(W.link[i - 1] && follow(W, i, i - 1)) && i <= lo) break;
+  // (a wall that gives all round: its last point is its first one's neighbour)
+  if (W.RING === 1 && A.length > 0) { follow(W, 0, W.n - 1); follow(W, W.n - 1, 0); }
   const back = 1 - Math.exp(-dt * SOFT_BACK), calm = Math.exp(-dt * 3);
   for (let a = 0; a < A.length; a++) {
     const i = A[a];

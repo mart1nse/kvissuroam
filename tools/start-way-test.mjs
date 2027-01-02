@@ -20,7 +20,7 @@ const PAGE = { tapa: 'tallinn', helsinki: 'helsinki&fin=1', vantaa: 'helsinki&fi
 const open = async (city, car) => {
   const b = await chromium.launch({ args }), p = await b.newPage({ viewport: { width: 800, height: 450 } });
   p.on('pageerror', (e) => console.log('PAGEERR', city, car, e.message));
-  await p.goto(`http://localhost:${PORT}/?city=${PAGE[city] || city}&q=low&rich=0&trees=old`);
+  await p.goto(`http://localhost:${PORT}/?city=${PAGE[city] || city}&q=low&rich=0&trees=old${city === 'tartu' ? '&vanamoisa=1' : ''}`);
   await p.waitForFunction(() => window.__game?.car, null, { timeout: 240000 });
   await p.evaluate((c) => { __game.setCar(c, true); __game.startDriving(); }, car);
   await p.waitForFunction(() => __game.mode === 'drive' && !__game.flying, null, { timeout: 180000 });

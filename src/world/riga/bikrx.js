@@ -1,4 +1,4 @@
-// Biķernieki's rallycross track (Martin, 27 Dec 2026: "build also the bikernieki rx track. joker not needed"): 1,282 m inside the circuit, over its start
+// Biķernieki's rallycross track (Martin, 27 Dec 2026: "build also the bikernieki rx track. joker not needed"): 1,313 m inside the circuit, over its start
 // straight the other way. Its course is src/race/bikrx.json (tools/riga/bikernieki/rx/course.py), what stands by it bikrx-plan.json, set down with the
 // circuit's own (biksides.js). Here is its ground: tarmac, and the pale part ("still some kind of gravel. something very flat and firm it seems"): crushed
 // stone and cement laid by an asphalt paver, made to raise dust and to hold less than tarmac (tools/riga/bikernieki/README.md has the sources).
@@ -9,6 +9,7 @@ import { exactEdge } from './bikedge.js';
 import { kerbRuns } from './bikkerbs.js';
 import { bedAt, BED_HOLD } from '../../race/bikrxgrip.js';
 import PLAN from './bikrx-plan.json';
+import CORNER from './bikdrift-plan.json';
 
 const TARMAC = 'rgb(140,122,68)', PALE = 'rgb(240,130,0)';      // (over 0.9 the ground's program draws the firm bed: gHard in src/world/terrain.js)
 const { LEN, half, at, find, inBox } = RXT;
@@ -53,12 +54,13 @@ export function rxWorld(world, joined) {
 export const onPale = (x, z) => { const f = find(x, z); return f.i >= 0 && f.out < 0.1 && PLAN.pale.some(([a, b]) => f.m >= a && f.m < b); };
 export const onDust = (x, z) => PLAN.areas.dust.some((r) => inRing(r, x, z));
 
-// its painted lines: both borders where they show, the start's boxes and lines (rx/survey.py)
+// its painted lines: both borders where they show, the start's boxes and lines (rx/survey.py); and those of the corner it shares with the drift course and the
+// circuit (../drift/plan.py), where neither track has lines of its own
 const WHITE = 0xdcdad4, WORN = 0xbdbab5;
 const rndOf = (s) => () => ((s = (s * 1103515245 + 12345) >>> 0) / 4294967296);
 export function* rxLines(group, h, { phone = false } = {}) {
   const paint = flatPaint(h, 0.014), rnd = rndOf(2016);
-  for (const [look, wide, flat] of PLAN.lines) {
+  for (const [look, wide, flat] of [...PLAN.lines, ...CORNER.lines]) {
     for (let i = 2; i < flat.length; i += 2) {
       const ax = flat[i - 2], az = flat[i - 1], dx = flat[i] - ax, dz = flat[i + 1] - az, long = Math.sqrt(dx * dx + dz * dz), n = Math.max(1, Math.round(long / 1.5));
       if (long < 1e-3) continue;

@@ -50,7 +50,7 @@ export function* lines(group, h, { phone = false } = {}) {
     }
   };
   // ---- the borders' white line, its outer side the border: worn away in places; none, or a thin rest of one, on some stretches
-  const NONE = { 1: [[2862, 2890]], '-1': [[1834, 1865.5], [2882, 2924], [3138, 3162]] }, THIN = { 1: [[2890, 2931]], '-1': [] }, inn = (list, m) => { for (const r of list) if (m >= r[0] && m < r[1]) return true; return false; };
+  const NONE = { 1: [[2862, 2890], [3443, 3506.5]], '-1': [[1834, 1865.5], [2882, 2924], [3138, 3162]] }, THIN = { 1: [[2890, 2931]], '-1': [] }, inn = (list, m) => { for (const r of list) if (m >= r[0] && m < r[1]) return true; return false; };
   for (const side of [1, -1]) {
     let bad = 0;
     for (let m = 0; m < LEN; m += 2) {

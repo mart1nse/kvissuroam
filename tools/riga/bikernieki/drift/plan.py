@@ -1,22 +1,33 @@
-"""What the drift event sets down, as one list: src/world/riga/bikdrift-plan.json (Martin, 1 Jan 2027; the looks are blender/drift.py's).
+"""The corner four tracks share, and what the drift event sets down round it, as one list: src/world/riga/bikdrift-plan.json (README.md, "The shared
+corner" and "The drift course"; the looks are blender/drift.py's).
 
     python tools/riga/bikernieki/drift/plan.py          (numpy, shapely; after course.py, ../plan.py and ../rx/plan.py)
 
-Places are read off the event's pictures: m along the circuit and q right of its middle where a thing stands beside it, x and z on the map round the
-loop. Nothing may stand on the circuit, the rallycross track or the drift course, nor in what stands there already: it is left out, and told. What
-stands across another track (`loop`) is there for a drift run alone (src/world/riga/bikswitch.js)."""
+Every wall, tyre row, kerb and white line of the corner is laid here and nowhere else, off the one list of true places (../corner.py). Most of it stands
+always. What only one discipline has is a set of its own, and comes up out of the ground or goes down with the way one drives (src/world/riga/bikswitch.js):
+  rx      what the rallycross puts up: printed cloth on the near wall, the low row over the stands' yard
+  crowd   the place where the crowd of a drift weekend stands: away for the rallycross, which drives there, and for a timed lap of the circuit, whose pit wall does
+  loop    the last of the loop's wall, out over the start straight: for a drift run alone
+(The circuit's own, `pit`, is ../plan.py's.) Everything else is read off the event's pictures: m along the circuit and q right of its middle where a thing
+stands beside it, x and z on the map round the loop. Nothing may stand on the circuit, the rallycross track or the drift course, nor in what stands there
+already: it is left out, and told."""
 import importlib.util, json, os, sys
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [os.path.dirname(HERE), os.path.join(os.path.dirname(HERE), 'rx')]
 import numpy as np, shapely, shapely.affinity
+import corner as C
 from rxframe import F, RX
 _s = importlib.util.spec_from_file_location('bikplan', f'{F.HERE}/plan.py'); P = importlib.util.module_from_spec(_s); _s.loader.exec_module(P)
 r2, r3 = P.r2, P.r3
 D = json.load(open(f'{F.ROOT}/src/world/riga/bikernieki-drift.json')); LANE = shapely.Polygon(D['lane']).buffer(0)
 CIRC = json.load(open(f'{F.ROOT}/src/world/riga/bikernieki-plan.json')); RALLY = json.load(open(f'{F.ROOT}/src/world/riga/bikrx-plan.json'))
-DEEP = {'dmwall': (4, 0, 0.2, 0.95), 'dmrow': (2, 0, 0.66, 0.65), 'pipefence': P.RUN['pipefence'], 'dmclothw': (5, 0, 0.1, 1.1), 'dmclotht': (5, 0, 0.1, 1.1), 'dmclothp': (5, 0, 0.1, 1.1), 'dmclothc': (5, 0, 0.1, 1.1)}
-ROOM = {'dmball': [(-1.45, 1.45, -1.45, 1.45, 4)], 'dmcan': [(-1.3, 1.3, 0.05, 1.4, 3.5)], 'dmarch': [(-11, -9.4, -0.75, 0.75, 4), (9.4, 11, -0.75, 0.75, 4)], 'dmtruss': [(-1.1, 1.1, -0.05, 2.2, 5)], 'dmlounge': [(-0.3, 0.3, -0.3, 0.3, 2.4)],
+CLOTH = (5, 0, 0.1, 1.1)
+# a bay's length, its face and back from the line (m, away from the road), its height
+DEEP = {'dmwall': (4, 0, 0.2, 0.95), 'dmrow': (2, 0, 0.66, 0.65), 'dmpack': (2.5, 0, 1.9, 1.0), 'dmpack1': (1.3, 0, 0.66, 1.0), 'dmnear': (2.5, 0, 2.2, 0.9), 'dmlow': (2, 0, 0.66, 0.42), 'rxwater1': (2, 0, 0.5, 0.84), 'dmthin': (2.5, 0, 0.16, 0.9),
+        'dmprint': (2.5, -0.05, 0, 0.9), 'pipefence': P.RUN['pipefence'], 'dmclothw': CLOTH, 'dmclotht': CLOTH, 'dmclothp': CLOTH, 'dmclothc': CLOTH}
+ROOM = {**{k: P.ROOM[k] for k in ('open4', 'open3', 'open2', 'cov4', 'cov1', 'tyreheap')}, 'chequer': P.ROOM.get('chequer', []), 'rxlift': [(-1.35, 1.35, 0, 1.15, 5)],
+        'dmball': [(-1.45, 1.45, -1.45, 1.45, 4)], 'dmcan': [(-1.3, 1.3, 0.05, 1.4, 3.5)], 'dmarch': [(-11, -9.4, -0.75, 0.75, 4), (9.4, 11, -0.75, 0.75, 4)], 'dmtruss': [(-1.1, 1.1, -0.05, 2.2, 5)], 'dmlounge': [(-0.3, 0.3, -0.3, 0.3, 0.3)],
         'dmtree': [(-0.2, 0.2, -0.15, 0.15, 2.7)], 'dmflag': [(-0.1, 0.1, -0.1, 0.1, 4)], 'rxtentw': [(u - 0.12, u + 0.12, v - 0.12, v + 0.12, 2) for u in (-1.5, 1.5) for v in (0, 3)] + [(-0.8, 0.8, 1.5, 2.1, 0.8)],
-        'open4': P.ROOM['open4'], 'open2': P.ROOM['open2'], 'chequer': P.ROOM.get('chequer', []), 'rxlift': [(-1.35, 1.35, 0, 1.15, 5)]}
+        'dmblock': [(-3.15, 3.15, 0, 2.5, 1.0)], 'dmblock2': [(-1.3, 1.3, 0, 1.3, 1.0)], 'dmend': [(-1.15, 1.15, 0, 0.75, 0.95)], 'dmmarquee': [(-6, 6, 0, 12, 3)]}
 LIGHT = ('dmball', 'dmcan', 'dmcone', 'dmconeo', 'dmext', 'dmwedge1', 'dmwedge2', 'dmwedge3')    # (what a car sends flying: no box here, its feet are in src/world/riga/bikloose.js)
 
 
@@ -43,8 +54,8 @@ def dense(q, step=0.5):
 def outward(p, s): t = np.gradient(p, axis=0); t /= np.hypot(*t.T)[:, None]; return np.c_[-t[:, 1], t[:, 0]] * s
 
 
-out, told, mine = {'runs': [], 'things': [], 'solids': [], 'moving': []}, [], []
-def run(kind, side, line, where=None, set_=None, circuit=0.7, rx=0.5, lane=0.0, old=True):
+out, told, mine = {'kerbs': [], 'lines': [], 'runs': [], 'things': [], 'solids': [], 'sets': {'rx': [], 'crowd': [], 'loop': []}}, [], []
+def run(kind, side, line, where=None, set_=None, circuit=0.7, rx=0.5, lane=0.0, old=True, solid=True):
     p = dense(line); o = outward(p, side); _, face, back, tall = DEEP[kind]; ok = free(p + o * 0.05, circuit, rx, lane) & free(p + o * back, circuit, rx, lane)
     if where is not None: ok &= where(p)
     if old:
@@ -53,7 +64,7 @@ def run(kind, side, line, where=None, set_=None, circuit=0.7, rx=0.5, lane=0.0, 
     for a, b in spans(ok):
         if (b - a) * 0.5 < DEEP[kind][0] * 0.55: continue
         q = p[a:b + 1]; keep = q[np.unique(np.r_[0:len(q):3, len(q) - 1])]; out['runs'].append([kind, side, [r2(v) for v in keep.reshape(-1)], 1, 1] + ([set_] if set_ else []))
-        B = P.boxes(q, max(0, face), max(0.1, back), tall, side); out['moving' if set_ else 'solids'] += B; mine.extend(map(box, B))
+        if solid: B = P.boxes(q, max(0, face), max(0.1, back), tall, side); (out['sets'][set_] if set_ else out['solids']).extend(B); mine.extend(map(box, B))
 def thing(n, p, yaw, set_=None, circuit=0.7, rx=0.4, lane=0.3, push=None):
     """push: a way to move it, half a metre at a time, till it stands free"""
     p = np.array(p, float)
@@ -64,30 +75,57 @@ def thing(n, p, yaw, set_=None, circuit=0.7, rx=0.4, lane=0.3, push=None):
         if push is not None: p = p + np.array(push) * 0.5
     if why: told.append(f'{n} at {p.round(1).tolist()}: {why}, left out'); return
     out['things'].append([n, r2(p[0]), r2(p[1]), r3(yaw), 0] + ([set_] if set_ else []))
-    if n not in LIGHT: out['moving' if set_ else 'solids'] += B
+    if n not in LIGHT: (out['sets'][set_] if set_ else out['solids']).extend(B)
     mine.extend(G if n not in LIGHT else [])
 def beside(n, m, q, look='road', **k):
     """at m along the circuit, q right of its middle; look: the road, the cars that come, or degrees more"""
     p, d = at(m, q); s = np.sign(q) or 1; away = np.array([-d[1], d[0]]) * s; f = {'road': -away, 'cars': -d, 'half': (-away - d) / np.sqrt(2)}[look]; thing(n, p, yaw_to(f), push=away, **k)
 
 
-# ---- the loop: its outer wall, whole where nobody else drives; the last of it, over the start straight, for a run alone; a fence of pipes behind it
-L = np.array(D['loop']); PIT = [np.array([7893.6, -1548.2]), np.array([7902.2, -1530.7])]; u = PIT[1] - PIT[0]
-west = lambda p: ((p - PIT[0]) @ np.array([-u[1], u[0]]) / np.hypot(*u)) > 0.45                     # (this side of the pit wall)
-run('dmwall', 1, L, where=west, circuit=-99, old=False)
-run('dmwall', 1, L, where=lambda p: ~west(p) & (p[:, 1] < -1500), set_='loop', circuit=-99, rx=-99, old=False)
-off = lambda d: np.array(shapely.LineString(L).offset_curve(-d if False else d).simplify(0.05).coords)
-def around(d):
-    a, b = off(d), off(-d); c = L.mean(0); return a if np.hypot(*(a - c).T).mean() > np.hypot(*(b - c).T).mean() else b
-def oriented(q): return q if np.hypot(*(q[0] - L[0])) < np.hypot(*(q[-1] - L[0])) else q[::-1]
-run('pipefence', 1, oriented(around(0.9)), where=west)
-banner = dense(oriented(around(7.0))); n = len(banner)
-for i, c in enumerate('wtpcwtp'): run('dmcloth' + c, 1, banner[n * i // 7: n * (i + 1) // 7 + 1], where=lambda p: west(p) & (p[:, 1] < -1500))
-# ---- the lawn inside: a low wall of tyres round it, as far as the track of old walls there leaves room
-run('dmrow', 1, [[7863.0, -1547.6], [7867.5, -1547.9], [7872.5, -1549.3], [7880, -1552.9], [7887.5, -1556.0]], lane=0.15)
-run('dmrow', -1, [[7873.5, -1543.6], [7880, -1543.4], [7887, -1543.5]], lane=0.15)
-# ---- the far side of the start straight: a short row of tyres, where the loop lets the cars out
-run('dmrow', 1, [[7899.6, -1577.6], [7902.4, -1571.2], [7904.9, -1566.0]], set_='loop', rx=-99, circuit=0.9)
+# ---- the west side: a deep wall of tyres in tight belts right behind the white line, white cloth on its face, its thick end block, a small one before that. In the north it
+# goes round in one row to the old concrete wall, so that nobody drives in behind it
+CLOSE = dict(circuit=0.1, rx=0.1, lane=-99)          # (as in life they stand at the very edge of the road; the drift's `lane` reaches a metre past its border)
+def foot(line, side=1, ease=8):
+    """a wall's foot off ../corner.py, which is read to within half a metre: where a border of ours runs over it, it stands a hand's breadth behind that"""
+    p = C.soft(line, 0.5, ease); o = outward(p, side); push = np.zeros(len(p))
+    for _ in range(40): q = p + o * push[:, None]; push += 0.05 * ((RX.of(q[:, 0], q[:, 1], 30.0)[2] < 0.25) | (F.of(q[:, 0], q[:, 1], 30.0)[2] < 0.25))
+    if push.max() > 0: push = np.convolve(np.pad(push, 6, 'edge'), np.ones(7) / 7, 'same')[6:-6].clip(push); told.append(f'a wall moved back by {push.max():.2f} m at most from a border')
+    return p + o * push[:, None]
+run('dmpack1', 1, foot(C.NOSE), **CLOSE)
+run('dmpack', 1, foot(C.TYRES), **CLOSE)
+b = np.array(C.BLOCK); thing('dmblock', (b[0] + b[-1]) / 2 + [-0.05, 0], yaw_to([1, 0.06]), push=[-0.1, 0], **CLOSE)
+b = np.array(C.END); thing('dmblock2', b.mean(0) + [-0.05, 0], yaw_to([1, -0.04]), push=[-0.1, 0], **CLOSE)
+# ---- the loop's concrete wall, from the access road on; what of it stands over the start straight is a drift run's alone, and behind that it goes on to the pit wall's end
+W = np.array(C.WALL); cut = int(np.argmin(np.hypot(*(W - [7897.8, -1529.5]).T)))
+run('dmwall', 1, C.HEAD, old=False, circuit=-99, rx=0.3, lane=-99)
+run('dmwall', 1, C.soft(W[:cut + 1]), old=False, circuit=-99, rx=0.3, lane=-99)
+run('dmwall', 1, [W[cut], (7899.6, -1529.9), (7902.3, -1530.5)], old=False, circuit=-99, rx=0.3, lane=-99)
+run('dmwall', 1, C.soft(W[cut:]), set_='loop', circuit=-99, rx=-99, old=False)
+# ---- between the lower green and the loop: two rows of tyres with a strip of cloth between, which both the rallycross and the drift drive along; printed cloth on
+# it while the rallycross does, its end a block with a white board. The other two sides of the triangle are the drift crowd's
+def joints(flat, long=2.5):
+    """where the bays of a run meet, as baysOf in src/world/riga/bikbays.js lays them: a cloth hung before a wall goes from joint to joint, or the wall's own shows through it in a bend"""
+    p = np.array(flat, float).reshape(-1, 2); s = np.r_[0, np.cumsum(np.hypot(*np.diff(p, axis=0).T))]; n = 2 * max(1, int(s[-1] / (2 * long) + 0.5)); t = np.linspace(0, s[-1], n + 1)
+    return np.c_[np.interp(t, s, p[:, 0]), np.interp(t, s, p[:, 1])]
+near = foot(C.NEAR); run('dmnear', 1, near[:-2], **CLOSE)
+t = near[-3] - near[-5]; t = t / np.hypot(*t); thing('dmend', near[-3] + t * 0.8 + np.array([-t[1], t[0]]) * 1.1, yaw_to(t), push=t * 0.1, circuit=0.1, rx=-0.5, lane=-99)
+run('dmprint', 1, joints(out['runs'][-1][2])[6:], set_='rx', old=False, solid=False, circuit=-99, rx=-99, lane=-99)
+run('dmpack', -1, C.SOUTH[:2], set_='crowd', rx=-99, lane=0.15); run('dmthin', -1, C.SOUTH[1:], set_='crowd', rx=-99, lane=0.15)
+run('dmthin', 1, C.EAST[:2], set_='crowd', rx=-99, lane=0.15); run('dmthin', 1, C.EAST[1:], set_='crowd', rx=-99, lane=0.15)
+# ---- the stands' side of the start straight: a belted row beside the drift's finish, and the rallycross's strapped rows: over the whole straight, and out from the long tyres by the stands' yard
+run('dmrow', -1, C.FAR, set_='loop', rx=-99, circuit=0.9)
+run('dmpack1', 1, C.YARD, set_='rx', circuit=0.3, rx=0.15, lane=-99); run('dmpack1', 1, C.CROSS, set_='rx', circuit=-99, rx=0.5, lane=-99); run('rxwater1', 1, C.WATER, set_='rx', circuit=0.7, rx=0.5, lane=-99)
+
+# ---- kerbs that are on nobody's border, each along a line of its own: [line, side, width, height, a block's length, look, its top level]
+for line, side, wide, top in ((C.STRIP, 1, 0.5, 0.03), (C.LOWER_NE, 1, 0.6, 0.05)): out['kerbs'].append([[r2(v) for v in C.soft(line, 0.5, 4)[::2].reshape(-1)], side, wide, top, 1.0, 'redwhite', 0])
+# ---- white paint, 12 cm wide, as the corner has it (../rx/plan.py and the circuit leave their own borders out here)
+for line in (C.EDGE, [(7903.5, -1550.25), (7904.75, -1550.3)], C.NORTH, C.ARC, [(7876.5, -1543.1), (7897, -1544.2)], *C.ACCESS): out['lines'].append(['white', 0.12, [r2(v) for v in (C.soft(line, 1.0, 2) if len(line) > 2 else C.dense(line, 2.0)).reshape(-1)]])
+Z5 = C.BOX5; out['lines'].append(['white', 0.1, [r2(v) for v in C.dense(Z5 + Z5[:1], 1.0).reshape(-1)]])
+
+# ---- the crowd's side: a mesh fence with cloths along the access road and behind the loop, a service road inside it
+fence = lambda line, colours: [run('dmcloth' + c, 1, q) for c, q in zip(colours, np.array_split(C.soft(line, 0.5, 4), len(colours)))]
+fence(C.CROWD_W, 'wtpcwt'); fence(C.CROWD_S, 'pcwt')
+run('pipefence', 1, np.array(shapely.LineString(C.soft(W[2:cut])).offset_curve(-0.9).simplify(0.05).coords), rx=0.3)
 
 # ---- the start: lights and cones at the scoring line, the arch over the road, the balloon and the can
 beside('dmtree', 3167, -6.6, 'cars'); beside('dmcone', 3165, -5.5, 'cars'); beside('dmext', 3165.4, -6.0, 'cars')
@@ -99,14 +137,17 @@ for i in range(11): beside('dmflag', 3222 + 10.5 * i, 9.2, 'cars')
 # ---- outside the first right-hander the cones on the sand, one of them orange
 for i, (m, q) in enumerate(((3322, -10.5), (3331, -11.5), (3340, -12.0), (3350, -12.3), (3361, -12.0))): beside('dmconeo' if i == 2 else 'dmcone', m, q, 'cars')
 for m, q in ((3392, 9.6), (3398, 9.9)): beside('dmconeo', m, q, 'cars')
-# ---- round the loop: stands, the lawn to sit on, the cameras' tower
-E, N_, S_, W_ = np.array([1., 0]), np.array([0, -1.]), np.array([0, 1.]), np.array([-1., 0])
-thing('open4', [7877.0, -1512.2], yaw_to(N_), push=S_ * 0.5); thing('open4', [7836.6, -1564.5], yaw_to(np.array([0.97, -0.23])), push=W_)
-for i, (x, z) in enumerate(((7841.5, -1610.5), (7837.2, -1606.0), (7842.0, -1601.6), (7837.0, -1597.0), (7842.3, -1592.6), (7837.6, -1588.0), (7832.6, -1601.5), (7832.4, -1592.0))): thing('dmlounge', [x, z], 0.9 * i)
-thing('rxtentw', [7827.5, -1604.0], yaw_to(E), push=W_); thing('rxtentw', [7827.5, -1599.6], yaw_to(E), push=W_)
-thing('dmtruss', [7912.0, -1562.0], yaw_to(np.array([-0.92, 0.38])), push=np.array([0.92, -0.38])); thing('dmtruss', [7853.0, -1517.0], yaw_to(np.array([0.5, -0.87])), push=np.array([-0.5, 0.87]))
-for x, z in ((7845.6, -1556.0), (7843.9, -1566.0)): thing('dmconeo', [x, z], 0.3)
-for i, (x, z) in enumerate(((7846.0, -1534.0), (7850.6, -1526.6), (7857.8, -1520.0), (7895.0, -1517.6))): v = np.array([x, z]) - L.mean(0); thing('dmflag', [x, z], yaw_to(-v / np.hypot(*v)), push=v / np.hypot(*v))
+# ---- round the loop: the roofed stand, the lawn to sit on, tents, two blocks of seats, the cameras' towers
+N_, S_, E_, W_ = (np.array(v, float) for v in ((0, -1), (0, 1), (1, 0), (-1, 0)))
+a, b = np.array([7825.6, -1585.6]), np.array([7835.6, -1546.1]); u = (b - a) / np.hypot(*(b - a)); f = yaw_to([-u[1] * -1, u[0] * -1])
+for n, s in (('cov1', 4.5), ('cov4', 20.0), ('cov1', 35.5)): thing(n, a + u * s, f, push=W_)
+thing('open4', [7875.9, -1507.4], yaw_to(N_), push=S_ * 0.5);
+for i, (x, z) in enumerate(((7838.6, -1607.5), (7834.6, -1605.0), (7838.9, -1601.0), (7834.2, -1598.3), (7838.7, -1594.6), (7834.5, -1592.0), (7838.0, -1588.6), (7831.6, -1601.5), (7831.2, -1594.8), (7832.0, -1588.6))): thing('dmlounge', [x, z], 0.9 * i)
+thing('dmmarquee', [7822.9, -1608.0], yaw_to(E_), push=W_); thing('rxtentw', [7826.5, -1624.0], yaw_to(E_), push=W_); thing('rxtentw', [7824.0, -1628.6], yaw_to(E_), push=W_)
+thing('dmtruss', [7907.6, -1566.0], yaw_to([-0.9, 0.42]), push=np.array([0.9, -0.42])); thing('dmtruss', [7853.6, -1517.6], yaw_to([0.5, -0.87]), push=np.array([-0.5, 0.87]))
+for x, z in ((7845.0, -1555.6), (7843.9, -1566.0)): thing('dmconeo', [x, z], 0.3, rx=-99, lane=-99)
+for x, z in ((7869.25, -1606.9), (7869.15, -1604.7), (7869.9, -1603.8)): thing('dmcone', [x, z], 0.2, circuit=0.5, rx=0.3, lane=-99)
+for i, (x, z) in enumerate(((7845.2, -1532.0), (7850.6, -1524.6), (7857.8, -1518.2), (7893.5, -1518.6))): v = np.array([x, z]) - [7876, -1545]; thing('dmflag', [x, z], yaw_to(-v / np.hypot(*v)), push=v / np.hypot(*v))
 json.dump(out, open(f'{F.ROOT}/src/world/riga/bikdrift-plan.json', 'w'), separators=(',', ':'))
 print('\n'.join(told)); print({k: len(v) for k, v in out.items()})
-json.dump([[[60, 220, 60] if len(r) < 6 else [40, 40, 255], 2, np.array(r[2]).reshape(-1, 2).tolist()] for r in out['runs']] + [[[255, 60, 200] if s in out['solids'] else [0, 0, 255], 1, np.array(box(s).exterior.coords).tolist()] for s in out['solids'] + out['moving']] + [[[0, 255, 255], 3, [[t[1], t[2]], [t[1] - 1.2 * np.sin(t[3]), t[2] - 1.2 * np.cos(t[3])]]] for t in out['things']], open('/tmp/dp.json', 'w')) if os.path.isdir('/tmp') else None
+json.dump([[[60, 220, 60] if len(r) < 6 else [40, 40, 255], 2, np.array(r[2]).reshape(-1, 2).tolist()] for r in out['runs']] + [[[255, 60, 200] if s in out['solids'] else [0, 0, 255], 1, np.array(box(s).exterior.coords).tolist()] for s in out['solids'] + sum(out['sets'].values(), [])] + [[[0, 255, 255], 3, [[t[1], t[2]], [t[1] - 1.2 * np.sin(t[3]), t[2] - 1.2 * np.cos(t[3])]]] for t in out['things']], open('/tmp/dp.json', 'w')) if os.path.isdir('/tmp') else None

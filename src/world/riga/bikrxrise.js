@@ -1,13 +1,15 @@
 // What stands on the circuit's own road for whoever drives the rallycross track inside it (Martin, 27 Dec 2026: "build also the bikernieki rx track"). Its first
-// bend leaves the start straight and its fourth the straight by the stands: in his recordings tyre walls shut the circuit's road there, and a
-// lap of the circuit goes over that very ground. So, as at Ahvenisto (rallycross.js, whose standing word is "without separate modes per se"), these stacks
-// come up out of the road for a car on the rallycross's way and go down again behind it: nobody on the circuit sees or meets them.
+// bend leaves the start straight for the loop the drift cars go round, and past the grass triangle it comes back onto that straight by the stands: at both
+// places the circuit's road lies open to a rallycross car, and a lap of the circuit goes over that very ground. So, as at Ahvenisto (rallycross.js, whose
+// standing word is "without separate modes per se"), what closes it comes up out of the road for a car on the rallycross's way and goes down again behind it:
+// nobody on the circuit sees or meets it. At the first bend that is the black strapped wall of the real events (YARD and CROSS in tools/riga/bikernieki/corner.py,
+// the set `rx` of bikswitch.js); here are the stacks by the stands and along the next bend.
 //
 // Which way a car is on says the way it drives: the two tracks share some 300 m, and every metre of them the other way round.
 import { RXT, CIRCUIT } from './biktrack.js';
 
 // [from, to, a stack every so many metres, how far past the right border], metres along the rallycross track
-const ROWS = [[97, 125, 2.3, 1.1], [150, 192, 4.6, 1.5], [277, 302, 2.3, 1.1]];
+const ROWS = [[187, 222, 4.6, 1.5], [307, 332, 2.3, 1.1]];
 const SURE = 14;               // m its way that make a car the rallycross's, and m against it that make it the circuit's
 const GONE = 24, GONE_S = 1.2;      // m from the course for so long
 export const RX_RISE = { up: 0, on: false };
@@ -62,7 +64,8 @@ function rise(on, now, dt) {
   if (RX_RISE.up !== to) RX_RISE.up = to ? Math.min(1, RX_RISE.up + dt * 2) : Math.max(0, RX_RISE.up - dt * 2);
   return on;
 }
-// (not: round the drift loop, whose end runs down the start straight the rallycross's own way: src/race/bikdriftlap.js)
+// (not: on a drift run. It goes round the same loop as the rallycross, the other way, and its end runs down the start straight the rallycross's own way:
+// src/race/bikdriftlap.js)
 export function rxWay(x, z, dt, not = false) {
   const back = who !== null, stayed = drives(OURS, x, z, dt);
   if (not) { OURS.along = 0; OURS.on = false; }

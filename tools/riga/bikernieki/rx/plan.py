@@ -120,12 +120,14 @@ def main():
         out['things'].append([n, r2(p[0]), r2(p[1]), r3(yaw), 0])
         firm += [[r2(x), r2(z), r3(yaw), r2(hx), r2(hz), tall] for x, z, hx, hz, tall in B]
     out['solids'] = [[*map(float, b)] for b in firm]
-    # ---- lines: along both borders where the track lies alone, not over the circuit or its paved ground
+    # ---- lines: along both borders where the track lies alone, not over the circuit or its paved ground,
+    # nor at the shared corner (m 40 to 252), whose own paint is ../drift/plan.py's
     paved = shapely.union_all([shapely.Polygon(a).buffer(0) for a in C['areas']['paved']])
     for side in 'LR':
         m = np.arange(0, RX.LEN + 0.1, 2.0)
         p = RX.at(m % RX.LEN, sgn(side) * (half(m) - 0.06))
         on = (F.of(p[:, 0], p[:, 1], 30.0)[2] > 0.4) & ~shapely.contains_xy(paved.buffer(0.3), p[:, 0], p[:, 1])
+        on &= (m < 40) | (m > 252)
         for a, b in spans(on):
             if b - a > 2:
                 out['lines'].append(['white', 0.12, [r2(v) for v in p[a:b + 1].reshape(-1)]])

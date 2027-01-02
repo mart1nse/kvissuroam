@@ -9,6 +9,12 @@
 //   node tools/race/pace-geometric.mjs bikrx        (worker/pace-bikrx.json: Riga's races, one lap of them, 27 Dec 2026)
 //   node tools/race/pace-geometric.mjs toome        (only compares with worker/pace.json)
 import { readFileSync, writeFileSync } from 'node:fs';
+import { register } from 'node:module';
+// (the game's own modules read JSON files as the build does)
+register('data:text/javascript,' + encodeURIComponent(`export async function load(u, c, n) {
+  if (u.endsWith('.json')) return { format: 'json', source: (await import('node:fs')).readFileSync(new URL(u)), shortCircuit: true };
+  return n(u, c);
+}`));
 const here = (p) => new URL(p, import.meta.url);
 const which = process.argv[2] || 'pirita';
 // (Riga's races are on Biķernieki's rallycross, whose file has a point a metre: the lap as a race follows it, src/race/bikrxrace.js)

@@ -31,7 +31,7 @@ export const BIK_START = { x: 7894.83, z: -1932.1, yaw: 3.0155 };
 
 // where the two tracks' portals come out: on the straight before the last bends to each line, as the speed is kept (the speedway 120 m before its H spot, the rallycross 139)
 const out = ({ P }, i) => { const a = P[i], b = P[i + 8]; return { x: a[0], z: a[1], yaw: Math.atan2(b[0] - a[0], -(b[1] - a[1])) }; };
-export const GATE_OUT = { speed: () => out(SPEED_RX, 212), rx: () => out(BIKRX_RX, 990) };
+export const GATE_OUT = { speed: () => out(SPEED_RX, 212), rx: () => out(BIKRX_RX, 1020) };
 
 // a place on the lap: its middle, the way along and, to the right of it, q
 const P = LAP.pts, N = P.length;

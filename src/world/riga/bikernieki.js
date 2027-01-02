@@ -49,10 +49,11 @@ const LAID = { fresh: [140, 122, 68], old: [160, 131, 44], pink: [164, 138, 44],
 const mint = (dark) => `rgb(${Math.round(Math.min(192, 172 - 28 * dark))},102,68)`;
 const tone = ([l, w, k], dark = 0) => `rgb(${Math.round(l * (1 - 0.35 * dark))},${w},${k})`;
 const LOOP = [140, 122, 68];
-surfaceArea(DRIFT_COURSE.pad, SURFACE.PAVED);
+surfaceArea(DRIFT_COURSE.gone, SURFACE.GRASS); surfaceArea(DRIFT_COURSE.pad, SURFACE.PAVED);
 export function bikWorld(world) {
   const v = world.vectors, areas = (v.areas ||= []), over = (v.overPaint ||= []), tones = (v.toneOver ||= []);
   // (the drift course's square and loop, tarmac since 2026: before, a wheel was on the map's old lawn there; under both tracks' own)
+  over.push({ outer: DRIFT_COURSE.gone, cover: '#000' });                // (an old road out of the loop, lawn behind its wall)
   areas.push({ t: 1, outer: DRIFT_COURSE.pad, holes: [] }); over.push({ outer: DRIFT_COURSE.pad, cover: '#f00' }); tones.push({ outer: DRIFT_COURSE.pad, tone: tone(LOOP) });
   rxGround(v);                                                      // (the rallycross track's tarmac, under the circuit's own where they share it)
   const course = { outer: L, holes: [R.slice().reverse()] };       // (driven clockwise: its left border is the outer one)

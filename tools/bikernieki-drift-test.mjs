@@ -23,7 +23,7 @@ function slide({ gap = 0.6, ang = 38, top = 17, from = C.GATE - 12 } = {}) {
     const leg = C.LEGS.findIndex(([p, q], k) => s >= (k ? p - 24 : 47) && s <= q + 4), to = leg < 0 ? b : C.LEGS[leg][2] * ang;
     b += Math.max(-7, Math.min(7, to - b)); if (s < 47) b = 0;
     const i = Math.max(0, S.findIndex((q) => q > s) - 1), t = (s - S[i]) / (S[i + 1] - S[i]), dx = M[i + 1][0] - M[i][0], dz = M[i + 1][1] - M[i][1], l = Math.hypot(dx, dz);
-    const side = b >= 0 ? 0 : 1, e = Math.min(6.6, ...E.slice(Math.max(0, i - 2), i + 3).map((q) => q[side])), r = Math.abs(b) * Math.PI / 180;
+    const side = b >= 0 ? 0 : 1, e = Math.min(8.6, ...E.slice(Math.max(0, i - 2), i + 3).map((q) => q[side])), r = Math.abs(b) * Math.PI / 180;
     let want = s < 47 || !ang ? 0 : (e - gap - Math.sin(r) * 1.3 - Math.cos(r) * 0.8) * (side ? 1 : -1);
     if (ang && s > 226 && s < 256) want = -(E[i][0] - 2.5);                                                  // (the inside one)
     off += Math.max(-0.75, Math.min(0.75, want - off));

@@ -22,7 +22,7 @@ rng = np.random.default_rng(2026)
 col = lambda *c: np.float32(c)
 step = lambda a, b, v: smooth((v - a) / (b - a)).astype('float32')
 SITE = [(7650, -1700), (7735, -1688), (7780, -1560), (7862, -1530), (7905, -1470), (7930, -1385), (7880, -1372), (7650, -1372)]       # where the yellow sand is this track's own
-TRAP = [('R', 484, 541, 2.2, 9.0)]                                       # gravel to stop in: side, from, to, metres past the border
+TRAP = [('R', 514, 571, 2.2, 9.0)]                                       # gravel to stop in: side, from, to, metres past the border
 LANE = [(7747, -1541), (7775, -1536), (7812, -1526), (7850, -1515), (7862, -1512), (7860, -1505), (7840, -1508), (7800, -1517), (7776, -1521), (7760, -1519), (7750, -1524)]     # the other lane, shut at both ends
 
 

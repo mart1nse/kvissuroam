@@ -14,6 +14,7 @@ import { addRattle, RIB_SOFT } from '../../race/rattle.js';
 import { CIRCUIT, PACKED, RXT } from './biktrack.js';
 import PLAN from './bikernieki-plan.json';
 import RALLY from './bikrx-plan.json';
+import DRIFT from './bikdrift-plan.json';
 
 const STEP = 0.5, BACK = 0.26, TAPER = 1.2, PIECE = 20;   // m between stations; m behind it down to the grass; m it comes up over at each end; stations a bump
 // across it: [metres in from its track side as a share of its width, height as a share of its top]
@@ -32,7 +33,22 @@ const made = (T, list) => list.map(([side, from, to, begins, wide, top, block, l
   for (let j = 0; j <= n; j++) for (const d of [begins, begins + wide + BACK]) { const x = X[j] + OX[j] * d, z = Z[j] + OZ[j] * d; x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }
   return { T, box: [x0, z0, x1, z1], white: look === 'white', side, from, to, begins, ends: begins + wide, wide, top, block: block || 1, look: LOOKS[look] ? look : 'redwhite', level: !!level, n, X, Z, OX, OZ, M, len: M[n], head: 0, tail: 0 };
 });
-export const KERBS = [...made(CIRCUIT, PLAN.kerbs), ...made(RXT, RALLY.kerbs)];
+// a kerb of the corner the three tracks share that is on nobody's border (tools/riga/bikernieki/drift/plan.py): its line [x, z, ...] as a track with that one border
+function along(flat) {
+  const n = flat.length / 2, D = new Float64Array(n), T = [];
+  for (let i = 1; i < n; i++) D[i] = D[i - 1] + Math.sqrt((flat[i * 2] - flat[i * 2 - 2]) ** 2 + (flat[i * 2 + 1] - flat[i * 2 - 1]) ** 2);
+  for (let i = 0; i < n; i++) { const a = Math.max(0, i - 1) * 2, b = Math.min(n - 1, i + 1) * 2, x = flat[b] - flat[a], z = flat[b + 1] - flat[a + 1], l = Math.sqrt(x * x + z * z); T.push([x / l, z / l]); }
+  return {
+    LEN: 1e9, long: D[n - 1], by: RXT,
+    border(m, side) {
+      let i = 1;
+      while (i < n - 1 && D[i] < m) i++;
+      const t = (m - D[i - 1]) / (D[i] - D[i - 1]), mix = (a, b) => a + (b - a) * t, x = mix(T[i - 1][0], T[i][0]), z = mix(T[i - 1][1], T[i][1]), l = Math.sqrt(x * x + z * z);
+      return [mix(flat[i * 2 - 2], flat[i * 2]), mix(flat[i * 2 - 1], flat[i * 2 + 1]), (-z / l) * side, (x / l) * side];
+    },
+  };
+}
+export const KERBS = [...made(CIRCUIT, PLAN.kerbs), ...made(RXT, RALLY.kerbs), ...DRIFT.kerbs.flatMap(([flat, side, ...rest]) => { const T = along(flat); return made(T, [[side, 0, T.long, 0, ...rest]]); })];
 // where the next kerb of that side goes straight on there is no way down and up again between the two: the lower of both tops, as a share of its own
 const by = (a, b, T) => { const d = Math.abs(a - b) % T.LEN; return Math.min(d, T.LEN - d) < 0.4; };
 for (const K of KERBS) for (const o of KERBS) if (o !== K && o.T === K.T && o.side === K.side && Math.abs(o.begins - K.begins) < 0.25) {
@@ -45,7 +61,7 @@ function wideAt(K, m) {
   return K.wide * (1 - 0.8 * (K.head ? m : K.len - m) / K.len);
 }
 // (as src/race/trackedge.js wants them: runs of [x, z, the way out, where it begins, where it ends])
-export const kerbRuns = (T = CIRCUIT) => KERBS.filter((K) => K.T === T).map((K) => Array.from(K.X, (x, j) => [x, K.Z[j], K.OX[j], K.OZ[j], K.begins, K.begins + wideAt(K, K.M[j])]));
+export const kerbRuns = (T = CIRCUIT) => KERBS.filter((K) => (K.T.by || K.T) === T).map((K) => Array.from(K.X, (x, j) => [x, K.Z[j], K.OX[j], K.OZ[j], K.begins, K.begins + wideAt(K, K.M[j])]));
 
 const ease = (t, from) => (t >= 1 ? 1 : t <= 0 ? from : from + (1 - from) * t * (2 - t));
 const ends = (K, m) => Math.min(ease(m / TAPER, K.head), ease((K.len - m) / TAPER, K.tail));

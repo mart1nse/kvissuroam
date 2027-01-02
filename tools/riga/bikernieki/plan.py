@@ -30,7 +30,7 @@ OUT = f'{F.ROOT}/src/world/riga/bikernieki-plan.json'
 RUN = {
     'block': (2.5, 0, 0.42, 0.65), 'long': (4, 0, 0.42, 0.65), 'mossy': (3, 0, 0.42, 0.65), 'painted': (2.45, 0, 0.4, 0.64), 'jersey': (2.45, 0, 0.62, 0.96), 'jerseygrey': (2.45, 0, 0.62, 0.83), 'pitwall': (5, 0, 0.2, 0.9),
     'panel': (4, 0, 0.2, 0.92), 'scuffpanel': (4, 0, 0.2, 0.92), 'tallpanel': (4, 0, 0.18, 1.2), 'whitewall': (5, 0, 0.4, 0.9), 'oldwall': (5, 0, 0.3, 0.8), 'palewall': (5, 0, 0.3, 0.8), 'limewall': (4, 0, 0.42, 0.65), 'beltwall': (5, 0, 0.46, 0.98), 'beltred': (5, 0, 0.46, 0.98),
-    'belttyres': (5, 0, 0.64, 1.05), 'beltlong': (5, 0, 0.64, 1.05), 'tyrestack': (0.64, -0.3, 0.3, 0.95), 'tyrered': (0.64, -0.3, 0.3, 0.6), 'tyreblock': (2.4, 0, 1.2, 1.0), 'gwall': (4.6, 0, 0.2, 2.0), 'gravwall': (4.1, 0, 0.18, 0.95), 'creeper': (2.5, None), 'creepred': (2.5, None),
+    'belttyres': (5, 0, 0.64, 1.05), 'beltlong': (5, 0, 0.64, 1.05), 'tyrestack': (0.64, -0.3, 0.3, 0.95), 'barestack': (0.64, -0.3, 0.3, 0.95), 'tyrered': (0.64, -0.3, 0.3, 0.6), 'tyreblock': (2.4, 0, 1.2, 1.0), 'gwall': (4.6, 0, 0.2, 2.0), 'gravwall': (4.1, 0, 0.18, 0.95), 'creeper': (2.5, None), 'creepred': (2.5, None),
     'pipefence': (2.5, -0.03, 0.05, 1.7), 'catch': (4, -0.05, 0.05, 3), 'trapfence': (4, -0.05, 0.05, 3), 'trapfence6': (6, -0.05, 0.05, 3), 'catchflat': (4, -0.05, 0.05, 3), 'trapflat': (4, -0.05, 0.05, 3), 'chainlink': (3, -0.03, 0.03, 1.7), 'rail2': (4, 0, 0.12, 1.0), 'rail2foot': (4, 0, 0.12, 1.1),
     'rail3': (3, 0, 0.12, 0.95), 'rail3w': (3, 0, 0.12, 0.95), 'whiterail': (5, 0, 0.12, 0.75), 'whiterailshort': (2.7, 0, 0.12, 0.85), 'maroonrail': (4.5, -0.1, 0.05, 1.0), 'crowdbar': (2.3, -0.1, 0.1, 1.05), 'cable': (7, None),
     'cablerail': (4.5, -0.05, 0.05, 1.0), 'stockfence': (2.4, -0.04, 0.04, 2.0), 'edging': (2, None), 'barepanel': (6, 0, 0.2, 1.7), 'quay': (2.5 * 2, None), 'tyrerow': (5.2, 0, 0.68, 0.97),
@@ -241,6 +241,9 @@ def opened(P):
         return []
     X, told, runs = F.Track(f), [], []
     for row in P['runs']:
+        if len(row) > 5:                                           # (not there while the rallycross is driven)
+            runs.append(row)
+            continue
         k, s, flat, *tall = row
         d = dense(np.array(flat, float).reshape(-1, 2), 0.25)
         p = xz(d[:, 0], d[:, 1])
@@ -252,7 +255,7 @@ def opened(P):
         points = lambda e, o: k != 'rail3' and past[e] < BACK and past[e] < past[o] - 0.5
         i0 = points(0, min(10, len(d) - 1))
         i1 = points(-1, -min(11, len(d)))
-        on = past < np.where((k == 'rail3') & (m > 780) & (m < 874), 2.9, 0.12)      # (a wall of tyres stands before that rail for the rallycross's hairpin)
+        on = past < np.where((k == 'rail3') & (m > 810) & (m < 904), 2.9, 0.12)      # (a wall of tyres stands before that rail for the rallycross's hairpin)
         if not (on.any() or i0 or i1):
             runs.append(row)
             continue
@@ -280,7 +283,7 @@ def opened(P):
     P['runs'] = runs
     keep = []
     for t in P['things']:
-        if t[0] not in OVERHEAD and X.of(np.array([t[1]]), np.array([t[2]]), 24.0)[2][0] < 0.5:
+        if len(t) < 6 and t[0] not in OVERHEAD and X.of(np.array([t[1]]), np.array([t[2]]), 24.0)[2][0] < 0.5:
             told.append(f'{t[0]} at {t[1]}, {t[2]}: gone for the rallycross track')
         else:
             keep.append(t)
@@ -294,7 +297,7 @@ def main():
     gone = instead(S)
     side = lambda s: 1 if s == 'R' else -1
     told = []
-    P = {'kerbs': [], 'runs': [], 'things': [], 'lines': [], 'tarmac': [], 'tyremarks': [], 'cracks': [], 'areas': {k: [] for k in ('paved', 'gravel', 'sand', 'earth', 'dust', 'mown', 'leaves')}, 'tones': [], 'houses': [], 'free': [], 'solids': []}
+    P = {'kerbs': [], 'sets': {}, 'runs': [], 'things': [], 'lines': [], 'tarmac': [], 'tyremarks': [], 'cracks': [], 'areas': {k: [] for k in ('paved', 'gravel', 'sand', 'earth', 'dust', 'mown', 'leaves')}, 'tones': [], 'houses': [], 'free': [], 'solids': []}
     for q in S:
         for k in q.get('kerbs', []):
             if k['m1'] - k['m0'] < 0.5:
@@ -343,7 +346,8 @@ def main():
                 line = d[np.unique(np.r_[0:len(d):4, len(d) - 1])]
             row = [k, s, [r1(v) if i % 2 == 0 else r2(v) for i, v in enumerate(line.reshape(-1))]]
             tall = np.clip((r.get('h') or 0) / HIGH[k], 0.62, 1.35) if k in HIGH and r.get('h') else 1
-            P['runs'].append(row + [r2(tall)] if abs(tall - 1) > 0.05 else row)      # (as high as the survey has that stretch: many a wall has sunk)
+            # (as high as the survey has that stretch: many a wall has sunk. And a wall that is there for a timed lap of the circuit alone says its set: src/world/riga/bikswitch.js)
+            P['runs'].append([*row, r2(tall), 0, r['set']] if r.get('set') else row + [r2(tall)] if abs(tall - 1) > 0.05 else row)
         for t in q.get('things', []):
             n = t['model']
             if n not in HAVE:
@@ -359,7 +363,7 @@ def main():
                 pit = 'bikpit' in HAVE[n] and (t['m'] < 130 or t['m'] > 3560)
                 name = n if pit or n != 'kiosk' else 'postkiosk'
             p = xz(t['m'], t['q'])[0]
-            P['things'].append([name, r2(p[0]), r2(p[1]), r3(turned(t['m'], t.get('yaw', 90 if t['q'] < 0 else -90))), r2(t.get('y') or 0)])
+            P['things'].append([name, r2(p[0]), r2(p[1]), r3(turned(t['m'], t.get('yaw', 90 if t['q'] < 0 else -90))), r2(t.get('y') or 0)] + ([t['set']] if t.get('set') else []))
         for l in q.get('lines', []):
             P['lines'].append([l['kind'], r2(l.get('w') or 0.12), [r1(v) if i % 2 == 0 else r2(v) for i, v in enumerate(np.array(l['line'], float).reshape(-1))]])
         for t in q.get('tarmac', []):
@@ -404,7 +408,7 @@ def main():
                 continue
             P['plants'].append([tint, r2(p[0]), r2(p[1]), r2(wide * (0.85 + 0.3 * e[1])), r2(high * (0.82 + 0.3 * e[2])), r2(deep * (0.85 + 0.3 * e[3])), r2(np.arctan2(-t[1], t[0])), 0])
     # ---- the painted pieces on the walls that stand there now: each moved onto the face of the nearest run
-    walls = [(k, s, dense(np.array(l).reshape(-1, 2), 0.25)) for k, s, l, *_ in P['runs'] if RUN[k][1] is not None and RUN[k][2] is not None and k not in ('pipefence', 'catch', 'trapfence', 'trapfence6', 'catchflat', 'trapflat', 'chainlink', 'rail2', 'rail2foot', 'rail3', 'rail3w', 'whiterail', 'whiterailshort', 'maroonrail', 'crowdbar', 'creeper', 'cable')] if P['runs'] else []
+    walls = [(k, s, dense(np.array(l).reshape(-1, 2), 0.25), more[2:]) for k, s, l, *more in P['runs'] if RUN[k][1] is not None and RUN[k][2] is not None and k not in ('pipefence', 'catch', 'trapfence', 'trapfence6', 'catchflat', 'trapflat', 'chainlink', 'rail2', 'rail2foot', 'rail3', 'rail3w', 'whiterail', 'whiterailshort', 'maroonrail', 'crowdbar', 'creeper', 'cable')] if P['runs'] else []
     for t in G['things']:
         s = side(t['side'])
         near = None
@@ -414,7 +418,7 @@ def main():
         else:
             want = None
         best = 6.0
-        for k, w, d in walls:
+        for k, w, d, of in walls:
             if w != s:
                 continue
             p = xz(d[:, 0], d[:, 1])
@@ -425,23 +429,23 @@ def main():
                 best, i = e.min(), int(e.argmin())
                 a, b = p[max(0, i - 2)], p[min(len(p) - 1, i + 2)]
                 u = (b - a) / (np.hypot(*(b - a)) or 1)
-                near = (p[i], np.array([-u[1], u[0]]) * s)
+                near = (p[i], np.array([-u[1], u[0]]) * s, of)
         if near is None:
             told.append(f"painted piece {t['model']} ({t['side']}, {t.get('note', '')[:60]}): no wall by it")
             continue
-        p, o = near
+        p, o, of = near
         yaw = float(np.arctan2(o[0], o[1])) + (0 if 'cap' not in t['model'] else np.radians((t['yaw'] + 90 * s)))
-        P['things'].append([t['model'], r2(p[0]), r2(p[1]), r3(yaw), r2(t.get('y') or 0)])
+        P['things'].append([t['model'], r2(p[0]), r2(p[1]), r3(yaw), r2(t.get('y') or 0)] + of)
     told += opened(P)
     # ---- what a car meets
     ring = shapely.Polygon(F.L).symmetric_difference(shapely.Polygon(F.R)).buffer(0)
     firm = []
-    for k, s, l, *_ in P['runs']:
+    for k, s, l, *more in P['runs']:
         if RUN[k][1] is None or FREE.match(k):
             continue
         d = dense(np.array(l).reshape(-1, 2), 0.5)
-        firm += boxes(xz(d[:, 0], d[:, 1]), RUN[k][1], RUN[k][2], RUN[k][3], s if l[0] <= l[-2] else -s)
-    for n, x, z, yaw, y in P['things']:
+        (P['sets'].setdefault(more[2], []) if len(more) > 2 else firm).extend(boxes(xz(d[:, 0], d[:, 1]), RUN[k][1], RUN[k][2], RUN[k][3], s if l[0] <= l[-2] else -s))
+    for n, x, z, yaw, y, *_ in P['things']:
         if FREE.match(n):
             continue
         c, s = np.cos(yaw), np.sin(yaw)

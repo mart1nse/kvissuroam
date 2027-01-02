@@ -66,8 +66,8 @@ Four walkers' tunnels go under the track (m 178 by the main stand, 1324, 2456 an
 
 ## The rallycross track
 Martin, 27 Dec 2026: "build also the bikernieki rx track. joker not needed. go frame by frame in the videos and build everythign with high detail in blender. also shift the race part of
-bikernieki to this smaller track". 1,282 m, anticlockwise, inside the circuit and over its start line the other way; everything of it is in `rx/` and in `bikrx*` files.
-- **What it is of.** Tarmac, and 551 m of a pale bed (`PALE` in `rx/survey.py`: m 470 to 920 and 966 to 1066). He first took it for dusty concrete, then: "the lighter part is then still some
+bikernieki to this smaller track". 1,313 m since 2 Jan 2027 (its first bend goes round the loop, "The shared corner" below; 1,282 before), anticlockwise, inside the circuit and over its start line the other way; everything of it is in `rx/` and in `bikrx*` files.
+- **What it is of.** Tarmac, and 551 m of a pale bed (`PALE` in `rx/survey.py`: m 500 to 950 and 996 to 1096). He first took it for dusty concrete, then: "the lighter part is then still some
   kind of gravel. something very flat and firm it seems". That is what it is: the builder's own pages (Binders, the project and its news of 8 June 2016) and the patent of 2019 say crushed
   stone and mineral material mixed with cement, laid by asphalt pavers as smooth as they can, rough on purpose to take grip and raise dust, bonded to the tarmac beside it by a straight seam; the
   track's own figures are 60 % tarmac and 40 % "gravel, dirt". Three small jumps lie in it.
@@ -140,7 +140,7 @@ car mirror (`PHONE_KEEPS`). `node tools/bik-look-test.mjs` (dev server) after a 
 ## Where a car is put (30 Dec 2026)
 
 1 Jan 2027: the circuit's own is 510 m before its line (`spawn` 1572), with the gate 15 m ahead of it (`src/world/riga/bikgate.js`; `?bikgate=0`; Martin: "fit also 3 portals", "left be speedway and right be
-Rx", "keep the speed you are driving through the portal", "Old town van start from standstill"). Its left side comes out on the speedway's straight (point 212), its right on the rallycross's (point 990), both
+Rx", "keep the speed you are driving through the portal", "Old town van start from standstill"). Its left side comes out on the speedway's straight (point 212), its right on the rallycross's (point 1020), both
 before the last bends (`GATE_OUT`), H there going to each track's own start as ever; the speed, gear and revs wait under GETTING READY (`gateGo`, `hopHolds` in `src/main.js`). The portal before the wall on the right leads to
 Rātslaukums, from standstill (a bay to stop in for an hour; "lets chnage the old town one to the gate"). Its car stands where his own did in a picture, `BIK_START` in bikgate.js (the lap's `spawn` is only where the
 spare spots and the start lane begin). It is all light: no wall, no height, and not there on a timed lap nor for 12 s after one. `node --import ./tools/draw-nothing.mjs tools/bik-gate-test.mjs only=sides|lap|city` (dev server). Before that:
@@ -158,7 +158,7 @@ black `SOOT`). For the eye alone; `?lapbits=0` without. It reads the lines' own 
 
 Martin: "review the dirft masters 2026 layout and check would it be possible to add also drift track here ... create it in maximum relaism in blender ... regular circuit track spawn i think works for drift
 too, with always the drift scorin starting rom the score line ... the drift track shoudl be open by defaul". The course of the Riga round of July 2026: from the score line before the circuit's last right hander
-(lap m 3165) down the tarmac the rallycross comes up, round the loop below the stands and up onto the start straight, against the circuit's way. 475 m, six zones, three changes of side.
+(lap m 3165) down the tarmac the rallycross comes up, round the loop below the stands and up onto the start straight, against the circuit's way. 476 m, six zones, three changes of side.
 
 Where it comes from: the round's published briefing (the zones, what the judges want of each) and judging rules (line 60, angle 20, style 20), its track map, his three recordings of 2026 and one of 2023, street
 photographs. All for looking at only. The names on walls, arch and balloon are invented; no people.
@@ -170,14 +170,35 @@ photographs. All for looking at only. The names on walls, arch and balloon are i
 | its shapes | `blender/drift.py` | `public/data/riga/bake/bikdrift.bin` |
 | the black lines worn in | `drift/rubber.py` | `public/data/riga/drift-rubber.webp`, `src/world/driftrubber.js` |
 
-- Nobody says which track is meant (`src/world/riga/bikswitch.js`): three sets of walls come up out of the ground or go into it by the way one drives. By itself the drift course is open. The rallycross's pieces
-  across it stand for a car on the rallycross's way alone; the pit wall is whole while a circuit lap is timed or a rallycross one driven; the loop's wall across the start straight stands while a drift run has
-  turned into the loop with no lap on. What is half up stops nobody, and nothing comes up within 3.4 m of the car. A wall that is to come and go is a `set` of its run in `bikplan.js`.
-- The rallycross's grass tip with its kerb (drift s 388 to 408) is tarmac and a block at the event; the rallycross keeps it, so the left border eases in from the circuit's, runs along that
-  kerb's road side (`R` of `bikrx.json`) and goes straight on into the loop; the course's middle and zone 5 lie beside it. Never round the kerb's back (Martin, 2 Jan 2027: "what's this kink here").
-- Its square and loop are tarmac (`pad` in the course's file, laid in `bikernieki.js` under both tracks' own): the map's photo is of 2016, with a strip of lawn before the start straight ("is that grass
-  on the road?"), and to a wheel all of the loop was the map's grass. The green between the loop and the rallycross's road stays.
+- Nobody says which track is meant: what stands when is "The shared corner" below. By itself the drift course is open.
+- Its borders, kerbs and walls are the shared corner's (below), its square and loop tarmac (`pad` in the course's file, out of `FLOOR` in `corner.py`; laid in `bikernieki.js` under both tracks' own).
 - The judge is Ahvenisto's, made general (`src/race/driftrun.js`, `driftlap.js`, `driftzonelights.js`): a course is its figures, `bikdriftrun.js`. Raise `RUN_V` there with any figure or after course.py moves a zone.
   Here alone a zone also pays for how near its border the rear wheel runs (`CLOSE`, `J.close`): on Ahvenisto's board all good runs fill every zone alike, and the event's judges ask for just that.
 - It starts from the circuit's own start: whoever slides over the score line has a run, whoever drives on has a lap. The DRIFT button and the garage's card open the run's box at once.
 - `node --import ./tools/draw-nothing.mjs tools/bikernieki-drift-test.mjs [only=rules|page]` (`page`: dev server, 20 s) after any change to the course, the walls or the rules.
+
+## The shared corner (2 Jan 2027)
+
+Martin, with a picture marked in yellow and red: "Wouldn't the yellow line make more sense perhaps? Also the red highlighted barrier seems to be on the tarmac ... Do a whole full detailed audit of the track, the
+barriers, the kerbs etc etc and re implement ... Make sure there is a logical possibility to do both the Rx and the drift", and: "if no other good option you can always remove some props if the other discipline is
+driven and vice versa, like in ahvenisto". The circuit leaves its last bend here for the start straight, the rallycross leaves that straight for the loop and comes back onto it, the drift goes round the same loop the
+other way, and the gates to the speedway lie across the road.
+
+- **One list**, `corner.py`: where every kerb, wall, painted line and patch of ground there really is, in map metres. All the tools below read it, none has figures of its own. Both faults he had pointed at came of the
+  drone film of 2023 having been laid on the map by its edges, 3 to 7 m off; it lies now by its white paint (49 marks, 0.2 m). Read a wall in a film by its foot: its top leans up to 2 m away from the camera.
+- **The rallycross's first bend goes through the loop**, as his three recordings show it, on board and on TV: 30 m more of lap, so every metre of that track past the first bend moved by 30.
+- **What stands when** (a `set` of a run or a thing in `drift/plan.py` and the survey; `bikplan.js` joins the three plans, `bikswitch.js` says `need`, how deep it goes down `DEEP`, for the eye and the wheels together):
+
+| Set | Stands | What |
+|---|---|---|
+| none | always | the west wall of strapped tyres with its end blocks, the loop's concrete wall and fence, the near wall between the loop's two roads, the kerbs |
+| `pit` | on a timed lap of the circuit | its concrete pit wall with the fence, the belted tyres before it |
+| `rx` | for a car on the rallycross's way | the black strapped wall over the start straight and its piece by the stands' yard, the white barriers on the verge, the printed cloths on the near wall |
+| `crowd` | else | the drift event's crowd triangle with its printed belts |
+| `loop` | on a drift run that has turned into the loop | the loop's wall over the start straight, the cloth row by the stands |
+
+  What is half up stops nobody, and nothing comes up within 3.4 m of the car. Nothing solid may stand in the access road's two openings nor in the gates to the speedway (`../between/README.md`).
+- **Order** after a change in `corner.py`: `rx/course.py`, `rx/ground.py`, `drift/course.py`, `blender/drift.py` (bakes `blender/packs.py`, the strapped walls, end blocks, cloths and the marquee, too), then the three plans in
+  this order, `plan.py`, `rx/plan.py`, `drift/plan.py`; `drift/rubber.py`, `rx/line.py` and `rx/marks.py` if a course moved. Raise `RUN_V` with a moved zone.
+- A cloth's print runs over two bays (`biksides.js`: `pairs` of `baysOf`), so a run with a print is an even number of bays long; `joints` in `drift/plan.py` keeps its seams together round a bend.
+- Checks: the four of "Checks", `bikernieki-drift-test`, `tapa-cuts-test track=bikrx` (four parts side by side), `bik-gate-test`, `between-test`, `replay-props-test city=riga`.

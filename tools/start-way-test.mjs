@@ -124,6 +124,8 @@ const WAYS = {
     return [
       { name: 'TOOMEMÄGI', pts: along(K, near(K, ...K[J('track').spawn]) + 2, n + 4), bus: along(K, n - 12, n - 11), runs: 'race', out: along(K, 1200, 1208) },
       { name: 'MAJORAADI', pts: [18, 15, 12, 9, 6, 3, 0].map(back), bus: [back(6), back(5)], runs: 'stage', round: true },
+      // (the Vanamõisa ringrada from its button's place 210 m before the line, 2 Jan 2027)
+      (() => { const V = J('vanamoisa'), Q = V.pts, m = Q.length; return { name: 'VANAMÕISA', pts: along(Q, m - 103, m + 4), bus: along(Q, m - 12, m - 11), runs: 'rx', put: true, out: along(Q, 500, 508) }; })(),
     ];
   },
 };

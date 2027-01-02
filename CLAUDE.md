@@ -3815,6 +3815,18 @@ Martin: "a very simplified underlay in the map when you open the large one", the
 - It is painted into the map's tiles as they are made, never on the way of a drag. What a tile draws is picked by lists of numbers (`roadsIn`, `ponds` in `src/bigmap.js`) before any street or pond is touched, and a
   bend or a house too small to see is left out: with the houses a tile takes a third of the page's time it took without them. Something new on that map goes the same way, then `node tools/map-pan-test.mjs city=tallinn line=1` (`q=mapunder=0`).
 
+## The Vanamõisa ringrada in Tartu (2 Jan 2027)
+Martin, with two films of the races and his research: "this would be a new track in Tartu ... soem parts of teh roads are gone and we need to build it onto the current map ... it is not important to keep the contemporary roads
+as is ... still leave the surroundigs of today as much as possible". The road circuit of 1959 to 1965, 4.34 km, track `rx` of Tartu's room; `?vanamoisa=0` without it. `tools/tartu/vanamoisa/README.md` has the course metre by
+metre, where each stretch comes from, what is guessed, and the tools in order.
+- A practice track for now (the same day; he: "don't put the track on the maps and leaderboards yet, just practice mode"): `VANAMOISA_PRACTICE` in `src/race/vanamoisapractice.js`. No garage card, star, line on either map,
+  board or record of it, nothing kept or sent, by the page or by Tartu's room; its button on the driving screen and H there are the ways to it.
+- A wish about the line is a knot in `course.py`, about its ground `ground.py`, about a thing beside it a line in `side.py` or a shape in `tools/tartu/blender/vanamoisa.py`: never a mesh or a height in the game. After a new bake
+  of Tartu's squares 11_6 to 15_8 all of them run again, or today's road, fences and trees stand on the lap.
+- Its tarmac is painted by the road picture over whatever the air photo has there; the photo itself is untouched.
+- It is Tartu's fifth lap in `src/world/tartu/laps.js` and `tools/bake/roadwear.py`: a new thing that keeps off the laps asks those. The four others are as they were (`toome-parity.mjs`).
+- The films, their frames and the research are for looking at only; no people beside it. After a change to the course, the limits or a barrier: `node tools/tapa-cuts-test.mjs track=vanamoisa part=1/4` to `4/4` side by side.
+
 ## A new track's ground: its real tilt (13 Dec 2026)
 A real track is tilted into its corners, and the map's bake takes that away: it levels every road from side to side
 (`tools/bake/terrain.py` grade_roads), so a track the map data has as a road comes out flat across, with its edges up to

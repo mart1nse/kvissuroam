@@ -336,6 +336,8 @@ export const CLAY = TAPA && q.get('tapaclay') !== '0';
 // Vantaa's kart track beside the airport, the second timed track of Helsinki's map (Martin, 24 Dec 2026; src/world/hel/vantaa.js,
 // tools/hel/vantaa/README.md): as hidden as the city is; ?vantaa=0 the city without it
 export const VANTAA = HEL && q.get('vantaa') !== '0';
+// The Vanamõisa ringrada, the road circuit of 1959 to 1965 east of Tartu on today's map (Martin, 2 Jan 2027; src/world/tartu/vanamoisa.js): ?vanamoisa=0 without it
+export const VANAMOISA = TARTU && q.get('vanamoisa') !== '0';
 export const TOWN_DATA = `${import.meta.env.BASE_URL}data/${ATTACHED}/`;
 // (a page with gardens' fences and plants that come with the map squares, src/world/tln/greenfile.js: Tallinn's too, Rõngu's on Tartu's page,
 // and since 24 Dec 2026 all of Tartu's own and its villages': Martin, "to everywhere in the map in tartu")

@@ -259,6 +259,7 @@ const TRACK_DRIVES = [
   ['bikernieki', 'lap', 'riga=1&city=riga', 0.8, 'Biķernieki circuit drive, a lap (Riga, ?riga=1)'],
   ['bikrx', 'bikrx', 'riga=1&city=riga', 0.4, 'Biķernieki rallycross drive, two laps (Riga, ?riga=1)'],
   ['speedway', 'speedway', 'riga=1&city=riga', 0.35, 'Biķernieki speedway drive, four laps of the oval (Riga, ?riga=1)'],
+  ['vanamoisa', 'vanamoisa', 'city=tartu', 0.5, 'Vanamõisa ringrada drive, a lap and a quarter (on Tartu\'s map)'],
   ['tapacross', 'tapax', 'city=tallinn', 0.4, 'Tapa autocross drive, a lap (on Tallinn\'s map)'],
   ['vantaa', 'vantaa', 'fin=1&city=helsinki', 0.4, 'Vantaa kart track drive, a lap (on Helsinki\'s map, ?fin=1)'],
   ['prnmai', 'prnmai', 'city=parnu', 0.8, 'Mai and Papiniidu drive, 2 km among the flats (Pärnu)', 'phone'],

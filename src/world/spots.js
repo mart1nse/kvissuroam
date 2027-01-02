@@ -39,12 +39,13 @@ const yawTo = (s) => Math.atan2(s.to[0] - s.x, -(s.to[1] - s.z));
 
 // toome: the lap's start pose ({ x, z, yaw }); raadi: the stage's (null when the stage is off); drag: the drag strip's
 // start line between its lanes and a point down the strip ({ x, z, to }; null when the strip is off)
-export function tartuSpots({ toome, raadi, drag = null, more = [] }) {
+export function tartuSpots({ toome, raadi, rx = null, drag = null, more = [] }) {
   const ahead = (p, d) => [p.x + Math.sin(p.yaw) * d, p.z - Math.cos(p.yaw) * d];
   const [ex, ez] = ermAt(ERM_FOOT + 500, ERM_WING);
   const list = [
     { id: 'toome', name: 'Toomemägi', sub: 'Lap start', x: toome.x, z: toome.z, to: ahead(toome, 40), go: 'toome' },
     raadi && { id: 'raadi', name: 'Majoraadi', sub: 'Rally stage start', x: raadi.x, z: raadi.z, to: ahead(raadi, 40), go: 'raadi' },
+    rx && { id: 'vanamoisa', name: 'Vanamõisa ringrada', sub: 'The road circuit of 1959', x: rx.x, z: rx.z, to: ahead(rx, 40), go: 'rx' },
     drag && { id: 'drag', name: 'Ülenurme', sub: 'Drag strip', x: drag.x, z: drag.z, to: drag.to, go: 'drag' },
     { id: 'erm', name: 'ERM', sub: 'Up the roof from the runway', x: ex, z: ez, to: ermAt(ERM_FOOT, ERM_WING) },
     ...SIGHTS,

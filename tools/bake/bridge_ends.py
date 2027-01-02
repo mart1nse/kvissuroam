@@ -61,7 +61,7 @@ def tubes():
 
 
 KEEP = {
-    '': lambda: [lap('track', 60), lap('raadi', 60), lap('dragpath', 60), lap('ermland', 60), shapely.Point(2738.9, 1050.6).buffer(950)] + spans('rongu', 40),                  # (the four laps; the ERM jump: its hall and all a car may come down on)
+    '': lambda: [lap('track', 60), lap('raadi', 60), lap('dragpath', 60), lap('ermland', 60), lap('vanamoisa', 60), shapely.Point(2738.9, 1050.6).buffer(950)] + spans('rongu', 40),                  # (the four laps; the ERM jump: its hall and all a car may come down on)
     'tln': lambda: [lap('pirita', 150), lap('velopath', 150), lap('tapacross', 60)] + spans('tapa', 40),
     'hel': lambda: [shapely.box(-450, -8800, 550, -8000)] + [shapely.box(G0 + a * S, G0 + b * S, G0 + a * S + S, G0 + b * S + S) for a, b in ((2, 14), (3, 13), (3, 14), (4, 13), (1, -12), (0, -12), (0, -13), (1, -13))] + tubes(),
     'hml': lambda: [lap('ahvenisto', 60)],

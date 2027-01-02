@@ -9,6 +9,7 @@ import { AUDRU_RX } from '../src/race/rxrules.js';
 import { SM_RULES } from '../src/race/smrules.js';
 import { TAPA_RX } from '../src/race/taparules.js';
 import { VANTAA_RX } from '../src/race/vantaarules.js';
+import { VANAMOISA_RX } from '../src/race/vanamoisarules.js';
 import { AHVRX_RX } from '../src/race/ahvrxrules.js';
 import { BIKRX_RX } from '../src/race/bikrxrules.js';
 import { SPEED_RX } from '../src/race/speedwayrules.js';
@@ -90,6 +91,8 @@ export const SM_CHECK = rxChecker(SM_RULES);
 export const TAPA_CHECK = rxChecker(TAPA_RX);
 // (Vantaa's kart track, Helsinki's room: src/race/vantaarules.js, 24 Dec 2026)
 export const VANTAA_CHECK = rxChecker(VANTAA_RX);
+// Tartu's Vanamõisa ringrada, the room's track 'rx' (2 Jan 2027)
+export const VANAMOISA_CHECK = rxChecker(VANAMOISA_RX);
 // (Ahvenisto's rallycross, Hämeenlinna's room: src/race/ahvrxrules.js, 25 Dec 2026)
 export const AHVRX_CHECK = rxChecker(AHVRX_RX);
 // (Biķernieki's rallycross, Riga's room: src/race/bikrxrules.js, 27 Dec 2026)

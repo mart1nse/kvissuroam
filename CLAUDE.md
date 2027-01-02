@@ -3309,6 +3309,7 @@ and all tools in order, `tools/riga/parts/` each part's. A key of its own: `?fin
   `SKY_THEMES` in its `src/cities/<city>.js`. The page opens with STAR SILK (Martin, 30 Dec 2026: "super beautiful, lets put that one as default"; AFTER RAIN before). The wet streets are the look's `rain` (`RAIN_GLSL` in `src/world/terrain.js`, in the place of the
   tracks' damp picture, so the ground's program is a picture short of the card's 16 there; `wettop.js` the stone streets, pavements and tram strips), for the eye alone:
   the grip is the dry road's. `lamps` is how strongly the street lamps shine, in every city.
+  STAR SILK's own are his line of 2 Jan 2027 ("new riga defaults ( not bikernieki)"): a new line for the city goes into that style's `look`, one for the circuit into `biklook.js`.
   AFTER RAIN's own values are Martin's line of 28 Dec 2026 ("lets try new latvia defaults"): what differs from the page's own stands in that style's `look`, a phone's car mirror as it was.
   Their clouds no weather makes come as three files, each with its one piece, only to a page under a sky that has them (`dream`, `vision`, `galaxy` in a style; `src/sky/dreamclouds.js`; `tools/sky/README.md`, "The dream clouds"): a new
   formation goes into one of those, never into the live cities' great clouds. The galaxy's are lit in Blender with the sun behind them (`tools/sky/blendclouds.py`: a thin natural edge of silver, which our own light drew broad), move in

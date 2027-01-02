@@ -23,6 +23,7 @@ import { sizeTo } from './sized.js';
 import * as THREE from 'three';
 import { MIST_NOISE } from './mistnoise.js';
 import { WIND, gustAt } from './world/wind.js';
+import { dried } from './wetalpha.js';
 import { FLOOD_GLSL, FLOOD_LAY_GLSL, floodUniforms } from './floodlight.js';
 
 const N = 96, CELL = 2.5, LAMPS = 10, TRAIL = 14, SHEETS = 4;
@@ -167,7 +168,7 @@ void main() {
         float H = (0.10 + 0.60 * cover * (0.35 + 0.65 * r)) * (1.0 + 2.0 * cut.y);
         float dens = cover * (0.04 + 0.96 * smoothstep(0.40, 0.95, r)) * exp(-h * h / (H * H)) * (0.45 + 0.55 * g.a) * cut.x * (1.0 + 0.9 * cut.y);
         dens *= 1.25 / (1.0 + s * 0.08);
-        float o = 1.0 - exp(-dens * ds * uAmt.x);
+        float o = 1.0 - exp(-dens * ds * uAmt.x * g.b);      // (g.b: less on a dried lap's driven line, more over its puddles: src/world/riga/dry.js)
         vec3 lit = low * (0.88 + 0.26 * r) + warm;
         light += through * o * lit; way += through * o * s; whole += through * o; through *= 1.0 - o;
         sum += o;
@@ -309,7 +310,7 @@ function createGrid() {
     let wide = d;
     for (let r = 0; r < 8; r++) { const q = world.sdfAt(x + round[r][0], z + round[r][1]); if (q > wide) wide = q; }
     const o = k * 4;
-    data[o] = half(world.heightAt(x, z)); data[o + 1] = half(Math.max(-4, Math.min(12, d))); data[o + 2] = half(0); data[o + 3] = half(1 - smooth(4.5, 11, wide));
+    data[o] = half(world.heightAt(x, z)); data[o + 1] = half(Math.max(-4, Math.min(12, d))); data[o + 2] = half(dried.mist(x, z, world)); data[o + 3] = half(1 - smooth(4.5, 11, wide));
     at[k * 2] = i; at[k * 2 + 1] = j;
   }
   return {

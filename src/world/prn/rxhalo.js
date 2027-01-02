@@ -40,20 +40,22 @@ function circuitRoad(LAP) {
   };
 }
 // each course point: how much it is on the circuit (its middle on the circuit's road), eased along the course over 8 m
-function onCircuit(P, inCircuit) {
+function onCircuit(P, inCircuit, near) {
   const N = P.length, raw = P.map(([x, z]) => (inCircuit(x, z) > 0 ? 1 : 0)), out = new Float32Array(N), W = 8;
-  for (let i = 0; i < N; i++) { let a = 0; for (let k = -W; k <= W; k++) a += raw[(i + k + N) % N]; out[i] = a / (2 * W + 1); }
+  for (let i = 0; i < N; i++) { let a = 0; for (let k = -W; k <= W; k++) a += raw[near(i + k, N)]; out[i] = a / (2 * W + 1); }
   return out;
 }
 
+// the point before the first and after the last: round again on a lap, the end itself on a course that ends elsewhere than it begins
+const ROUND = (i, N) => (i + N) % N, ENDS = (i, N) => Math.min(N - 1, Math.max(0, i));
 // A border line softened for the band alone: each point the Gaussian mean of its neighbours (sigma `edge` m, the points
 // 1 m apart), so a single point's kink in the painted borders does not show as a zigzag in a thin glowing line
-function soften(L, edge) {
+function soften(L, edge, near) {
   const N = L.length, R = Math.ceil(edge * 2.5), w = [];
   for (let k = -R; k <= R; k++) w.push(Math.exp(-(k * k) / (2 * edge * edge)));
   return L.map((_, i) => {
     let x = 0, z = 0, t = 0;
-    for (let k = -R; k <= R; k++) { const q = L[(i + k + N) % N], c = w[k + R]; x += q[0] * c; z += q[1] * c; t += c; }
+    for (let k = -R; k <= R; k++) { const q = L[near(i + k, N)], c = w[k + R]; x += q[0] * c; z += q[1] * c; t += c; }
     return [x / t, z / t];
   });
 }
@@ -64,9 +66,11 @@ function soften(L, edge) {
 // painted; see soften); colours: the left border's and the right's; deck: 1 where the course runs over a bridge's deck, not under it;
 // inset: how far inside the border the band begins (m); top(x, z): the ground as it is drawn there, where that is not the map's; may(): false while that is not known yet;
 // wide(i): how many times as wide the band is at a point; whole: on a lap of its own it has no gap where it crosses the circuit's road
+// open: a course that ends elsewhere than it begins (Martin, 2 Jan 2027, of Biķernieki's drift course: "drift track halos extend to the main track and go over it to the
+// grass": taken for a lap, its last metres were drawn out towards its first, 400 m off)
 export function createRxHalo(scene, world, { course = RX, circuit = LAP, keep = null, name = 'rallycross halo',
-  band = BAND, fence = FENCE, lift = LIFT, spread = SPREAD, bandA = BAND_A, smooth = 6, edge = 0, colours = COLOURS, deck = 0, inset = 0, top = null, may = null, wide = null, whole = false } = {}) {
-  const P = course.pts, N = P.length, inCircuit = circuitRoad(circuit), ON = onCircuit(P, inCircuit);
+  band = BAND, fence = FENCE, lift = LIFT, spread = SPREAD, bandA = BAND_A, smooth = 6, edge = 0, colours = COLOURS, deck = 0, inset = 0, top = null, may = null, wide = null, whole = false, open = false } = {}) {
+  const P = course.pts, N = P.length, near = open ? ENDS : ROUND, inCircuit = circuitRoad(circuit), ON = onCircuit(P, inCircuit, near);
   const KEEP = [0, 1].map((k) => Float32Array.from({ length: N }, (_, i) => (keep ? keep(i, k) : 1)));
   const own = new THREE.Group(), shared = new THREE.Group();
   own.name = name; shared.name = `${name} on the circuit`;
@@ -86,9 +90,9 @@ export function createRxHalo(scene, world, { course = RX, circuit = LAP, keep = 
   };
   const mats = [bandMat(), bandMat()];
   const fades = [fader(), fader()];
-  const B = [course.L, course.R].map((L) => edge > 0 ? soften(L, edge) : L);
+  const B = [course.L, course.R].map((L) => edge > 0 ? soften(L, edge, near) : L);
   const chunks = [];
-  for (let i0 = 0; i0 < N; i0 += CH) chunks.push({ i0, i1: Math.min(N, i0 + CH), cx: P[i0][0], cz: P[i0][1], queued: false });
+  for (let i0 = 0; i0 < N; i0 += CH) chunks.push({ i0, i1: Math.min(open ? N - 1 : N, i0 + CH), cx: P[i0][0], cz: P[i0][1], queued: false });
   let mode = 'off', built = 0;
 
   const topNear = (x, z) => {
@@ -106,10 +110,10 @@ export function createRxHalo(scene, world, { course = RX, circuit = LAP, keep = 
     for (let k = 0; k < 2; k++) {
       const outer = [], inner = [];
       for (let j = -PAD; j < n + PAD; j++) {
-        const i = (ch.i0 + j + N) % N, [x, z] = B[k][i];
+        const i = near(ch.i0 + j, N), [x, z] = B[k][i];
         let dx = P[i][0] - x, dz = P[i][1] - z;
         if (edge > 0) {   // (straight across the softened border, towards the course's middle)
-          const a = B[k][(i + N - 1) % N], b = B[k][(i + 1) % N], tx = b[0] - a[0], tz = b[1] - a[1];
+          const a = B[k][near(i - 1, N)], b = B[k][near(i + 1, N)], tx = b[0] - a[0], tz = b[1] - a[1];
           const s = tz * dx - tx * dz > 0 ? 1 : -1; dx = tz * s; dz = -tx * s;
         }
         const l = Math.hypot(dx, dz) || 1;
@@ -164,7 +168,7 @@ export function createRxHalo(scene, world, { course = RX, circuit = LAP, keep = 
       for (const ch of chunks) {
         if (ch.queued || Math.hypot(ch.cx - x, ch.cz - z) > NEAR) continue;
         let ok = true;
-        for (let j = ch.i0 - PAD; j <= ch.i1 + PAD && ok; j += 6) { const i = (j + N) % N; ok = world.ready(...course.L[i]) && world.ready(...course.R[i]); }
+        for (let j = ch.i0 - PAD; j <= ch.i1 + PAD && ok; j += 6) { const i = near(j, N); ok = world.ready(...course.L[i]) && world.ready(...course.R[i]); }
         if (ok) { ch.queued = true; jobs.add(() => build(ch), name); }
       }
     },

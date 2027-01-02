@@ -3913,7 +3913,8 @@ async function boot() {
     // before the end decide to drive over to the rallycross track, then cancel my circuit lap and start my cross lap when going
     // over the start line of the cross track". Never in a race: raceMode.ghost)
     canStart: () => mode === 'drive' && !watch?.active && (RIGA || !raceMode?.ghost) && !raceMode?.holding,
-    hidden: () => !HML && !!race?.running,
+    // (nor on a drift run at Biķernieki, whose loop is driven against the rallycross's way: its panel took the screen there with WRONG WAY · TURN ROUND; Martin, 2 Jan 2027)
+    hidden: () => !HML && (!!race?.running || (RIGA && !!driftRuns?.drifting)),
     // (the banners of a record or a personal best; never during a race of ours, where a lap is the race's finish)
     onLap: (lap, info) => {
       timedOn('rx');
@@ -5600,7 +5601,7 @@ function place(pose, keep = false) {
 // Raadi, Martin 23 Nov; the TOOMEMÄGI button still goes to Küüni from there)
 function homeHere() {
   if (stage && mode === 'drive' && atRaadi()) { raceMode?.out('map'); stage.goStart(); }
-  else if (RIGA && mode === 'drive' && driftRuns?.armed && performance.now() - driftT < 20000) goDrift();      // (the end of its loop is the rallycross's road too)
+  else if (RIGA && mode === 'drive' && ((driftRuns?.armed && performance.now() - driftT < 20000) || (driftRuns?.drifting && !race?.running))) goDrift();      // (its loop is the rallycross's road too)
   else if (mode === 'drive' && (RX_FAR || HML || RIGA) && rxBack()) goRx();        // (on Tapa's autocross, Vantaa's kart track, Ahvenisto's or Biķernieki's rallycross: back before its line)
   else if (mode === 'drive' && veloBack()) goVelo();
   else if (mode === 'drive' && speedLap?.back) goSpeed();                     // (on Biķernieki's speedway: before its tapes)
@@ -7718,7 +7719,7 @@ function frame(ts) {
       hmlTrack?.tick(hitCar, dt, audio, car);                        // the tyres and posts beside Ahvenisto's rallycross (src/world/hml/rxside.js)
       vantaa?.tick(hitCar, dt, audio, car);                          // Vantaa's 2,100 stacks of tyres (src/world/hel/vantaatyres.js)
       thunder?.tick(hitCar, dt, audio, car, mp.remotes());           // Helsinki Thunder's tyres and cones (src/world/hel/thundertyres.js)
-      bikernieki?.tick(hitCar, dt, audio, car, { lap: !!race?.running, run: !!driftRuns?.loop });                      // Biķernieki's free stacks of tyres (src/world/riga/biktyres.js)
+      bikernieki?.tick(hitCar, dt, audio, car, { lap: !!race?.running, run: !!driftRuns?.loop, drift: !!driftRuns?.on });                      // Biķernieki's free stacks of tyres (src/world/riga/biktyres.js)
       speedway?.tick(car, dt);                                      // the speedway's tapes and cones (src/world/riga/speedway.js)
       rplKart?.tick(hitCar, dt, audio, car);                         // Rapla's wrapped tyre bundles shoved about (src/world/rpl/wraps.js)
       rxPlace?.tick(hitCar, dt, audio, car);                         // the Audru rallycross's lorry tyre walls giving (Pärnu)
@@ -7831,7 +7832,7 @@ function frame(ts) {
     if (rx) {
       if (!HML) rx.update(car, carId, s0Short(), inpNow());
       if (!speedLap?.running) tyreNag(rx.running && !watch?.active, car.surface);
-      const on = HML ? ways.on : (rx.on || rx.running) && !race?.running;
+      const on = HML ? ways.on : (rx.on || rx.running) && !race?.running && !(RIGA && driftRuns?.drifting);
       if (on !== onRx) { onRx = on; document.body.classList.toggle('onrx', on); }
       // (for H, audruBack: the rallycross's own part, or the circuit's road well away from it; neither where they meet or
       // share, nor round the spawn. Its clock runs only while driving: the garage's minutes do not count)

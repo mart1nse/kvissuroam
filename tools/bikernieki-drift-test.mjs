@@ -1,10 +1,12 @@
 // Biķernieki's drift course (Martin, 1 Jan 2027: "check would it be possible to add also drift track here"; src/race/bikdriftrun.js, bikdriftlap.js,
-// src/world/riga/bikswitch.js). Two parts, either alone:
+// src/world/riga/bikswitch.js). Three parts, each alone:
 //  - rules (no page, a second): a drive with its tail out from the score line to the loop's end is one run with all six zones, one without a slide is none, one that
 //    goes on along the circuit is over without a word, the page and a replay judge alike;
 //  - page (a dev server; draw-nothing): nothing solid on the course as its walls stand on a run; a robot drives it on its wheels and meets nothing, the loop's wall across
 //    the start straight comes up behind its turn in and goes again after; a slide through it is scored and kept; on a timed lap the pit wall is whole and that piece gone.
-//   node --import ./tools/draw-nothing.mjs tools/bikernieki-drift-test.mjs [port=5198] [only=rules|page]
+//  - ways (the same page on its own frames): in the loop the run's box stays on the screen, never the rallycross's with its wrong way; whoever goes on along the circuit has
+//    no run and no lights of it a few metres past the fork; and no walls that came and went leave an unseen one on the straight (Martin, 2 Jan 2027).
+//   node --import ./tools/draw-nothing.mjs tools/bikernieki-drift-test.mjs [port=5198] [only=rules|page|ways]
 import { createRequire, registerHooks } from 'node:module';
 import { readFileSync } from 'node:fs';
 registerHooks({ load: (url, ctx, next) => (url.endsWith('.json') ? { format: 'module', shortCircuit: true, source: `export default ${readFileSync(new URL(url))}` } : next(url, ctx)) });
@@ -114,6 +116,102 @@ if (!ONLY || ONLY === 'page') {
     g.place(start); g.sim(0.3, {}); o.before = now(); car.vx = 20; g.sim(2.2, {}); o.past = now(); g.place(start); o.put = now(); return o;
   }, { P: LAP.pts, gate: +/export const GATE = (\d+)/.exec(readFileSync(new URL('../src/world/riga/bikgate.js', import.meta.url), 'utf8'))[1] });
   check('20 m past the gate the wheels turn as in Ahvenisto\'s stadium area, put back at the start as in all of Riga', `${q.before}|${q.past}|${q.put}` === '70,20|90,6|70,20', JSON.stringify(q));
+  check('no page errors', !errs.length, errs.slice(0, 3).join(' | '));
+  await b.close();
+}
+// The page's own frames on a clock of the test's own, the car laid along a line: what the screen says and which walls stand, through the corner three tracks share
+if (!ONLY || ONLY === 'ways') {
+  const { chromium } = createRequire(import.meta.url)('playwright'), { default: RX } = await import('../src/race/bikrx.json');
+  const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), errs = [];
+  const p = await (await b.newContext({ viewport: { width: 640, height: 360 } })).newPage();
+  p.on('pageerror', (e) => errs.push(e.message));
+  await p.addInitScript(() => {
+    const real = performance.now.bind(performance), raf = window.requestAnimationFrame.bind(window), C = window.__clock = { on: false, now: 0, calls: [] };
+    performance.now = () => (C.on ? C.now : real());
+    window.requestAnimationFrame = (f) => (C.on ? C.calls.push(f) : raf(() => (C.on ? C.calls.push(f) : f(real()))));
+    C.start = () => { C.now = real(); C.on = true; };
+    C.frame = async (n) => { if (n % 60 === 0) await new Promise((r) => { setTimeout(r, 0); }); while (!C.calls.length) await new Promise((r) => { setTimeout(r, 1); }); C.now += 1000 / 60; for (const f of C.calls.splice(0)) f(C.now); };
+  });
+  await p.goto(`http://localhost:${arg('port', '5198')}/?drive&nointro&linelog=0&riga=1&city=riga&q=low&at=bik`, { waitUntil: 'domcontentloaded', timeout: 240000 });
+  await p.waitForFunction(() => window.__game?.world && window.__game.car && window.__game.driftRuns?.(), null, { timeout: 300000 });
+  await p.evaluate(async (P) => { for (let i = 0; i < P.length; i += 15) await __game.world.loadAround(P[i][0], P[i][1], 120); __game.place({ x: P[6][0], z: P[6][1], yaw: 3 }); }, M);
+  await p.waitForFunction(() => __game.bik?.()?.done && !__game.jobs.pending && !document.body.classList.contains('drivego'), null, { timeout: 240000 });
+  await p.evaluate(({ P, X }) => {
+    const g = __game, car = g.car, w = g.world, $ = (q) => document.querySelector(q), runs = g.driftRuns(), C = window.__clock;
+    C.start();
+    const seen = (q) => { const e = $(q); return !!e && !e.classList.contains('hidden') && getComputedStyle(e).display !== 'none'; };
+    window.W = {
+      // places as they come, [x, z, yaw, v], `of` of them a second; each(k): looked at after that place's frame
+      async lay(Q, of, each) {
+        const n = Math.floor((Q.length - 1) * 60 / of);
+        for (let k = 0; k < n; k++) {
+          const m = k * of / 60, i = Math.floor(m), t = m - i, a = Q[i], c = Q[i + 1];
+          car.x = a[0] + (c[0] - a[0]) * t; car.z = a[1] + (c[1] - a[1]) * t; car.yaw = a[2] + Math.atan2(Math.sin(c[2] - a[2]), Math.cos(c[2] - a[2])) * t; car.y = w.heightAt(car.x, car.z); car.vx = a[3]; car.vy = 0;
+          await C.frame(k); each(i, k);
+        }
+      },
+      // along a track's points from one to another, q m to the right of its middle, at v m/s: places a tenth of a second apart
+      along(L, from, to, q, v, back = false) {
+        const n = L.length, at = (i) => { const c = L[((i % n) + n) % n], e = L[(((i + 1) % n) + n) % n], l = Math.hypot(e[0] - c[0], e[1] - c[1]) || 1; return [c[0] - (e[1] - c[1]) / l * q, c[1] + (e[0] - c[0]) / l * q]; };
+        const pts = []; for (let i = from; i <= to; i++) pts.push(at(i)); if (back) pts.reverse();
+        const out = []; let i = 0, left = 0; while (i < pts.length - 2) { const a = pts[i], c = pts[i + 1], l = Math.hypot(c[0] - a[0], c[1] - a[1]) || 1; if (left > l) { left -= l; i++; continue; } out.push([a[0] + (c[0] - a[0]) * left / l, a[1] + (c[1] - a[1]) * left / l, Math.atan2(c[0] - a[0], -(c[1] - a[1])), v]); left += v / 10; }
+        return out;
+      },
+      now: () => ({ on: runs.on, box: runs.shown, drifting: runs.drifting, onrx: document.body.classList.contains('onrx'), rx: seen('#rxlap'), lap: seen('#lap'), wrong: seen('#rxlap') && /WRONG/.test($('#rxlap .msg').textContent), sets: { ...g.bikPlace().info().sets }, lights: g.bikDriftHalo().info().mode }),
+      put(Q) { g.race().cancel('', false, 'jump', true); runs.off(); g.place({ x: Q[0][0], z: Q[0][1], yaw: Q[0][2] }); },
+      // unseen walls: a place inside a set's own box where the map's field has one, with that set down
+      left() { const o = []; for (const [k, S] of Object.entries(w.bikSets)) if (!S.up) for (const q of S.boxes) if (w.sdfAt(q.x, q.z) < 0.05) o.push([k, +q.x.toFixed(1), +q.z.toFixed(1)]); return o; },
+    };
+    window.W.P = P; window.W.X = X;
+  }, { P: LAP.pts, X: RX.pts });
+  const before = await p.evaluate(() => W.left());
+  // a run with its tail out, all the way round the loop and on along the circuit past the line
+  const r = await p.evaluate(async ({ SL, FORK, FINISH }) => {
+    const Q = SL.map(([x, z, yaw, , v]) => [x, z, yaw, v]), runs = __game.driftRuns(), n0 = runs.runs.length, o = { rx: 0, wrong: 0, gone: 0, looked: 0, sets: null, late: null, points: 0 }; let was = false;
+    const P = W.P, e = SL[SL.length - 1]; let i = 0, d = 1e9; P.forEach((q, k) => { const u = (q[0] - e[0]) ** 2 + (q[1] - e[1]) ** 2; if (u < d) { d = u; i = k; } });
+    W.put(Q);
+    await W.lay(Q, 10, (k) => { const s = SL[k][3], on = runs.on; if (was && !on && s < FINISH - 3) o.gone = Math.round(s); was = on; if (s > FORK - 30 && s < FINISH + 2) { const t = W.now(); o.looked++; o.rx += t.onrx || t.rx ? 1 : 0; o.wrong += t.wrong ? 1 : 0; if (s > FORK + 60 && !o.sets) o.sets = t; } });
+    o.kept = runs.runs.length - n0; o.pts = runs.runs[runs.runs.length - 1]?.pts;
+    const far = W.along(P, i + 3, P.length + 6, 0, 16); await W.lay(far, 10, (k) => { if (k === Math.min(far.length - 3, 50)) o.late = W.now(); });
+    return o;
+  }, { SL: slide({ top: 12 }), FORK: C.FORK, FINISH: C.FINISH });
+  check('round the loop the run goes on, its own box on the screen and not the rallycross\'s', r.looked > 200 && !r.gone && !r.rx && !r.wrong && r.sets?.box && r.sets.lap, JSON.stringify({ ...r, late: undefined }));
+  check('the run is kept, and what it came to still stands while the car goes on towards the line', r.kept === 1 && r.pts > 0 && r.late?.box && r.late.lap && !r.late.onrx, `${r.pts}, ${JSON.stringify(r.late)}`);
+  check('the loop\'s own wall is up in the loop and gone on the straight', r.sets?.sets.loop === 1 && r.late?.sets.loop === 0);
+  // on past the loop: a hot lap's way, straight on, a slide before the fork or none, left and right of the middle
+  const on = await p.evaluate(async ({ SL, FORK, MID }) => {
+    const P = W.P, out = [], runs = __game.driftRuns(), N = P.length; let fork = 0, d = 1e9;
+    P.forEach((q, k) => { const u = (q[0] - MID[0]) ** 2 + (q[1] - MID[1]) ** 2; if (u < d) { d = u; fork = k; } });
+    for (const [q, v, slid] of [[0, 30, 0], [-4, 45, 0], [4, 24, 0], [0, 16, 1], [4, 16, 1]]) {
+      const o = { q, v, slid, off: null, lights: null, hits: 0 }; let was = null, x = 0;
+      const head = slid ? SL.filter((a) => a[3] < FORK - 45).map(([x1, z1, yaw, , v1]) => [x1, z1, yaw, v1]) : W.along(P, fork - 150, fork - 20, q, v);
+      W.put(head); if (!slid) runs.begin();
+      await W.lay(head, 10, () => {});
+      o.at = W.now(); if (slid) { const e = head[head.length - 1]; let b = 0, u0 = 1e9; for (let i = fork - 60; i < fork; i++) { const u = (P[i][0] - e[0]) ** 2 + (P[i][1] - e[1]) ** 2; if (u < u0) { u0 = u; b = i; } } x = b + 1; } else x = fork - 20;
+      const tail = W.along(P, x, N + 4, q, v); let met = 0;
+      await W.lay(tail, 10, () => { const c = __game.car; let b = 0, u0 = 1e9; for (let i = x; i < N; i++) { const u = (P[i][0] - c.x) ** 2 + (P[i][1] - c.z) ** 2; if (u < u0) { u0 = u; b = i; } } met = (b - fork) * 2; const t = runs.on || runs.armed || runs.shown; if (was && !t && o.off === null) o.off = met; was = t; if (o.off !== null && o.lights === null && !runs.drifting) { const m = __game.bikDriftHalo().info().mode; if (!m || m === 'off') o.lights = met; } });
+      o.end = W.now(); out.push(o);
+    }
+    return out;
+  }, { SL: slide({ top: 12 }), FORK: C.FORK, MID: M[S.findIndex((q) => q >= C.FORK - 1)] });
+  for (const o of on) check(`${o.slid ? 'after a slide' : 'with the box up'} straight on past the loop, ${o.q} m off the middle at ${o.v} m/s: the run is over just past the fork and its lights are out`, o.at.drifting && o.off !== null && o.off >= 6 && o.off <= 16 && o.lights !== null && o.lights <= 18 && !o.end.drifting, JSON.stringify(o));
+  // wide into the loop, its middle up to `w` m over the left border by the fork: still a run
+  const wide = await p.evaluate(async ({ SL, FORK }) => {
+    const runs = __game.driftRuns(), out = [];
+    for (const w of [1, 2.5, 4]) { const Q = SL.filter((a) => a[3] < FORK + 70).map(([x, z, yaw, s, v], i, A) => { const b = A[Math.min(A.length - 1, i + 1)], a = A[Math.max(0, i - 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, k = w * Math.max(0, 1 - Math.abs(s - FORK - 4) / 34) ** 0.5; return [x + (b[1] - a[1]) / l * k, z - (b[0] - a[0]) / l * k, yaw, v]; });
+      W.put(Q); let was = false, gone = null; await W.lay(Q, 10, (k) => { if (was && !runs.on && gone === null) gone = Math.round(SL[k][3]); was = runs.on; }); out.push([w, gone, runs.on]); }
+    return out;
+  }, { SL: slide({ top: 12 }), FORK: C.FORK });
+  check('a slide that goes wide by the fork is not taken for one gone on', wide.every((q) => q[1] === null && q[2]), JSON.stringify(wide));
+  // the rallycross through the same loop, its own way: its panel, no drift; then a hot lap by the same walls
+  const x = await p.evaluate(async () => {
+    const X = W.X, Q = W.along(X, 0, 150, 0, 14), o = { on: 0, drift: 0, n: 0 }; W.put(Q);
+    await W.lay(Q, 10, (k) => { if (k > 40) { const t = W.now(); o.n++; o.on += t.onrx ? 1 : 0; o.drift += t.drifting || t.on ? 1 : 0; o.sets = t.sets; } });
+    return o;
+  });
+  check('on the rallycross\'s way its own panel is there and no drift', x.n > 50 && x.on === x.n && !x.drift, JSON.stringify(x));
+  const end = await p.evaluate(async () => { const P = W.P, N = P.length, Q = W.along(P, N - 160, N + 30, 0, 30); W.put(Q); await W.lay(Q, 10, () => {}); return { left: W.left(), low: Object.values(__game.world.bikSets).every((S) => S.boxes.every((q) => q.low !== undefined)), sets: W.now().sets }; });
+  check('no set of walls that is down leaves an unseen one behind', end.low && end.left.length <= before.length, JSON.stringify({ before, ...end }).slice(0, 400));
   check('no page errors', !errs.length, errs.slice(0, 3).join(' | '));
   await b.close();
 }

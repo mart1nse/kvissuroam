@@ -1243,7 +1243,9 @@ export async function loadWorldData(onProgress = () => {}) {
     addFree(list) { const it = addFreeSteps(list); while (!it.next().done); },
     addFreeSteps,
     // Take away boxes added with removable: true: the field under each is put back as it was, and
-    // the solids still there that reach into it are written in again.
+    // the solids still there that reach into it are written in again. That is for what breaks once. Walls that come and go have a
+    // `low` side instead (-1e4: down to the ground and under it): they are met as exact boxes alone and never are in the field, which
+    // keeps whatever is neither, an unseen wall where one stood (2 Jan 2027, Biķernieki's start straight).
     removeSolids(list) {
       solidRev++;
       for (const b of list) { const k = solids.indexOf(b); if (k >= 0) { solids.splice(k, 1); exRemove(b); } }

@@ -3475,13 +3475,21 @@ frunitture to be event specific". The Riga round's course of July 2026, 476 m, s
   Whoever is put on the rallycross with the nose its way (its spawn, the portal, a grid) is on it in that very frame, and the drift's outlines and black are gone there (2 Jan 2027, Martin: "when I am on RX spawn and lap"; `faces` in `bikrxrise.js`).
   What stands for everybody but the rallycross is the set `norx` (the same day; he, with three more recordings of its first bend: "review and chekc if it looks right now"): the west side there is lawn in a rallycross, its printed wall goes
   on over it. What of a set falls when hit (`bikloose.js`) is a `world.giveWay` list whose `off` says it is away.
+  A wall that comes and goes has a `low` side in its boxes (the switch gives it) or says `removable`: without either `addSolids` writes it into the map's field of distances for good, and an unseen wall stays on the road once it is
+  down (the same day; he, stopped on the start straight on a hot lap: "invisibel barrier here"). And a set on its way up that finds a car beside it goes down again, it never waits half way.
   Its edge lights are on all round from its spawn, the circuit's off then, and twice as wide where the road turns into the loop (`inBend` in `src/cities/riga.js`; the same day, he: "implement 3 too").
 - Every wall of strapped tyres there, its white blocks and the three belted rows by the circuit's last corner give from all sides and spring back but for some two fifths of the dent, until the garage (2 Jan 2027, Martin: "bie drift. soften the
   tire stacks"; `src/world/riga/bikpacks.js`, a survey's row by `"soft":1`): the plan hands over no boxes for such a wall but a firm core (`SOFT` in `drift/plan.py`, the same figures). After a change `node tools/bik-gives-test.mjs` (no page, seconds).
+- The loop's long concrete wall (2 Jan 2027, Martin, with five stills: "there is no fence inside the concrete barrier long clip zone. however on top of the concrete barrier there is a fence", "quite a bit of tire marks and
+  rubber laying inthe corner"): which block is how black, where the fence stands on it, where rubber is heaped and where the clipping zone's sprayed line runs are metres along `LOOP` (`corner.py`, `drift/plan.py`), what each looks like is
+  Blender's (`blender/loop.py`, `loopmarks.py`): a wish is a figure or a row there. For the rallycross all of it but the bare blocks goes, the sprayed line too. And a glowing edge of a course that is no lap says `open`
+  (`createRxHalo`) and ends where it joins a road ("drift track halos extend to the main track and go over it to the grass"): `node --import ./tools/draw-nothing.mjs tools/bik-halo-test.mjs`.
 - A drift course is figures over one judge, one box and one set of lights, every city's (`src/race/driftrun.js`, `driftlap.js`, `driftzonelights.js`; its worn lines `src/world/driftrubber.js`): Ahvenisto's rules live there too
   and real records stand on them, so a wish for one course is a figure it hands over, never a change in those files. After any change there `tools/ahvenisto-run-test.mjs` and `tools/bikernieki-drift-test.mjs`.
   A tail that brushes a wall in the slide costs no points on either (2 Jan 2027, Martin: "not to delete the points if you brush the wall a bit"; `BRUSH` there), and Ahvenisto's long right barrier on the drift course has no bumps and lets a
   sliding tail along it freely (`TAIL_SOFT` in `src/world/hml/seen.js`, `tailSlides` in `src/cars/softwall.js`): a nose into it is held as by any wall.
+  Here a run, its box and its outlines end where the grass between loop and circuit begins, for whoever has not turned in (`goneOn` in `src/race/bikdriftlap.js`, handed over as `past`; the same day, he: "perhaps cancel drift earlier, as
+  soon as i have not turned to the dirft bend"), and on a run the rallycross's panel keeps quiet, as the loop is driven against that track's way (`hidden` and `onrx` in `src/main.js`): `bikernieki-drift-test.mjs only=ways`.
 
 ## The Biķernieki speedway, behind `?riga=1` (27 Dec 2026)
 Martin, with two recordings: "build also the speedway track. go frame by frame and all in blender". The shale oval beside the circuit's start straight, 383 m, track `speed` of Riga's room: laps and

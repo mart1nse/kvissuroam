@@ -2,6 +2,7 @@
 ZONES below each, and the map squares' files cut from it (greensquares.py), for src/world/prn/greens.js (Martin, 22 Dec 2026: "greenery aswell, make it rich").
 
     python tools/prn/greens_zones.py <estonia.osm.pbf>          # half a minute; needs osmium pyproj numpy scipy pillow
+    ... <estonia.osm.pbf> 13_5 14_5 ...                         # a map that grew: these squares' cells alone, all others as they stand in the file
 
 The land's kinds are OpenStreetMap's areas (© OpenStreetMap contributors, ODbL, as the rest of the map's): the beach, the
 coastal meadow and the banks' marshes, unmown plots, homes, parks, allotments, cemeteries. The dunes' strip (2) is the
@@ -10,7 +11,7 @@ as well: nothing grows but on grass.
 Tartu's (24 Dec 2026, Martin: "to everywhere in the map in tartu"): no sea, so its beaches are plain sand and its marshes the river's
 meadows (14); a farm or a village house outside any area has its garden round it (5); a park is mown down to the water; and 16 is
 ground that is left as it is, where a hand-made place stands and within 50 m of a timed lap (tools/tartu/handmade.py)."""
-import gzip, struct, os, sys
+import gzip, json, struct, os, sys
 import numpy as np
 import osmium
 from PIL import Image, ImageDraw
@@ -77,6 +78,13 @@ if CITY == 'tartu':
     z, x = np.mgrid[0:H, 0:W]
     q = np.c_[X0 + (x.ravel() + 0.5) * C, Z0 + (z.ravel() + 0.5) * C]
     grid[(handmade.laps(q, 50) | handmade.near(q, 2.5)).reshape(H, W)] = KEPT
+if sys.argv[2:]:
+    # (the file's corner is the frame's own, X0 Z0: a map grows to the east and the south)
+    raw = gzip.decompress(open(OUT, 'rb').read()); w0, h0 = struct.unpack('<2H', raw[:4]); old = np.frombuffer(raw[4:], np.uint8).reshape(h0, w0)
+    G0, new = json.load(open(os.path.join(frame.DATA, 'meta.json')))['sector']['grid0'], np.zeros_like(grid, bool)
+    for i, j in (map(int, a.split('_')) for a in sys.argv[2:]):
+        a, b = round((G0 + i * 640 - X0) / C), round((G0 + j * 640 - Z0) / C); new[max(0, b):b + 160, max(0, a):a + 160] = True
+    kept = np.zeros_like(grid); kept[:h0, :w0] = old[:H, :W]; grid = np.where(new, grid, kept)
 open(OUT, 'wb').write(gzip.compress(struct.pack('<2H', grid.shape[1], grid.shape[0]) + grid.astype(np.uint8).tobytes(), 9))          # (its width and height, then a byte a cell)
 print(OUT, W, 'x', H, os.path.getsize(OUT) // 1024, 'KB', {int(k): int(v) for k, v in zip(*np.unique(grid, return_counts=True))})
 cut()                                                             # (the map squares' own files)

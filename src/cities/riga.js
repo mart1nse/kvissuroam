@@ -54,6 +54,7 @@ export { createRxLap } from '../race/rxlap.js';
 // (its drift course, the event's of July 2026: Martin, 1 Jan 2027)
 export { createDriftRuns, inLane, LANE_OFF } from '../race/bikdriftlap.js';
 export { runTrail } from '../race/bikdriftrun.js';
+export { createDriftSteer } from '../race/bikdriftsteer.js';        // (and Ahvenisto's quick steering on the way there: Martin, 2 Jan 2027)
 export { BIK_START as DRIFT_SPAWN } from '../world/riga/bikgate.js';
 import { shaleTop, shaleKnown } from '../world/riga/speedway.js';
 export { createSpeedway } from '../world/riga/speedway.js';         // the speedway oval beside its start straight (tools/riga/speedway/README.md)

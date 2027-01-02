@@ -2478,6 +2478,7 @@ let dragHist = null;             // the drag strip's last races: a chip at the s
 let stage = null;
 let velo = null;                        // the Pirita velodrome's timed lap (Tallinn, src/race/velolap.js)
 let driftRuns = null, driftT = -1e9;     // Ahvenisto's drift runs (src/race/ahvdriftlap.js), and when the car was last on one
+let driftSteer = null;                     // Biķernieki's quick steering for a drift (src/race/bikdriftsteer.js)
 let rx = null, rxPlace = null;          // the Audru rallycross's timed lap and its tyres (Pärnu, src/race/rxlap.js, src/world/prn/rallycross.js)
 let ways = null;                        // Ahvenisto's circuit, rallycross and drift layout on their one start line: which of them the car is on (src/race/ahvtracks.js)
 let onRx = false, rxAt = -1e9;          // (the car on its course last frame: body.onrx hides the circuit's panel; when it was last on it, for H)
@@ -3512,6 +3513,12 @@ async function boot() {
     // Martin, 24 Dec 2026, "Rapca steering angles and quickness for the whole kart track too"; the town's own everywhere else in Helsinki)
     if (VANTAA && !own) { world.lockZone = kartLock(world, town, kart, params.has('opprate') ? null : WIDE); world.oppFrom = fig('oppfrom', 60, WIDE_FROM) * Math.PI / 180; world.hotKw = 150; }
     if (HML && !own) { world.lockZone = stadiumLock(world, town, kart, params.has('opprate') ? null : QUICK); world.hotKw = 150; }
+    // (and the quick steering in Riga from 20 m past Biķernieki's gate to the start line, where one drifts: Martin, 2 Jan 2027, src/race/bikdriftsteer.js)
+    if (RIGA && !own && !params.has('opprate') && !params.has('oppfrom')) {
+      const r = Math.PI / 180;
+      driftSteer = parts.riga.createDriftSteer(world, { gate: parts.riga.BIK_GATE, usual: { rate: WIDE * r, from: WIDE_FROM * r }, quick: { rate: QUICK * r, from: 0.1 } });
+      world.lockZone = driftSteer.step;
+    }
   }
   if (TARTU) levelEmajoeWall(world);              // the strip from the kerb to the garden wall, level with the street
   if (TARTU) levelKontserdimaja(world);                       // and the pavements up Vanemuise to its stone wall and the concert house
@@ -5544,6 +5551,7 @@ let lapMove = '';
 function place(pose, keep = false) {
   hop = null;
   bikGate?.placed();
+  driftSteer?.placed();
   drag?.placed();                                  // (put anywhere but onto the drag strip's line: a drag run is off)
   velo?.teleported();                              // (and a velodrome lap: R too, its laps are short)
   driftRuns?.off();                                // (and a drift run)
@@ -5842,6 +5850,7 @@ function goDrift() {
   wetAt = null;
   race?.cancel('', false, 'jump', true);             // (a lap begun at the line 20 m ahead ran on, its clock with it, for a car put back within 40 m)
   place(parts[CITY].DRIFT_SPAWN);
+  driftSteer?.begin(car.x, car.z);
   driftRuns.begin();
   driftT = performance.now();
 }

@@ -108,6 +108,12 @@ if (!ONLY || ONLY === 'page') {
     o.running = race.running; o.on = on; o.sets = B.info().sets; return o;
   }, { P: LAP.pts });
   check('on a timed lap the pit wall is whole and the loop\'s piece is gone', l.running && l.sets.pit === 1 && l.sets.loop === 0 && !l.box, JSON.stringify(l));
+  // (the quick steering on the page itself, driven by the physics past the gate; every other way in and out: tools/bik-drift-steer-test.mjs)
+  const q = await p.evaluate(({ P, gate }) => {
+    const g = __game, car = g.car, i = Math.floor(gate / 2) - 7, a = P[i], b = P[i + 3], start = { x: a[0], z: a[1], yaw: Math.atan2(b[0] - a[0], -(b[1] - a[1])) }, o = {}, now = () => [Math.round(g.world.oppRate * 180 / Math.PI), Math.round(g.world.oppFrom * 180 / Math.PI)];
+    g.place(start); g.sim(0.3, {}); o.before = now(); car.vx = 20; g.sim(2.2, {}); o.past = now(); g.place(start); o.put = now(); return o;
+  }, { P: LAP.pts, gate: +/export const GATE = (\d+)/.exec(readFileSync(new URL('../src/world/riga/bikgate.js', import.meta.url), 'utf8'))[1] });
+  check('20 m past the gate the wheels turn as in Ahvenisto\'s stadium area, put back at the start as in all of Riga', `${q.before}|${q.past}|${q.put}` === '70,20|90,6|70,20', JSON.stringify(q));
   check('no page errors', !errs.length, errs.slice(0, 3).join(' | '));
   await b.close();
 }

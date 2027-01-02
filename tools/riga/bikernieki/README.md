@@ -179,6 +179,10 @@ photographs. All for looking at only. The names on walls, arch and balloon are i
 - It starts from the circuit's own start: whoever slides over the score line has a run, whoever drives on has a lap. The DRIFT button and the garage's card open the run's box at once.
 - `node --import ./tools/draw-nothing.mjs tools/bikernieki-drift-test.mjs [only=rules|page]` (`page`: dev server, 20 s) after any change to the course, the walls or the rules.
 
+The steering there (2 Jan 2027; he: "when coming from the general spawn and if you have driven past the portas by 20m, the quick steering is enabled ... crossing start/finish puts your steering back to normal",
+and of timed laps "let it be on from that point until the start line"): `src/race/bikdriftsteer.js`. Simulated on keys (a hold of 5 s and a change of side, the M3, the Carrera GT, the GT3 RS and the 190E): half the
+slides held for a quarter with all of Riga's own steering, half as many spins. On a lap's last bends it is a few tenths either way by the car, a second in the Carrera GT: he knows and wants it so.
+
 ## The shared corner (2 Jan 2027)
 
 Martin, with a picture marked in yellow and red: "Wouldn't the yellow line make more sense perhaps? Also the red highlighted barrier seems to be on the tarmac ... Do a whole full detailed audit of the track, the

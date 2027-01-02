@@ -70,6 +70,7 @@ for l, y in ((Line((R1, -57.2), (R1, V0), (1, 0)), lambda s: FU), (Line((R1, V0)
         k.face('lit render', [l.P(a, -0.04, y(a) - 0.05), l.P(c, -0.04, y(c) - 0.05), l.P(c, -0.04, y(c) + 0.1), l.P(a, -0.04, y(a) + 0.1)], CHALK, l.I); kit('near').face('clear', [l.P(a, 0.04, y(a) + 0.1), l.P(c, 0.04, y(c) + 0.1), l.P(c, 0.04, y(c) + 1.0), l.P(a, 0.04, y(a) + 1.0)], 0x5a6f74, l.N)
         k.bar('lit metal', l.P(a, 0.04, y(a) + 1.02), l.P(c, 0.04, y(c) + 1.02), 0.07, 0.06, 0x9a9da0, 'az')
     for i in range(4): both(l.p(l.L * i / 4), l.p(l.L * (i + 1) / 4), l.n, y(l.L * i / 4) + 1.05)
+k.box('lit render', R1 - 0.1, R1 + 0.12, -57.28, -57.12, FL, CL, CHALK, 't')      # (the end of that wall: one looked between it and ELISA's out into the open)
 for i in range(1, 4): hanging(k, Line((R1, -57.2), (R1, V0), (1, 0)), 1.65 * i, FU + 0.62, 1.3)
 l = Line((R0, V0), (R0, V1), (1, 0)); both(l.a, l.b, l.n, CU)                                                                                    # (the wall the ramp goes down by: tall lit pictures between pale boards)
 for i in range(6):

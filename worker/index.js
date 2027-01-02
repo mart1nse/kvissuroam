@@ -35,13 +35,14 @@ import { makeTops, addTop, newDay, topOf, placeOf } from './tops.js';
 import { makeSum, addSum, sumView } from './lapsum.js';
 import { stageCheck } from './stagecheck.js';
 import { veloCheck } from './velocheck.js';
-import { rxCheck, rxLoose, SM_CHECK, TAPA_CHECK, VANTAA_CHECK, AHVRX_CHECK, BIKRX_CHECK, SPEED_CHECK } from './rxcheck.js';
+import { rxCheck, rxLoose, SM_CHECK, TAPA_CHECK, VANTAA_CHECK, VANAMOISA_CHECK, AHVRX_CHECK, BIKRX_CHECK, SPEED_CHECK } from './rxcheck.js';
 import { SM_RULES, SM_LAP_MIN } from '../src/race/smrules.js';
 import { TAPA_RX, TAPA_LAP_MIN } from '../src/race/taparules.js';
 import { TAPA_PRACTICE } from '../src/race/tapapractice.js';
 import { VANTAA_PRACTICE } from '../src/race/vantaapractice.js';
 import { VANTAA_RX, VANTAA_LAP_MIN } from '../src/race/vantaarules.js';
 import { VANTAA_LAP } from '../src/race/vantaalap.js';
+import { VANAMOISA_RX, VANAMOISA_LAP_MIN } from '../src/race/vanamoisarules.js';
 import { AHVRX_RX, AHVRX_LAP_MIN } from '../src/race/ahvrxrules.js';
 import { BIKRX_RX, BIKRX_LAP_MIN, bikRxWay } from '../src/race/bikrxrules.js';
 import { SPEED_TRACK, SPEED_RX, SPEED_LAP_MIN } from '../src/race/speedwayrules.js';
@@ -109,8 +110,8 @@ const LIVE_KEEP = 5;              // a lap's seen places kept in storage every s
 const RX_TY = new Set(['road', 'gravel', 'road+gravel', 'gravel+road']);
 const rxTyres = (t) => (RX_TY.has(t) ? t : null);
 // the rooms whose track 'rx' is a course of their own: Audru's rallycross, Rapla's SUPERMOTO, Tapa's autocross (Tallinn's map),
-// Vantaa's kart track (Helsinki's), Ahvenisto's rallycross (Hämeenlinna's), Biķernieki's (Riga's)
-const RX_ROOMS = new Set(['parnu', 'rapla', 'tallinn', 'helsinki', 'hameenlinna', 'riga']);
+// Vantaa's kart track (Helsinki's), Ahvenisto's rallycross (Hämeenlinna's), Biķernieki's (Riga's), the Vanamõisa ringrada (Tartu's)
+const RX_ROOMS = new Set(['tartu', 'parnu', 'rapla', 'tallinn', 'helsinki', 'hameenlinna', 'riga']);
 // (Tapa's autocross, Tallinn's, and Vantaa's kart track, Helsinki's, practice tracks for now: no lap of them is kept,
 // src/race/tapapractice.js, vantaapractice.js)
 const RX_PRACTICE = new Set([...(TAPA_PRACTICE ? ['tallinn'] : []), ...(VANTAA_PRACTICE ? ['helsinki'] : [])]);
@@ -640,7 +641,7 @@ export class Lobby extends DurableObject {
     // (Tallinn's room: Tapa's autocross, src/race/taparules.js, 23 Dec 2026)
     // (Helsinki's: Vantaa's kart track, src/race/vantaarules.js, 24 Dec 2026)
     // (Hämeenlinna's: Ahvenisto's rallycross, src/race/ahvrxrules.js, 25 Dec 2026)
-    const own = { rapla: { R: SM_RULES, min: SM_LAP_MIN, check: SM_CHECK }, tallinn: { R: TAPA_RX, min: TAPA_LAP_MIN, check: TAPA_CHECK }, helsinki: { R: VANTAA_RX, min: VANTAA_LAP_MIN, check: VANTAA_CHECK }, hameenlinna: { R: AHVRX_RX, min: AHVRX_LAP_MIN, check: AHVRX_CHECK }, riga: { R: BIKRX_RX, min: BIKRX_LAP_MIN, check: BIKRX_CHECK } }[this.city];
+    const own = { tartu: { R: VANAMOISA_RX, min: VANAMOISA_LAP_MIN, check: VANAMOISA_CHECK }, rapla: { R: SM_RULES, min: SM_LAP_MIN, check: SM_CHECK }, tallinn: { R: TAPA_RX, min: TAPA_LAP_MIN, check: TAPA_CHECK }, helsinki: { R: VANTAA_RX, min: VANTAA_LAP_MIN, check: VANTAA_CHECK }, hameenlinna: { R: AHVRX_RX, min: AHVRX_LAP_MIN, check: AHVRX_CHECK }, riga: { R: BIKRX_RX, min: BIKRX_LAP_MIN, check: BIKRX_CHECK } }[this.city];
     if (own) this.gates[RX_TRACK] = { first: near(own.R.FINISH_I, own.R.P, 16), pass: [...own.R.CPS.map((i) => near(i, own.R.P, 25)), near(own.R.FINISH_I, own.R.P, 16)] };
     this.rxCheck = own?.check || { rxCheck, rxLoose };
     this.rxMin = own?.min || RX_LAP_MIN;
@@ -2586,7 +2587,7 @@ export class Lobby extends DurableObject {
         // game's own online list tags it (src/main.js hotTrack): Tallinn's velodrome oval or the Pirita-Kose lap, Tartu's
         // Toomemägi lap (a Majoraadi run has its own status). Not in an online race (its place shows there).
         const pe = a.drv && !r && this.poses.get(a.id), pp = pe && now - pe.t < 5000 && (pe.p[20] & 8) ? pe.p : null;
-        const hot = !pp ? null : this.city === 'parnu' ? 'audru' : this.city === 'rapla' ? 'rapla' : this.city === 'hameenlinna' ? 'ahvenisto' : this.city === 'helsinki' ? (VANTAA_RX.inBox(pp[0], pp[1]) ? 'vantaa' : 'thunder') : this.city === 'riga' ? (SPEED_RX.inBox(pp[0], pp[1], 0) ? 'speedway' : bikRxWay(pp[0], pp[1], pp[3]) ? 'bikrx' : 'bikernieki') : this.city === 'tallinn' ? (veloOval(pp[0], pp[1]) ? 'velo' : TAPA_RX.inBox(pp[0], pp[1]) ? 'tapa' : 'pirita') : Math.hypot(pp[0] - 2660, pp[1] - 470) < 600 ? null : 'toome';
+        const hot = !pp ? null : this.city === 'parnu' ? 'audru' : this.city === 'rapla' ? 'rapla' : this.city === 'hameenlinna' ? 'ahvenisto' : this.city === 'helsinki' ? (VANTAA_RX.inBox(pp[0], pp[1]) ? 'vantaa' : 'thunder') : this.city === 'riga' ? (SPEED_RX.inBox(pp[0], pp[1], 0) ? 'speedway' : bikRxWay(pp[0], pp[1], pp[3]) ? 'bikrx' : 'bikernieki') : this.city === 'tallinn' ? (veloOval(pp[0], pp[1]) ? 'velo' : TAPA_RX.inBox(pp[0], pp[1]) ? 'tapa' : 'pirita') : Math.hypot(pp[0] - 2660, pp[1] - 470) < 600 ? null : VANAMOISA_RX.inBox(pp[0], pp[1]) ? 'vanamoisa' : 'toome';
         // (at the Ülenurme drag strip: on a run or a line, or done with a run under a minute ago, one group at the top
         // under the Majoraadi runs, Martin 4 Dec 2026; worker/drag.js pool)
         const dp = !r && this.drag.pool(a, now);

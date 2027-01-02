@@ -141,3 +141,6 @@ export { dragCam, plan as dragPlan, checkShots as dragCheck, packPair as dragPac
 export { createToomeLine } from '../race/toomeline.js';
 export { createVabadusLights } from '../world/vabaduslights.js';
 export { CAR_LISTS, uueturuParked } from './tartu-cars.js';
+export { createRxLap } from '../race/rxlap.js';
+export { VANAMOISA_RX } from '../race/vanamoisarules.js';
+export { createVanamoisa, vanamoisaWorld } from '../world/tartu/vanamoisa.js';

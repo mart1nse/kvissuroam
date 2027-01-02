@@ -21,7 +21,7 @@ const GAP_MS = 1200;                     // between two records shown one after 
 
 // each city's tracks as its room names them: what the pill calls them and how their figure reads
 const TRACKS = {
-  tartu: { lap: 'TOOMEMÄGI', raadi: 'MAJORAADI', jump: 'ERM JUMP' },
+  tartu: { lap: 'TOOMEMÄGI', raadi: 'MAJORAADI', rx: 'VANAMÕISA RINGRADA', jump: 'ERM JUMP' },
   tallinn: { lap: 'PIRITA-KOSE', velo: 'VELODROME', tower: 'TV TOWER TERRACE', ...(TAPA_PRACTICE ? {} : { rx: 'TAPA AUTOCROSS' }) },
   parnu: { lap: 'AUDRU CIRCUIT', rx: 'AUDRU RALLYCROSS' }, // (?audru=0: Pärnu's room is not asked at all)
   rapla: { lap: 'RAPLA KART', rx: 'RAPLA SUPERMOTO', drift: 'RAPLA KART DRIFT' }, // (live since 19 Dec 2026; ?rapla=0 off)

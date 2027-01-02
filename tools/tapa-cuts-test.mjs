@@ -45,8 +45,10 @@ const LINES = CFG.relax ? (await import(root + CFG.relax[0]))[CFG.relax[1]] : []
 const nearEdge = (q) => { let b = null; for (const s of [1, -1]) for (let i = 0; i < N; i++) { const e = (s > 0 ? R.RX.L : R.RX.R)[i], d = Math.hypot(e[0] - q[0], e[1] - q[1]); if (!b || d < b.d) b = { d, s, i }; } return b; };
 const ZONES = LINES.map((c) => { const a = nearEdge(c[0]), b = nearEdge(c[c.length - 1]); return { c, s: a.s, i: a.i, n: wrap(b.i - a.i), same: a.s === b.s, off: Math.max(a.d, b.d) }; });
 const drawn = (i, side, room = 0) => ZONES.some((z) => z.s === side && wrap(i - z.i + room) <= z.n + 2 * room);
+// (and no further than where the course beside one is this stretch: behind a tight bend the line across the road runs on beside what was driven before it, and a car that got there would have turned back)
+const before = (q, i) => { const d = wrap(i - q); return d > 20 && d < N / 2; };
 // metres the course goes out to at point i, to its left (side 1) or right: its border, or the line's furthest there
-const reach = [1, -1].map((s) => P.map((_, i) => { const w = (s > 0 ? WL : WR)[i]; if (!drawn(i, s)) return w; let d = w; for (let e = w + 0.25; e < w + 40; e += 0.25) { const [x, z] = at(i, s * e), q = R.where(x, z, i); if (WHEELS.wide(q, x, z) > 0) break; d = e; } return d; }));
+const reach = [1, -1].map((s) => P.map((_, i) => { const w = (s > 0 ? WL : WR)[i]; if (!drawn(i, s)) return w; let d = w; for (let e = w + 0.25; e < w + 40; e += 0.25) { const [x, z] = at(i, s * e), q = R.where(x, z, i); if (WHEELS.wide(q, x, z) > 0 || before(q.i, i)) break; d = e; } return d; }));
 const out = (i, side) => reach[side > 0 ? 0 : 1][wrap(i)];
 // a drive through places a metre or so apart: its seconds, or why it was cancelled
 function drive(pts, { v = V, st = newLap() } = {}) {

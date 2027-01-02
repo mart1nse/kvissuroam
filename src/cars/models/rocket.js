@@ -160,5 +160,5 @@ export function buildRocket({ scan = true } = {}) {
   if (!scan) return car;
   // the scan's wells are open on the inside where its tyres were fused to the floor: the arch liners close them.
   // The red light bar glows a little with the lights on (Tesla's photo), brightly on the brakes.
-  return useGlbBody(car, 'rocket.glb', { liner: { r: 0.5, len: 0.4, inset: 0.1, gap: 0.02 }, tail: 0.45, brake: 2.2, lower: -RAISE });
+  return useGlbBody(car, 'rocket.glb', { rear: true, liner: { r: 0.5, len: 0.4, inset: 0.1, gap: 0.02 }, tail: 0.45, brake: 2.2, lower: -RAISE });
 }

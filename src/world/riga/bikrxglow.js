@@ -1,6 +1,6 @@
 // The right-hand glowing edge of Biķernieki's rallycross at its first bend (Martin, 2 Jan 2027: "the right hand side halo is cut there, make it a nice curve"). The border itself
-// goes straight across the start straight to the near wall's corner, which is a line nobody sees: the limits lie past the barriers (../../race/bikrxrelax.js). So the light alone
-// leaves the straight's own edge in one wide arc and comes to the near wall along it. No rule asks this file.
+// goes straight across the start straight to the corner by the tyre wall, which is a line nobody sees: the limits lie past the barriers (../../race/bikrxrelax.js). So the light alone
+// leaves the straight's own edge in one wide arc and comes to that corner along it. No rule asks this file.
 const FROM = 30, TO = 84, OUT = 30, IN = 20;      // the border's points it goes between (1 m apart), and how far it keeps to their own ways (m)
 
 export function roundEdge(R) {

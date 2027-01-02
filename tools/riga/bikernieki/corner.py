@@ -50,8 +50,13 @@ FAR = [(7898.2, -1579), (7901.4, -1572.9), (7904.3, -1567.5)]                   
 BLACK = [(7914.8, -1506.7), (7912.8, -1510.6), (7911.0, -1514.3), (7909.3, -1517.8), (7907.9, -1520.5), (7906.8, -1522.6), (7905.5, -1524.4), (7904.3, -1525.8), (7903.0, -1526.9)]
 # and how near the loop's printed wall comes to it there: between the two it is open tarmac, back to the lane behind the pits
 OPEN = 7880.5
-CROSS = [(7916.1, -1552.9), (7908.5, -1555.6), (7900, -1556.7), (7889.7, -1557.3)]                 # one over the whole start straight on from the near wall's end, black, a metre high: what a car meets that does not turn in (TV, both finals),
-WATER = [(7909.3, -1563), (7912.7, -1562.6), (7917.3, -1555.9)]                                     # and white plastic barriers on the verge behind it (in life they go on over the yard's opening, which stays open here)
+# the rallycross's own wall at the apex of its first S, off eight pictures of May 2026 (the camera of the widest solved off the white lines and the lower green's corners: to a metre; its end half a metre back along itself, clear of the kerb): dead straight
+# from over the start straight to the apex, where it ends in a block of its own; before its face old tarmac, on behind it a second wall, and barriers of white plastic on the verge
+STRAIGHT = [(7896.5, -1564.0), (7860.94, -1546.86)]
+SECOND = [(7905.5, -1570.6), (7893.5, -1568.2)]
+WATER = [(7909.5, -1569.0), (7912.7, -1562.6), (7917.3, -1555.9)]
+TAIL = [(7860.0, -1549.2), (7861.4, -1557.7)]                                                       # the white line from behind that block to the lower green's corner
+FLAT = [(7888, -1556.1), (7886, -1554.75), (7882.5, -1552.9), (7879.5, -1551.75), (7876, -1550.1), (7873.6, -1547.9)]      # red and white blocks level with the road, along the edge of that old tarmac
 # the rallycross's alone, off three recordings of May 2026: where the loop's road turns north its wall does not turn with it but goes on over the lawn in the west, printed cloth
 # on it from end to end, and of the long tyres on the west side there is only one short block on the point of the grass beside the access road, its face to the north
 RXWALL = [(7831, -1541), (7837.2, -1538.7), (7843, -1536), (7847.7, -1533.2), (7852, -1530.5), (7856.8, -1526.9), (7861.5, -1523.7)]      # its last point is one of WALL's: from there on the two are one

@@ -128,5 +128,5 @@ export function buildLFA({ scan = true } = {}) {
   tintPaint(car, 'lfa', PAINT, { metalness: 0.25, roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.06 });
   if (!scan) return car;
   // the scan has its own closed, dark wheel wells: no liners needed
-  return useGlbBody(car, 'lfa.glb', { liner: false, wheelOut: { front: 0.01, rear: 0.008 } });
+  return useGlbBody(car, 'lfa.glb', { rear: true, liner: false, wheelOut: { front: 0.01, rear: 0.008 } });
 }

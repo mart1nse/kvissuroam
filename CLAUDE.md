@@ -195,7 +195,9 @@ line and again before the PR. The sections under it say why and how; this is wha
     2,000 MB: Riga's speedway, Tallinn, loaded again, Helsinki, the speedway in one tab held 1,066, 1,542, 1,513, 1,654 and 1,580 MB at most, now 1,002 to 1,282. What starts a new process is an answer whose
     `Cross-Origin-Opener-Policy` differs from the last page's, so the game stands at two addresses, `/` and `/play` (the same file; `public/_headers`, `tools/vite-second.mjs`; `turned.html` and `/turned2` likewise), and each change
     of page goes to the other one, a page loaded again too (the first script of `index.html`). The next page's first scripts run before the old one's `pagehide`: a mark that says "a page of the game is open here" is taken away
-    by `onLeave(f)` as well. `node --import ./tools/draw-nothing.mjs tools/second-page-test.mjs only=city|again|old|turned|other` (dev server, a minute a part). `dth` says `n2` and on for a page after others, `c` behind it for one
+    by `onLeave(f)` as well. One left by hand (loaded again, an address typed in) takes nothing away in time, and counted as a death for three days, at the cost of a graphics level (2 Jan 2027): each page holds a lock of its
+    name, and `lastPage()` in `src/start.js` asks for the last one's before the game is loaded, so nothing loaded before it may read such a mark.
+    `node --import ./tools/draw-nothing.mjs tools/second-page-test.mjs only=city|again|died|old|turned|other` (dev server, a minute a part). `dth` says `n2` and on for a page after others, `c` behind it for one
     in a process of its own.
   - A level picked by hand gives way to AUTO there after a page that surely died on it (`gaveWay` in `src/quality.js`): the guard's cap holds AUTO alone, and one iPhone 13 died on HIGH five times in a morning.
   - The built scripts are plain ASCII (`tools/vite-ascii.mjs`, a step of the build; the same day): with one letter past that in a script (a č, a dash, a ▶) that engine holds its whole text a second time beside the file.
@@ -2223,6 +2225,8 @@ Martin: "drone flight ... pressing D makes the cam go up ... the controls contro
 - Through its long lens a car is as near as it looks (1 Jan 2027; Martin: "make the cars have theyr correct look earlier instead of the boxy one. but only in this drone look", "shift focus to car being in ther frame. even if it is
   not my own"; `src/longlens.js`; `?longlens=0`): what picks a car's form by how far off it is asks `asSeen(x, y, z, d)`, which every other view answers with `d`; a new kind of car form does too. It is sharp at a driven car in the
   picture, anybody's (`sharpen` in `src/drone.js`). And a solid car's paint tells the lens blur where it stands by an opacity a hair over 1 (`SOLID` in `src/cars/carkinds.js`): without it every car was soft there, in focus or not.
+  The low and the medium mist lie round what that lens looks at, not round the camera (2 Jan 2027; he: "allow for some amount of low and medium mist to be shown there"; `lensMist` there, `least` and `under` in `src/world/groundmist.js`;
+  `?lensmist=0`), at least a little of each whatever the city's own sliders say, the medium one low enough to be in the picture. Something new that lies only near the camera and would show in such a shot goes by `lensMist` too.
   `node tools/long-lens-test.mjs [city=] [shots=<dir>]` (dev server, two minutes).
 - `node --import ./tools/draw-nothing.mjs tools/drone-test.mjs only=fly|walls|ways|fix|spot|scene|reset|phone [q=city=...]` (dev server, a minute a part).
 
@@ -3499,6 +3503,8 @@ frunitture to be event specific". The Riga round's course of July 2026, 476 m, s
   sliding tail along it freely (`TAIL_SOFT` in `src/world/hml/seen.js`, `tailSlides` in `src/cars/softwall.js`): a nose into it is held as by any wall.
   Here a run, its box and its outlines end where the grass between loop and circuit begins, for whoever has not turned in (`goneOn` in `src/race/bikdriftlap.js`, handed over as `past`; the same day, he: "perhaps cancel drift earlier, as
   soon as i have not turned to the dirft bend"), and on a run the rallycross's panel keeps quiet, as the loop is driven against that track's way (`hidden` and `onrx` in `src/main.js`): `bikernieki-drift-test.mjs only=ways`.
+  H after a drift goes to the drift's start whatever way the car looks by then (`lastDrift` in `src/main.js`; the same day, he: "if i finish a drift and click H then it puts me on rallycross"), until the car is 45 m from the
+  course, on a rallycross lap or put elsewhere. And a zone along a border is one even strip (`even_strip` in `drift/course.py`), its corners softened by `round` in the rules: never each edge drawn by itself.
 
 ## The Biķernieki speedway, behind `?riga=1` (27 Dec 2026)
 Martin, with two recordings: "build also the speedway track. go frame by frame and all in blender". The shale oval beside the circuit's start straight, 383 m, track `speed` of Riga's room: laps and
@@ -3546,6 +3552,8 @@ switch of its own beside it, and a page without `NEW_LOOK` draws as it did.
   the whole at the end: there the one point a frame looks at says how bright the pixel is, and a fallen leaf or a kerb's edge blinks between two lights (the same day, "mainly leaves but for instance the kerb").
   And where the view stands still, a bit smaller than a pixel (a blade, loose rubber) stays in the kept picture though a frame missed it (`CALM` in `src/temporal.js`; `&calmstill=0`; 2 Jan 2027, Martin, standing at Biķernieki: "a bit of
   desktop flickering too. greass, marbles mainly"): told by the kept picture's mean there being the frame's. A wider bound for what is kept without asking that leaves a trail behind whatever goes by.
+  And whatever corrects what is kept (`by`: a car's shade, its mirror in a wet street) believes a difference only where the kept mean over the frame's own pixels has it too (`byW`; the same day, Martin:
+  "flickering in riga"): without that a tram's rails and wet stones in its mirror were a weave of dots. To see it follow a driving tram (`railLines().at` is its clock).
 - Corner shade and the light between trees (`src/corner.js`; `&corner=0`; the look's `corner` CORNER SHADE and `airsun` LIGHT
   BETWEEN TREES): one pass at half the frame each way, out of the depths the frame leaves and the sun's shadow picture, a few
   reads a frame laid into a picture kept over the frames. On the rungs with the effects; the light on a computer with the sun's
@@ -3898,4 +3906,5 @@ Focus, Impreza), the GT3 RS the sixth; only the Murciélago's stood still.
   longer car gets its line in `REAR` there; `node tools/view-dist-test.mjs page` (dev server, half a minute) says the figure.
 - The GT3 RS's back has a finer picture on the player's own car, computers alone (2 Jan 2027, Martin: "any options for fully sharp car from the near chase visible parts"; `rearOf` in `src/cars/models/glbbody.js`; `?rearfine=0`): the scan's has some
   170 dots a metre there where that view shows 450. `tools/cars/gt3rs/rear.py` draws one of 1024 a metre with the seams set anew, and says which triangles wear it, over the same corners: a picture, a drawing, no program. After a change to
-  the GLB's body run it again (light-lint says so). Another car: a tool like it and `rear: true`. A thin line drawn there has to be deep with a bright lip, or the paint's mirror takes it away.
+  the GLB's body run it again (light-lint says so). The other scans have one too (he, the same day; the 530d's own is as fine already): a recipe a car in `tools/cars/rear/cars.py`
+  over `kit.py`, then `pack.sh`, and `rear: true`; lamps that glow in the scan's picture go along as `<car>.rearglow.ktx2`. Edges are drawn sharp out of the scan itself; plates and badges are set anew by hand. A thin line drawn there has to be deep with a bright lip, or the paint's mirror takes it away.

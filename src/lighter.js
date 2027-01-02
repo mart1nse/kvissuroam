@@ -7,12 +7,12 @@
 // imports), with `lighter=` naming what was put there: the next page takes them out again and asks anew. A day after the losses it is over. In the garage a
 // line in small print says so, and a tap on it opens the whole look (`wholeLook`).
 // An iPhone or iPad since 26 Dec 2026 (Martin, of an iPhone 13: "landing on the erm jump made a refresh unfortunately"), by every page its browser threw out on screen: for what the page
-// holds, at a limit nobody is told, and loaded again without a word. What tells is the crash guard's mark (src/quality.js), read here before the guard takes it (`thrownOut`). It goes
+// holds, at a limit nobody is told, and loaded again without a word. What tells is the crash guard's mark (src/quality.js), read here before the guard takes it (`thrownOut`, `lastPage`). It goes
 // down the first step alone since 28 Dec 2026 (he: "lets not perhaps drop back to plain look? moreover if the plain look is crashing too": five pages had died in the garage of the plain
 // one the day before). What weighs there is to be made lighter for all such phones instead (`smallPhone` in src/main.js).
 // Not on a test's page (`?realearly=1` lets it). `node tools/early-test.mjs` holds the rules.
 import { TOUCH } from './touch.js';
-import { goPage, IOS } from './iphone.js';
+import { goPage, lastLives, loadAgain, IOS } from './iphone.js';
 
 const KEY = 'kvissuroam.glLosses', ALIVE = 'kvissuroam.alive2', DAY = 864e5;
 const LESS = [{}, { newlook: '0', taa: '0' }, { newlook: '0', taa: '0', blender: '0', rich: '0' }];
@@ -53,22 +53,30 @@ const keep = (list) => { try { localStorage.setItem(KEY, JSON.stringify(list.sli
 
 // the graphics went, on screen (src/gfxloss.js)
 export const lostAt = (s) => { if (ON && (IOS || s <= 75)) keep(oneMore(losses(), Date.now())); };
-const own = (() => { try { return IOS ? JSON.parse(sessionStorage.getItem(ALIVE) || 'null') : null; } catch { return null; } })();
-if (ON && IOS) {
-  const t = thrownOut(own);
-  if (t) keep(oneMore(losses(), t));
-}
 // How many pages of the game an iPhone's tab has held in one go, this one with them (a page that was thrown out takes its process with it, so the count begins anew): said with a
 // page that died (src/stats.js `dth`), to tell a page after a change of city from one that was alone from the start (goPage in src/iphone.js)
-export const PAGES = (() => {
-  if (!IOS || globalThis.__page?.leaving) return 1;      // (a page that is only on its way: index.html's first script)
-  try {
-    const n = own ? 1 : 1 + (Number(sessionStorage.getItem('kvissuroam.pages')) || 0);
-    sessionStorage.setItem('kvissuroam.pages', n);
-    return n;
-  } catch { return 1; }
-})();
+export let PAGES = 1;
 export const LIGHTER = ON ? stepOf(losses(), Date.now(), MOST) : 0;
+// What became of the tab's last page there, asked before the game is loaded (src/start.js). Its marks say "a page of the game is open here", so it died on screen, or it is still being put
+// away (`lastLives` in src/iphone.js): then they are taken away here, and nobody who looks for them after this (src/early.js, src/quality.js, src/stats.js) takes it for a dead one.
+// False: with this death it is the lighter page from now on, and that one's address is read as a page begins, so this one goes on to it
+const MARKS = [ALIVE, 'kvissuroam.alive', 'kvissuroam.open'];
+export async function lastPage() {
+  if (!IOS) return true;
+  try {
+    const S = sessionStorage;
+    if (MARKS.some((k) => S.getItem(k))) {
+      if (await lastLives()) for (const k of MARKS) S.removeItem(k);
+      else await new Promise((ok) => setTimeout(ok, 150));      // (what it took away as it went may still be on its way here from its own process)
+    }
+    const own = JSON.parse(S.getItem(ALIVE) || 'null'), t = ON ? thrownOut(own) : 0;
+    PAGES = own ? 1 : 1 + (Number(S.getItem('kvissuroam.pages')) || 0);
+    S.setItem('kvissuroam.pages', PAGES);
+    if (t) keep(oneMore(losses(), t));
+    if (t && stepOf(losses(), Date.now(), MOST) > LIGHTER) { loadAgain(); return false; }
+  } catch { /* storage blocked: nothing is known of it */ }
+  return true;
+}
 export function wholeLook() {
   keep([]);
   goPage(location.pathname + lighterSearch(location.search, 0));

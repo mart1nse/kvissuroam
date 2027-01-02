@@ -45,8 +45,8 @@ const NATURAL = {
   great: [0.5, 0, 0.45, 0, 0, 0.5, 0, 0.85],
   // the haze away from the sun and towards it, as the screen has it; what the look's amber draws it to; the scraps' own tint
   hazeA: [0.735, 0.60, 0.735], hazeS: [0.975, 0.745, 0.575], warm: [0.91, 0.627, 0.439], rose: [0.95, 0.66, 0.88],
-  // the lights: the sun's colour and strength, the sky's and the ground's; the light the air throws round the sun
-  sun: [1.0, 0.851, 0.741], sunK: 1, hemi: [0.886, 0.839, 1.0], ground: [0.604, 0.498, 0.588], hemiK: 1, air: [1, 1, 1],
+  // the lights: the sun's colour and strength, the sky's and the ground's; the light the air throws round the sun, and the rays' own colour before that (src/rays/light.js)
+  sun: [1.0, 0.851, 0.741], sunK: 1, hemi: [0.886, 0.839, 1.0], ground: [0.604, 0.498, 0.588], hemiK: 1, air: [1, 1, 1], ray: [1.04, 0.71, 0.43],
 };
 // the sky of every other city, in the same places
 const OLD = {
@@ -232,7 +232,7 @@ export const STYLES = [
     cSun: [1.15, 1.24, 1.50], cOver: [0.16, 0.18, 0.28], cSide: [0.30, 0.34, 0.50], cBase: [0.030, 0.028, 0.055],
     great: [0, 0, 0, 0, 0, 0, 0, 0], galaxy: [1, 1, 0.35, 1, 1, 0, 0],
     fxA: [2, 1.25, 0], fxB: [0, 0.6, 1], fxC: [0, 0, 0.25], hazeA: [0.27, 0.25, 0.40], hazeS: [0.47, 0.35, 0.45], warm: [0.62, 0.45, 0.48], rose: [0.80, 0.70, 0.95],
-    sun: [0.92, 0.86, 1.0], sunK: 0.6, hemi: [0.68, 0.70, 1.0], ground: [0.34, 0.30, 0.42], hemiK: 1.15, air: [0.60, 0.55, 0.75],
+    sun: [0.92, 0.86, 1.0], sunK: 0.6, hemi: [0.68, 0.70, 1.0], ground: [0.34, 0.30, 0.42], hemiK: 1.15, air: [0.60, 0.55, 0.75], ray: [0.92, 0.79, 0.64],
     look: { ...WET, sunh: 13, airdeep: 0.25, roofmist: 0.35, lamps: 1.7, dusk: 0, shaft: 0.3, srays: 0.8, lowc: 0.12, dark: [0.006, 0.006, 0.032] } },
   // star silk: both of his pictures in one sky of its own: a great pale sun behind folds of silk in every colour of a shell, the galaxy through them
   { name: 'STAR SILK', own: 'riga',
@@ -244,7 +244,7 @@ export const STYLES = [
     cSun: [1.12, 1.26, 1.46], cOver: [0.14, 0.20, 0.30], cSide: [0.26, 0.38, 0.52], cBase: [0.024, 0.034, 0.062],
     great: [0, 0, 0, 0, 0, 0, 0, 0], galaxy: [0, 1, 1, 0.8, 0.9, 0, 0],
     fxA: [3, 1.7, 0], fxB: [0, 1.5, 1], fxC: [0, 0, 0.25], hazeA: [0.25, 0.27, 0.43], hazeS: [0.46, 0.38, 0.52], warm: [0.62, 0.48, 0.56], rose: [0.76, 0.76, 1.0],
-    sun: [0.90, 0.90, 1.0], sunK: 0.65, hemi: [0.66, 0.74, 1.0], ground: [0.32, 0.31, 0.44], hemiK: 1.2, air: [0.58, 0.58, 0.80],
+    sun: [0.90, 0.90, 1.0], sunK: 0.65, hemi: [0.66, 0.74, 1.0], ground: [0.32, 0.31, 0.44], hemiK: 1.2, air: [0.58, 0.58, 0.80], ray: [0.92, 0.79, 0.64],
     look: { ...WET, sunh: 13, airdeep: 0.25, roofmist: 0.35, lamps: 1.6, dusk: 0, shaft: 0.3, srays: 0.9, lowc: 0.12, dark: [0.004, 0.010, 0.034] } },
 ];
 
@@ -254,7 +254,7 @@ export const TONES_GLSL = `uniform vec3 uTone[${N}];\n${Object.entries(AT).map((
 // how far the haze leans from the natural evening's, away from the sun and towards it, and the light in it (haze.js): nothing at 0
 export const HAZE_LEAN = { value: new Float32Array(9) };
 
-const REST = ['hazeA', 'hazeS', 'warm', 'rose', 'sun', 'hemi', 'ground', 'air'], M = N + REST.length, GREAT = NATURAL.great.length, ALL = M * 3 + 2 + GREAT + DREAMS;
+const REST = ['hazeA', 'hazeS', 'warm', 'rose', 'sun', 'hemi', 'ground', 'air', 'ray'], M = N + REST.length, GREAT = NATURAL.great.length, ALL = M * 3 + 2 + GREAT + DREAMS;
 // a style as one list of numbers: the programs' colours, the rest, the two strengths, the great clouds
 function numbers(s, old) {
   const o = new Float32Array(ALL), put = (i, v) => { o[i * 3] = v[0]; o[i * 3 + 1] = v[1]; o[i * 3 + 2] = v[2]; };
@@ -271,7 +271,7 @@ const NAT = numbers(STYLES[0], 0);
 export function createStyles({ style = 0, old = 0, change = () => {}, settled = () => {} } = {}) {
   let to = null, from = null, k = 1, moved = false;
   const now = new Float32Array(ALL);
-  const tone = { haze: [0, 0, 0], warm: [0, 0, 0], rose: [0, 0, 0], sun: [0, 0, 0], hemi: [0, 0, 0], ground: [0, 0, 0], air: [0, 0, 0], sunK: 1, hemiK: 1, great: now.subarray(M * 3 + 2), dream: now.subarray(M * 3 + 2 + GREAT), vision: now.subarray(M * 3 + 9 + GREAT), galaxy: now.subarray(M * 3 + 16 + GREAT) };
+  const tone = { haze: [0, 0, 0], warm: [0, 0, 0], rose: [0, 0, 0], sun: [0, 0, 0], hemi: [0, 0, 0], ground: [0, 0, 0], air: [0, 0, 0], ray: [0, 0, 0], sunK: 1, hemiK: 1, great: now.subarray(M * 3 + 2), dream: now.subarray(M * 3 + 2 + GREAT), vision: now.subarray(M * 3 + 9 + GREAT), galaxy: now.subarray(M * 3 + 16 + GREAT) };
   const take = (into, name) => { const i = (N + REST.indexOf(name)) * 3; into[0] = now[i]; into[1] = now[i + 1]; into[2] = now[i + 2]; };
   function show() {
     TONES.value.set(now.subarray(0, N * 3));
@@ -281,7 +281,7 @@ export function createStyles({ style = 0, old = 0, change = () => {}, settled = 
       tone.haze[i] = mean;
       L[i] = now[A + i] / mean / (NAT[A + i] / nat) - 1; L[3 + i] = now[S + i] / mean / (NAT[S + i] / nat) - 1; L[6 + i] = now[air + i] - 1;
     }
-    for (const n of ['warm', 'rose', 'sun', 'hemi', 'ground', 'air']) take(tone[n], n);
+    for (const n of ['warm', 'rose', 'sun', 'hemi', 'ground', 'air', 'ray']) take(tone[n], n);
     tone.sunK = now[M * 3]; tone.hemiK = now[M * 3 + 1];
     change(tone);
   }

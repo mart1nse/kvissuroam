@@ -305,5 +305,5 @@ export function buildM3({ scan = true } = {}) {
   // the procedural body shows until the scanned body (public/models/m3.glb) has loaded
   tintPaint(car, 'm3', PAINT, { metalness: 0, roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.06 });
   if (!scan) return car;
-  return useGlbBody(car, 'm3.glb', { liner: { r: 0.5, len: 0.42, inset: 0.12, gap: 0.004 }, wheelOut: { front: 0.02, rear: 0.035 } });
+  return useGlbBody(car, 'm3.glb', { rear: true, liner: { r: 0.5, len: 0.42, inset: 0.12, gap: 0.004 }, wheelOut: { front: 0.02, rear: 0.035 } });
 }

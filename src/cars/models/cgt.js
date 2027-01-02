@@ -303,5 +303,5 @@ export function buildCGT({ scan = true } = {}) {
   // the procedural body shows until the scanned body (public/models/cgt.glb) has loaded
   tintPaint(car, 'cgt', PAINT, { metalness: 0.82, roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.05 });
   if (!scan) return car;
-  return useGlbBody(car, 'cgt.glb', { liner: { r: 0.44, len: 0.28, inset: 0.12 }, wheelOut: { front: 0.05, rear: 0.11 } });
+  return useGlbBody(car, 'cgt.glb', { rear: true, liner: { r: 0.44, len: 0.28, inset: 0.12 }, wheelOut: { front: 0.05, rear: 0.11 } });
 }

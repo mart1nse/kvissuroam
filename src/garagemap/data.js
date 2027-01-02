@@ -3,6 +3,7 @@
 import { CITIES } from '../city.js';
 import { fmtTime, escapeHtml } from '../race/race.js';
 import { DRAG_LANES } from '../race/trackpick.js';
+import { VANAMOISA_PRACTICE } from '../race/vanamoisapractice.js';
 import SHAPES from './shapes.json';
 
 const BASE = import.meta.env.BASE_URL;
@@ -41,7 +42,7 @@ const LIST = {
   bikrx: { name: 'BIKERNIEKI RALLYCROSS', city: 'riga', gid: 'rx', km: 1.28, about: 'Online races, 1 lap', s: 3, place: 'BIKERNIEKI' },
   speedway: { name: 'BIKERNIEKI SPEEDWAY', short: 'SPEEDWAY', city: 'riga', gid: 'speed', km: .38, about: 'Shale oval', s: 2 },
 };
-export const T = Object.fromEntries(Object.entries(LIST).filter(([, t]) => CITY[t.city]));
+export const T = Object.fromEntries(Object.entries(LIST).filter(([id, t]) => CITY[t.city] && !(id === 'vanamoisa' && VANAMOISA_PRACTICE)));
 // what kind of track each is: a word and a small drawing
 export const KIND = {
   street: ['Street circuit', 'M3 17V8L7 5V17M7 17V9H12V17M12 17V3H17V17M2 17H18'], circuit: ['Circuit', 'M5 5C9 1 13 4 11 8C10 10 17 8 17 13C17 18 9 17 6 16C2 15 1 9 5 5ZM8.6 3L10.4 6'],

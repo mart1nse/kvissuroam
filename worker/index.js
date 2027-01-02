@@ -40,6 +40,7 @@ import { SM_RULES, SM_LAP_MIN } from '../src/race/smrules.js';
 import { TAPA_RX, TAPA_LAP_MIN } from '../src/race/taparules.js';
 import { TAPA_PRACTICE } from '../src/race/tapapractice.js';
 import { VANTAA_PRACTICE } from '../src/race/vantaapractice.js';
+import { VANAMOISA_PRACTICE } from '../src/race/vanamoisapractice.js';
 import { VANTAA_RX, VANTAA_LAP_MIN } from '../src/race/vantaarules.js';
 import { VANTAA_LAP } from '../src/race/vantaalap.js';
 import { VANAMOISA_RX, VANAMOISA_LAP_MIN } from '../src/race/vanamoisarules.js';
@@ -113,8 +114,8 @@ const rxTyres = (t) => (RX_TY.has(t) ? t : null);
 // Vantaa's kart track (Helsinki's), Ahvenisto's rallycross (Hämeenlinna's), Biķernieki's (Riga's), the Vanamõisa ringrada (Tartu's)
 const RX_ROOMS = new Set(['tartu', 'parnu', 'rapla', 'tallinn', 'helsinki', 'hameenlinna', 'riga']);
 // (Tapa's autocross, Tallinn's, and Vantaa's kart track, Helsinki's, practice tracks for now: no lap of them is kept,
-// src/race/tapapractice.js, vantaapractice.js)
-const RX_PRACTICE = new Set([...(TAPA_PRACTICE ? ['tallinn'] : []), ...(VANTAA_PRACTICE ? ['helsinki'] : [])]);
+// src/race/tapapractice.js, vantaapractice.js; the Vanamõisa ringrada, Tartu's, vanamoisapractice.js)
+const RX_PRACTICE = new Set([...(TAPA_PRACTICE ? ['tallinn'] : []), ...(VANTAA_PRACTICE ? ['helsinki'] : []), ...(VANAMOISA_PRACTICE ? ['tartu'] : [])]);
 const STAGES = { raadi: 70000, [VELO_TRACK]: VELO_MIN, [RX_TRACK]: RX_LAP_MIN, [SPEED_TRACK]: SPEED_LAP_MIN };
 // (the Biķernieki speedway, Riga's room alone, src/race/speedwayrules.js: a course of the rallycross's kind on a track name of its own)
 const isCourse = (track) => track === RX_TRACK || track === SPEED_TRACK;

@@ -199,6 +199,7 @@ import { SM_RULES } from './race/smrules.js';
 import { AUDRU_RX } from './race/rxrules.js';
 import { TAPA_PRACTICE } from './race/tapapractice.js';
 import { VANTAA_PRACTICE } from './race/vantaapractice.js';
+import { VANAMOISA_PRACTICE } from './race/vanamoisapractice.js';
 import { parts } from './cities/parts.js';
 
 // (what two cities have, in both their files: the rallycross's timed lap, Pärnu's and Rapla's; the places made in Blender,
@@ -287,7 +288,7 @@ const { rigaWorld, rigaSpots, createBikernieki, BIKRX_RX, BIKRX_LAP, BIKRX_LAPS,
 // Tapa's autocross on a Tallinn page that has the town, src/race/taparules.js, Ahvenisto's rallycross beside its circuit,
 // src/race/ahvrxrules.js, Biķernieki's inside and over its circuit, src/race/bikrxrules.js)
 const RX_RULES = RAPLA ? SM_RULES : HML ? AHVRX_RX : RIGA ? BIKRX_RX : TAPA ? parts.tapa.TAPA_RX : VANTAA ? VANTAA_RX : VANAMOISA ? VANAMOISA_RX : AUDRU_RX;
-const RX_PRACTICE = (TAPA && TAPA_PRACTICE) || (VANTAA && VANTAA_PRACTICE);       // (Tapa's autocross and Vantaa's kart track, practice tracks for now: src/race/tapapractice.js, vantaapractice.js)
+const RX_PRACTICE = (TAPA && TAPA_PRACTICE) || (VANTAA && VANTAA_PRACTICE) || (VANAMOISA && VANAMOISA_PRACTICE);       // (Tapa's autocross, Vantaa's kart track and the Vanamõisa ringrada, practice tracks for now: src/race/tapapractice.js, vantaapractice.js, vanamoisapractice.js)
 const { spawnPose: rxSpawn, inBox: rxBox, nearSpawn: rxNear, where: rxWhere, P: RX_P, CPS: RX_CPS } = RX_RULES;
 
 // Tallinn (?tln=1, src/city.js): none of Tartu's hand-built places, its trackside and kerbs along Toomemägi, its parked
@@ -3911,7 +3912,7 @@ async function boot() {
     ...(RIGA ? { rules: BIKRX_RX, names: { lg: 'RALLYCROSS', sm: 'RX' }, key: 'kvissuroam.rxLaps.riga', own: (x, z) => circD(x, z) > CIRC_ON || bikRxWay(x, z, car.yaw),
       onStop: (kind) => { if (raceMode?.ghost) raceMode.out(kind); } } : {}),
     ...(VANTAA ? { rules: VANTAA_RX, names: { lg: 'VANTAA KART', sm: 'VK' }, key: 'kvissuroam.rxLaps.helsinki', practice: RX_PRACTICE, brief: RX_PRACTICE, drift: { scene, lap: VANTAA_LAP, screenAt, sound: (k, n) => audio.drift(k, n) } } : {}),
-    ...(VANAMOISA ? { rules: VANAMOISA_RX, names: { lg: 'VANAMÕISA RINGRADA', sm: 'VANAMÕISA' }, key: 'kvissuroam.rxLaps.tartu' } : {}),
+    ...(VANAMOISA ? { rules: VANAMOISA_RX, names: { lg: 'VANAMÕISA RINGRADA', sm: 'VANAMÕISA' }, key: 'kvissuroam.rxLaps.tartu', practice: RX_PRACTICE } : {}),
     ...(TAPA ? { rules: RX_RULES, names: { lg: RX_PRACTICE ? 'TAPA' : 'TAPA AUTOCROSS', sm: 'TAPA' }, key: 'kvissuroam.rxLaps.tallinn', practice: RX_PRACTICE } : {}),
     ...(HML ? { rules: AHVRX_RX, names: { lg: 'RALLYCROSS', sm: 'RX' }, key: 'kvissuroam.rxLaps.hameenlinna', quiet: () => !ways?.on } : {}),
     ...(RAPLA ? { rules: SM_RULES, names: { lg: 'SUPERMOTO', sm: 'SM' }, key: 'kvissuroam.rxLaps.rapla', own: smOwn } : {}),
@@ -4155,7 +4156,7 @@ async function boot() {
   // (and Vantaa's kart track, whose line is no road of the map either: no start straight of its own to join)
   let farShape = null;
   const strokeFar = (ctx, wide, core, arrow) => {
-    if (!RX_FAR) return;
+    if (!RX_FAR || (VANAMOISA && RX_PRACTICE)) return;       // (the Vanamõisa ringrada is on neither map while it is a practice track)
     if (!farShape) {
       const { P, N, WL, WR, NX, NZ, FINISH_I, RX } = RX_RULES, ring = new Path2D(), way = new Path2D(), join = new Path2D(), line = new Path2D();
       for (let i = 0; i < N; i += 3) { if (i) ring.lineTo(P[i][0], P[i][1]); else ring.moveTo(P[i][0], P[i][1]); }
@@ -4259,7 +4260,7 @@ async function boot() {
     e.stopPropagation();
     if (best.id) watch.start(best.id); else watch.stop();
   });
-  SPOTS = PARNU ? parnuSpots({ audru: circuitPose || startPose }) : RAPLA ? raplaSpots({ kart: circuitPose || startPose }) : RIGA ? rigaSpots({ lap: circuitPose || startPose, rx: rxSpawn(), oval: speedLap?.spawnPose() }) : HEL ? helsinkiSpots({ lap: circuitPose || startPose, kart: VANTAA ? rxSpawn() : null }) : HML ? ahvenistoSpots({ lap: circuitPose || startPose }) : TALLINN ? (TAPA ? [...TLN_SPOTS, TAPA_SPOT, ...townSpots()] : TLN_SPOTS) : tartuSpots({ toome: startPose, raadi: stage?.start || null, rx: VANAMOISA ? rxSpawn() : null, drag: drag ? (([x, z]) => ({ x, z, to: DRAG_FRAME.at(60, 0) }))(DRAG_FRAME.at(-6, 0)) : null, more: townSpots() });
+  SPOTS = PARNU ? parnuSpots({ audru: circuitPose || startPose }) : RAPLA ? raplaSpots({ kart: circuitPose || startPose }) : RIGA ? rigaSpots({ lap: circuitPose || startPose, rx: rxSpawn(), oval: speedLap?.spawnPose() }) : HEL ? helsinkiSpots({ lap: circuitPose || startPose, kart: VANTAA ? rxSpawn() : null }) : HML ? ahvenistoSpots({ lap: circuitPose || startPose }) : TALLINN ? (TAPA ? [...TLN_SPOTS, TAPA_SPOT, ...townSpots()] : TLN_SPOTS) : tartuSpots({ toome: startPose, raadi: stage?.start || null, rx: VANAMOISA && !RX_PRACTICE ? rxSpawn() : null, drag: drag ? (([x, z]) => ({ x, z, to: DRAG_FRAME.at(60, 0) }))(DRAG_FRAME.at(-6, 0)) : null, more: townSpots() });
   bigmap = createBigMap(world, {
     onPick: dropAt, onClose: closeMap,
     spots: SPOTS, onSpot: (s) => dropAt(s.x, s.z, s),     // the named spots (src/world/tln/spots.js, src/world/spots.js, src/world/prn/spots.js)
@@ -4694,7 +4695,7 @@ function layoutMenu() {
   // (the other city's track picked, ?tln=1: DRIVE says where it goes)
   const aw = board?.away;
   awayStill(aw?.city || null);
-  if (d && !gmap) d.textContent = aw ? `${CARS[carId].short} · ${aw.name} · ${NAMES[aw.city]}` : stage ? `${CARS[carId].short} · ${board?.track === 'raadi' ? 'MAJORAADI' : board?.track === 'drag' ? 'ÜLENURME' : board?.track === 'rx' ? 'VANAMÕISA RINGRADA' : 'TOOMEMÄGI'}` : TALLINN && board?.track === 'velo' ? `${CARS[carId].short} · VELODROME` : TAPA && (board?.track === 'rx' || (RX_PRACTICE && !trackPicked && rxBack())) ? `${CARS[carId].short} · TAPA AUTOCROSS` : (PARNU || RIGA) && board?.track === 'rx' ? `${CARS[carId].short} · RALLYCROSS` : RAPLA && board?.track === 'rx' ? `${CARS[carId].short} · SUPERMOTO` : VANTAA && (board?.track === 'rx' || (RX_PRACTICE && !trackPicked && rxBack())) ? `${CARS[carId].short} · VANTAA KART` : CARS[carId].short;
+  if (d && !gmap) d.textContent = aw ? `${CARS[carId].short} · ${aw.name} · ${NAMES[aw.city]}` : stage ? `${CARS[carId].short} · ${board?.track === 'raadi' ? 'MAJORAADI' : board?.track === 'drag' ? 'ÜLENURME' : board?.track === 'rx' || (VANAMOISA && RX_PRACTICE && !trackPicked && rxBack()) ? 'VANAMÕISA RINGRADA' : 'TOOMEMÄGI'}` : TALLINN && board?.track === 'velo' ? `${CARS[carId].short} · VELODROME` : TAPA && (board?.track === 'rx' || (RX_PRACTICE && !trackPicked && rxBack())) ? `${CARS[carId].short} · TAPA AUTOCROSS` : (PARNU || RIGA) && board?.track === 'rx' ? `${CARS[carId].short} · RALLYCROSS` : RAPLA && board?.track === 'rx' ? `${CARS[carId].short} · SUPERMOTO` : VANTAA && (board?.track === 'rx' || (RX_PRACTICE && !trackPicked && rxBack())) ? `${CARS[carId].short} · VANTAA KART` : CARS[carId].short;
 }
 
 function buildMenu() {
@@ -5250,7 +5251,7 @@ function openGarage() {
   // the track picker on the track the car is at, the one H would take it back to (asked before the garage ends a lap:
   // a timed lap's own track), so that DRIVE leaves it there; a pick in the garage still moves it. Pärnu and Tallinn too
   // (Martin 10 Dec 2026: the Audru circuit driven, the garage still showed the rallycross and DRIVE said RALLYCROSS)
-  const here = trackPicked ? null : speedLap?.back ? 'speed' : stage ? (atRaadi() ? 'raadi' : atDrag() ? 'drag' : RX_FAR && rxBack() ? 'rx' : 'toome')
+  const here = trackPicked ? null : speedLap?.back ? 'speed' : stage ? (atRaadi() ? 'raadi' : atDrag() ? 'drag' : RX_FAR && rxBack() ? (RX_PRACTICE ? '' : 'rx') : 'toome')
     : (PARNU || RAPLA || HML || RIGA) && rx ? (audruBack() === 'rx' ? 'rx' : 'toome') : atDrag() ? 'drag' : RX_FAR ? (rxBack() ? (RX_PRACTICE ? '' : 'rx') : velo && veloBack() ? 'velo' : 'toome') : velo ? (veloBack() ? 'velo' : 'toome') : null;
   drivenOnce = true;
   stats.count('garage');

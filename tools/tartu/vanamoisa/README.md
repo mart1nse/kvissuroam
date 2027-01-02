@@ -44,3 +44,6 @@ by the S and behind the pits (`vanamoisacars.js`). No people.
 - `node --import ./tools/draw-nothing.mjs tools/start-way-test.mjs city=tartu`, `node tools/city-row-test.mjs only=tartu`.
 - `node tools/freeze-profile.cjs route=vanamoisa q=city=tartu` (and `touch`); the perf check drives it as `vanamoisa`.
 - `node tools/toome-parity.mjs`, with `lap=raadi`, `lap=drag` and `lap=erm`: Tartu's other laps are as they were.
+
+## Practice for now
+`VANAMOISA_PRACTICE` in `src/race/vanamoisapractice.js` (Martin, 2 Jan 2027). To make it a timed track: false there, `VANA_BOARD` true in `public/stats.html`, then run `tools/city-row-test.mjs only=tartu`, `tools/start-way-test.mjs city=tartu` and a lap into the room's board.

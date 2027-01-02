@@ -16,6 +16,7 @@ import AHVRX_LINE from './ahvrxline.json';
 import BIKRX_LINE from './bikrxline.json';
 import { TAPA_PRACTICE } from './tapapractice.js';
 import { VANTAA_PRACTICE } from './vantaapractice.js';
+import { VANAMOISA_PRACTICE } from './vanamoisapractice.js';
 import { TALLINN, PARNU, RAPLA, HML, HEL, RIGA, TAPA, VANTAA, VANAMOISA, TLN_FLAG, AUDRU_FLAG, RAPLA_FLAG, FIN_FLAG, RIGA_FLAG, CITY, countryOf, COUNTRY_NAMES } from '../city.js';
 import { stagePath, STAGE_KM } from './stagepath.js';
 import { fmtTime, escapeHtml } from './race.js';
@@ -100,7 +101,7 @@ export const TRACK_ICON = {
 const TOOME_CARD = { id: 'toome', name: 'TOOMEMÄGI', km: (TRACK.length / 1000).toFixed(1), surface: 'ASPHALT', meta: 'OLD TOWN · START ON KÜÜNI', modes: [['race', 'ONLINE RACES'], ['', 'TIME ATTACK']], path: toome, loop: true, secs: 7 };
 const RAADI_CARD = { id: 'raadi', name: 'MAJORAADI', km: STAGE_KM, surface: 'GRAVEL', meta: 'RALLY ESTONIA SS16', modes: [['', 'RALLY STAGE']], path: raadi, secs: 5 };
 // Tartu's road circuit of 1959 to 1965 (Martin 2 Jan 2027: "lets call it vanamõisa ringrada"), the room's track 'rx': DRIVE with it picked puts the car on its start straight
-export const VANAMOISA_CARD = (CITY !== 'tartu' || VANAMOISA) && { id: 'rx', name: 'VANAMÕISA', rows: ['VANAMÕISA', 'RINGRADA'], km: (VANAMOISA_LINE.length / 1000).toFixed(2), surface: 'ASPHALT', meta: 'THE ROAD CIRCUIT OF 1959', where: 'in Tartu, round the Vanamõisa ringrada', modes: [['', 'TIME ATTACK']], path: vanamoisa, loop: true, secs: 7 };
+export const VANAMOISA_CARD = !VANAMOISA_PRACTICE && (CITY !== 'tartu' || VANAMOISA) && { id: 'rx', name: 'VANAMÕISA', rows: ['VANAMÕISA', 'RINGRADA'], km: (VANAMOISA_LINE.length / 1000).toFixed(2), surface: 'ASPHALT', meta: 'THE ROAD CIRCUIT OF 1959', where: 'in Tartu, round the Vanamõisa ringrada', modes: [['', 'TIME ATTACK']], path: vanamoisa, loop: true, secs: 7 };
 // Tallinn's one circuit (Martin 28 Nov 2026), under Toomemägi's id; the dot takes as long a lap as Toomemägi's per km.
 // Its card's title is the whole name in two rows (rows; Martin 30 Nov: "PIRITA-KOSE- / KLOOSTRIMETSA"); name stays short.
 const PIRITA_CARD = TLN_FLAG && { id: 'toome', name: 'PIRITA-KOSE', rows: ['PIRITA-KOSE-', 'KLOOSTRIMETSA'], km: (PIRITA.length / 1000).toFixed(1), surface: 'ASPHALT', meta: 'START ON RUMMU TEE', modes: [['race', 'ONLINE RACES'], ['', 'TIME ATTACK']], path: pirita, loop: true, secs: 8 };

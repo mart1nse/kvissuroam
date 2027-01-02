@@ -511,7 +511,7 @@
     if (has('tartu')) {
       if (city === 'all') h += '<h2 class="city">Tartu</h2>';
       h += lapCards(SP.tartu, name, d.board || {}, part('tartu'), d.hours, LAPS.toomemagi);
-      h += rxCards(SP.tartu, name, d.board || {}, RX.vana);
+      if (VANA_BOARD) h += rxCards(SP.tartu, name, d.board || {}, RX.vana);
       h += stageCards(SP.tartu, name, d.board || {});
       h += dragCards(SP.tartu, name, d.board || {}, days, d.hours);
       h += races(SP.tartu, name, LAPS.toomemagi, city === 'all');
@@ -1016,6 +1016,7 @@
   // ---- Pärnu's Audru rallycross (src/stats.js short('rx'), from Pärnu's launch on 9 Dec 2026), with its board all time
   // (Pärnu's lobby: worker/lapsum.js, the track 'rx'); Rapla's SUPERMOTO the same way (its room's track 'rx' too, from its
   // launch on 19 Dec 2026)
+  var VANA_BOARD = false;      // (the Vanamõisa ringrada is a practice track for now: src/race/vanamoisapractice.js)
   var RX = {
     audru: { title: 'Audru rallycross', about: 'The rallycross track inside the Audru circuit, gravel and tarmac, flying laps from its finish line. Counted since Pärnu opened on 9 December 2026.',
       n: 'rallycross', x: 'Off the course, the wrong way, behind a tyre wall, or cancelled by its other rules.', pen: 'Times a lap got penalty seconds for a cut corner.' },

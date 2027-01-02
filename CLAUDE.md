@@ -3817,6 +3817,8 @@ Martin: "a very simplified underlay in the map when you open the large one", the
 Martin, with two films of the races and his research: "this would be a new track in Tartu ... soem parts of teh roads are gone and we need to build it onto the current map ... it is not important to keep the contemporary roads
 as is ... still leave the surroundigs of today as much as possible". The road circuit of 1959 to 1965, 4.34 km, track `rx` of Tartu's room; `?vanamoisa=0` without it. `tools/tartu/vanamoisa/README.md` has the course metre by
 metre, where each stretch comes from, what is guessed, and the tools in order.
+- A practice track for now (the same day; he: "don't put the track on the maps and leaderboards yet, just practice mode"): `VANAMOISA_PRACTICE` in `src/race/vanamoisapractice.js`. No garage card, star, line on either map,
+  board or record of it, nothing kept or sent, by the page or by Tartu's room; its button on the driving screen and H there are the ways to it.
 - A wish about the line is a knot in `course.py`, about its ground `ground.py`, about a thing beside it a line in `side.py` or a shape in `tools/tartu/blender/vanamoisa.py`: never a mesh or a height in the game. After a new bake
   of Tartu's squares 11_6 to 15_8 all of them run again, or today's road, fences and trees stand on the lap.
 - Its tarmac is painted by the road picture over whatever the air photo has there; the photo itself is untouched.

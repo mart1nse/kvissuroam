@@ -213,7 +213,9 @@ void main() {
   car = max(car, onCar);
   shade = mix(shade, CLEAR, 0.5 * onCar);      // (the player's car has its corners' shade worked out already: src/cars/carao.js)
   vec2 uv = was.xy / was.w * 0.5 + 0.5;
-  float add = 1.0, addAir = 1.0;
+  // (nothing kept: a start, a jump, another view. One frame's few looks laid in whole stood as slanted rows of dark dots over a car's panels for a second and more, until the
+  // frames after had evened them out. So the shade comes by and by there too)
+  float add = 0.2 - 0.15 * onCar, addAir = 1.0;
   vec2 old = vec2(CLEAR, 0.0);
   if (uKeep > 0.5 && was.w > 0.0 && all(greaterThan(uv, vec2(0.0))) && all(lessThan(uv, vec2(1.0)))) {
     // (of the four pixels round the place those of this surface: at its distance, and the road takes nothing a car left:

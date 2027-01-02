@@ -11,6 +11,7 @@ import { sharedKtx2 } from '../../ktx2.js';
 import { jobs } from '../../jobs.js';
 import { warm } from '../../warm.js';
 import { CAR_BACK } from '../carback.js';
+import { shinePaint } from '../paintshine.js';
 import { bakeCarAOSteps, aoFill, carAOBox } from '../carao.js';
 import { scanKind, solidKind, darkPicture } from '../carkinds.js';
 
@@ -62,6 +63,7 @@ function load(url) {
           // plates and badges are flat quads a few mm proud of the body: keep them from z-fighting at a distance
           polygonOffset: s.name.startsWith('ov_'), polygonOffsetFactor: -2, polygonOffsetUnits: -2,
         });
+        if (/(body|bonnet)$/.test(s.name)) shinePaint(m.material);
         m.material.userData.lit = !!s.emissiveMap;     // (tail lamps on its picture: they follow setLights)
         s.dispose();
         const back = CAR_BACK[url.split('/').pop().replace(/\.glb.*$/, '')];

@@ -5,6 +5,7 @@ import { setCarPlate } from '../plate.js';
 import { deserializeCar, deserializeSteps } from './serial.js';
 import { useGlbBody } from './glbbody.js';
 import { markBack } from '../carback.js';
+import { shinePaint } from '../paintshine.js';
 import { solidKind } from '../carkinds.js';
 import { jobs } from '../../jobs.js';
 import { outside } from '../../hitches.js';
@@ -65,6 +66,7 @@ export function buildCarModel(id, opts) {
   if (!build) throw new Error(`Unknown car model "${id}"`);
   forgetPlates();                                    // (any left by a build that failed)
   const car = build(id === 'bus' ? { city, ...opts } : opts);
+  if (CAR_IDS.includes(id)) { const p = car?.group.getObjectByName(`${id}_paint`); if (p) shinePaint(p.material); }      // (the coded cars' own paint, a scan's in glbbody.js)
   markBack(car?.group, id);                          // (the kinds whose back end mirrors less: carback.js)
   car?.group.traverse((o) => { if (o.isMesh) for (const m of [o.material].flat()) solidKind(m); });     // (a see-through copy by the same programs on a phone: carkinds.js)
   // (its contact shading: the player's own car alone, baked by setCar in main.js, src/cars/carao.js)

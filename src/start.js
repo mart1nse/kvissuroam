@@ -5,7 +5,8 @@
 // meanwhile (tools/vite-preload.mjs puts it in the page's head), so nothing waits for the other.
 import './surefetch.js';
 import { onItsSide } from './turn.js';
-import './lighter.js';
+import { lastPage } from './lighter.js';
+import { IOS, liveHere } from './iphone.js';
 import { CITY, TAPA, FIN_LOOK, LEAN_SHADE, EE_MORE } from './city.js';
 import { parts } from './cities/parts.js';
 
@@ -34,7 +35,9 @@ async function sure(get) {
 }
 (async () => {
   if (window.__page?.leaving) return;      // (on to the other address, for a process of its own: the first script of index.html)
+  if (IOS && !window.__turning && !(await lastPage())) return;      // (whether the tab's last page died: src/lighter.js. Not by a page that is on its way onto its side, src/turn.js)
   await onItsSide();      // (an iPhone held upright: src/turn.js)
+  liveHere();
   const look = FIN_LOOK ? sure(() => import('./cities/newlook.js')) : LEAN_SHADE ? sure(() => import('./cities/leanshade.js')) : null;      // (the new sky and trees, src/sky/ and src/trees/)
   const more = EE_MORE ? sure(() => import('./cities/estonia.js')) : null;      // (what the four Estonian cities got later, behind ?fin=1)
   parts[CITY] = await sure(LOAD[CITY]);

@@ -38,7 +38,22 @@ void main() {
   mvPosition.xyz *= max(0.05, 1.0 - 0.35 / max(length(mvPosition.xyz), 0.6));
   gl_Position = projectionMatrix * mvPosition;
 }`;
-const FRAG = (R) => /* glsl */ `
+// The course's two lines (Martin, 2 Jan 2027, of Biķernieki's: "show drift finish line aswell"): where the scoring begins a plain bar of light across the road, where it ends a
+// chequered one, brighter once a run is on. Pieces of the same mesh after the zones (`lines`), w over 1.5: 2 the first, 3 the finish. A course without them has the program it had.
+const START_W = 0.3, CHECK = 0.45, FINISH_W = 3 * CHECK;      // m along the road
+const BARS = /* glsl */ `
+  if (vZ.w > 1.5) {
+    float lit = mix(0.42, 1.0, smoothstep(0.0, 1.0, vZ.x)) + 0.35 * smoothstep(1.0, 2.0, vZ.x), body = inn;
+    vec3 tint = vec3(1.0, 0.93, 0.86);
+    if (vZ.w > 2.5) {
+      vec2 e = vBox.xy / ${CHECK.toFixed(2)}, f = max(fwidth(e), 1e-4), t = abs(fract(e * 0.5) - 0.5) * 2.0 - 0.5, k = clamp(t / f + 0.5, 0.0, 1.0);
+      k = mix(k, vec2(0.5), smoothstep(0.5, 1.5, f));          // (squares under a pixel: their mean)
+      body *= k.x * (1.0 - k.y) + k.y * (1.0 - k.x);
+      tint = vec3(1.0, 0.96, 0.94);
+    }
+    c = tint * (body * 0.85 + line * 0.35 * step(2.5, vZ.w)) * lit + vec3(1.0, 0.45, 0.75) * halo * 0.22 * lit;
+  }`;
+const FRAG = (R, lines) => /* glsl */ `
 #include <common>
 #include <fog_pars_fragment>
 varying vec4 vBox;
@@ -67,17 +82,28 @@ void main() {
     float r = ${EDGE.toFixed(1)} * (1.0 - (1.0 - a) * (1.0 - a)) * 0.92, k = (1.0 - a) * (1.0 - a);
     c += warm * k * (inn * 0.55 + line * 0.8) + mix(hot, warm, k) * (1.0 - smoothstep(0.02, 0.10 + px, abs(d - r))) * k * 1.3;
   }
+${lines ? BARS : ''}
   #ifdef USE_FOG
     c *= 1.0 - smoothstep(fogNear, fogFar, vFogDepth);
   #endif
   gl_FragColor = vec4(c, uOn);
 }`;
 
+// a line across the road, [[x, z], [x, z]], as a zone's outline: a point a metre, `deep` m on along the course
+function bar([a, b], deep, onCourse) {
+  const l = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(2, Math.round(l)), mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2, at = {};
+  let nx = -(b[1] - a[1]) / l, nz = (b[0] - a[0]) / l;
+  const s0 = onCourse(mx - nx, mz - nz, at).s; if (onCourse(mx + nx, mz + nz, at).s < s0) { nx = -nx; nz = -nz; }
+  const row = (o) => Array.from({ length: n + 1 }, (_, i) => [a[0] + (b[0] - a[0]) * i / n + nx * o, a[1] + (b[1] - a[1]) * i / n + nz * o]);
+  return [...row(0), ...row(deep).reverse()];
+}
+
+// lines: [where the scoring begins, where it ends], each from one side of the road to the other; none at Ahvenisto
 // C: the course (driftCourse in driftrun.js); round: m, how far its corners are rounded (none at Ahvenisto)
-export function createZoneLights(scene, world, { onCourse, ZONES, round = 0 }) {
-  const N = ZONES.length;
+export function createZoneLights(scene, world, { onCourse, ZONES, round = 0, lines = null }) {
+  const ALL = lines ? [...ZONES, ...lines.map((l, i) => ({ ring: bar(l, i ? FINISH_W : START_W, onCourse) }))] : ZONES, NZ = ZONES.length, N = ALL.length;
   const pos = [], box = [], zi = [], idx = [], from = [], roof = (x, z) => (world.topAt ? world.topAt(x, z, 1) : world.heightAt(x, z));      // (the first zone lies on the tunnel's deck)
-  ZONES.forEach((Z, k) => {
+  ALL.forEach((Z, k) => {
     const rows = strip(Z.ring, onCourse), us = [0], mid = (r) => [(r[0][0] + r[1][0]) / 2, (r[0][1] + r[1][1]) / 2];
     for (let i = 1; i < rows.length; i++) { const a = mid(rows[i - 1]), b = mid(rows[i]); us.push(us[i - 1] + Math.hypot(b[0] - a[0], b[1] - a[1])); }
     const long = us[us.length - 1], wide = rows.reduce((t, r) => t + Math.hypot(r[1][0] - r[0][0], r[1][1] - r[0][1]), 0) / rows.length, all = [];
@@ -94,8 +120,8 @@ export function createZoneLights(scene, world, { onCourse, ZONES, round = 0 }) {
   const g = new THREE.BufferGeometry();
   const P = new THREE.Float32BufferAttribute(pos, 3); from.push(pos.length / 3);
   g.setAttribute('position', P); g.setAttribute('aBox', new THREE.Float32BufferAttribute(box, 4)); g.setAttribute('aZ', new THREE.Float32BufferAttribute(zi, 1)); g.setIndex(idx);
-  const state = ZONES.map(() => new THREE.Vector4(0, 0, 9, 0)), on = { value: 0 }, time = { value: 0 };
-  const mat = keepAlpha(new THREE.ShaderMaterial({ uniforms: { ...THREE.UniformsUtils.merge([THREE.UniformsLib.fog]), uZone: { value: state }, uOn: on, uT: time }, vertexShader: VERT(N), fragmentShader: FRAG(round.toFixed(2)), fog: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true, toneMapped: false }));
+  const state = ALL.map((_, k) => new THREE.Vector4(0, 0, 9, k < NZ ? 0 : 2 + k - NZ)), on = { value: 0 }, time = { value: 0 };
+  const mat = keepAlpha(new THREE.ShaderMaterial({ uniforms: { ...THREE.UniformsUtils.merge([THREE.UniformsLib.fog]), uZone: { value: state }, uOn: on, uT: time }, vertexShader: VERT(N), fragmentShader: FRAG(round.toFixed(2), lines), fog: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true, toneMapped: false }));
   const m = new THREE.Mesh(g, mat);
   m.name = 'drift zones'; m.visible = false; m.renderOrder = 2; m.matrixAutoUpdate = false;
   scene.add(m);
@@ -116,7 +142,7 @@ export function createZoneLights(scene, world, { onCourse, ZONES, round = 0 }) {
   }
   return {
     // nothing driven yet: all of them to come
-    fresh() { for (let k = 0; k < N; k++) { want[k] = 1; hit[k] = 0; state[k].y = 0; state[k].z = 9; state[k].w = 0; } },
+    fresh() { for (let k = 0; k < NZ; k++) { want[k] = 1; hit[k] = 0; state[k].y = 0; state[k].z = 9; state[k].w = 0; } },
     // zone k is behind the car, worth v (0 to 1)
     done(k, v) { want[k] = 3; state[k].y = v; state[k].w = v > 0.02 ? 0 : 1; },
     // a wheel has filled zone k as far as `far` of its length
@@ -129,7 +155,7 @@ export function createZoneLights(scene, world, { onCourse, ZONES, round = 0 }) {
       if (!(f > 0)) return;
       if (left) lay();
       for (let k = 0; k < N; k++) {
-        const s = state[k], to = want[k] === 3 ? 3 : !run ? 0 : k === next ? 2 : 1;
+        const s = state[k], to = want[k] === 3 ? 3 : !run ? 0 : k === next || (k > NZ && next === NZ - 1) ? 2 : 1;      // (the finish with the last zone)
         s.x += (to - s.x) * Math.min(1, dt * 9); if (s.z < 9) s.z += dt;
       }
     },

@@ -57,7 +57,18 @@ row(1.6, 1, [8604, 4221], [8600.5, 4259]);
 mesh(1.5, [8651.5, 4311.5], [8674, 4293], [8696.5, 4274.5]);
 mesh(2.9, [8655, 4346.5], [8672.5, 4338], [8686.5, 4368.5], [8674.5, 4377], [8669, 4374.5], [8655, 4346.5]);
 
-export function eastGardens() {
+// (a tall hedge the laser flight saw as a row of trees: none in it)
+const BANKS = LINES.filter((l) => l.kind === HEDGE && l.x >= 90).flatMap(({ p }) => Array.from({ length: p.length / 3 - 1 }, (_, i) => [p[i * 3], p[i * 3 + 1], p[i * 3 + 3], p[i * 3 + 4]]));
+const inBank = (x, z) => {
+  for (const s of BANKS) {
+    const ux = s[2] - s[0], uz = s[3] - s[1], t = Math.max(0, Math.min(1, ((x - s[0]) * ux + (z - s[1]) * uz) / (ux * ux + uz * uz))), dx = s[0] + ux * t - x, dz = s[1] + uz * t - z;
+    if (dx * dx + dz * dz < 6.25) return true;
+  }
+  return false;
+};
+
+export function eastGardens(world) {
+  world.addClearing({ x0: 8740, z0: 3618, x1: 8912, z1: 3836, test: inBank });
   handGreen((G, s) => {
     if (s.x0 < 7000 || s.z0 < 3000 || s.z0 > 4900) return;
     const mine = (x, z) => x >= s.x0 && x < s.x0 + S && z >= s.z0 && z < s.z0 + S;

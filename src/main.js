@@ -2307,6 +2307,7 @@ function skyTonePut(t) {
   carLights?.night(t.haze);
   if (SUN_AIR) [SUN_AIR.x, SUN_AIR.y, SUN_AIR.z] = t.air;
   if (sunRays) sunRays.air = t.air;
+  if (t.ray) parts[CITY].RAYS_LIGHT?.uniforms.uRayCol.value.fromArray(t.ray);
   // (a light with less red in it than green, the northern lights' alone so far: a kart track's own fresh blades stood emerald in it beside the grey lawn. Martin
   // of Ahvenisto, 24 Dec 2026: "reduce just a touch the greenness in the world")
   const cold = Math.min(1, Math.max(0, 1 - (t.hemi[0] * t.hemiK + t.sun[0] * t.sunK) / (t.hemi[1] * t.hemiK + t.sun[1] * t.sunK)) * 5);

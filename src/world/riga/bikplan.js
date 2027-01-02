@@ -6,8 +6,8 @@
 // frunitture to be event specific", "you can always remove some props if the other discipline is driven and vice versa, like in ahvenisto"). Most of it stands for all
 // of them, where it stands in life. What belongs to one alone is a set, a run's sixth figure, a thing's too; the boxes a car meets of it are in SETS, in no other
 // list. Which set a piece is in is said in the plans' tools; when each stands is src/world/riga/bikswitch.js:
-//   pit    a timed lap of the circuit: the pit wall goes on past the loop's mouth, tyres stand on the lower green
-//   rx     the rallycross: the printed cloth on the wall it turns in along, the low row before the stands' yard
+//   pit    a timed lap of the circuit: the pit wall goes on past the loop's mouth, belted tyres stand on the lower green
+//   rx     the rallycross: the black strapped wall over the start straight, its other piece before the stands' yard, the printed cloths on the wall it turns in along
 //   crowd  the drift, whose crowd stands in the triangle between the loop and the lower green
 //   loop   a drift run that has turned into the loop: its outer wall runs on across the start straight, with the row beside the finish
 import CIRCUIT from './bikernieki-plan.json';

@@ -17,7 +17,7 @@ import LAP from '../../race/bikernieki.json';
 import { BIKRX_RX } from '../../race/bikrxrules.js';
 import { SPEED_RX } from '../../race/speedwayrules.js';
 
-const GATE = 3160;                                // metres along the lap
+export const GATE = 3160;                                // metres along the lap
 const LEFT = -9.0, RIGHT = 7.55, MID = 2.55;      // metres to the right of the road's middle: the gate's two ends, and half the circuit's own opening
 const HIGH = 4.1;                                 // under the beam (a bus is 3.3)
 const CITY = [[3150, 7.3], [3157, 6.1]], CITY_H = 3;   // the Old Town's: its near post by the wall, its far one (metres along, to the right), its height

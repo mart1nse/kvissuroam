@@ -8,8 +8,8 @@ Baked with the drift course's own things by drift.py; every word on a cloth is m
     dmlow        2.0  two tyres high, one white strap round it
     dmthina to d 2.5  a thin white wall, a red and white foot, print on it
     dmprinta, b  2.5  the rallycross's own cloth, the blue of its walls, hung before whatever wall stands there
-    dmbacka, b   2.5  the same down the back of the near wall (2.17 m behind its face), to be read from there
-    dmstrip      2.5  one narrow white sheet hung over the near wall's face, a driver's mark before its end
+    rxnear       2.5  the rallycross's straight wall at the apex of its first S: smooth black sheets, two rows of tyres half a tyre apart, a row of pale concrete behind, 1.5 m deep
+    rxnearend    2.7  its end at the apex: no concrete, three rows of tyres in tight belt, a white panel with a red foot on the corner the cars cut
     dmblock, dmblock2, dmend   the thick block at the road's narrowest place, the small one before that, the near wall's end
     rxblack      2.5  the smooth black wall at the rallycross's first corner, a big pale sign of our own in the middle of each bay
     dmmarquee    a white hall of cloth, 12 by 12 m, by the access road
@@ -48,12 +48,12 @@ def girdle(k, u0, u1, v0, v1, H, seed, pitch=0.62, r=0.17, out=0.014, near=True,
     return P, d
 
 
-def pack(k, u0, u1, v0, v1, H, nu, nv, seed, near=True, bolts=True):
+def pack(k, u0, u1, v0, v1, H, nu, nv, seed, near=True, bolts=True, r=0.17):
     """nu by nv stacks inside a girdle: only the topmost tyres are made, and the dark between them."""
-    r = random.Random(seed); g = 0.03; pu, pv = (u1 - u0 - 2 * g) / nu, (v1 - v0 - 2 * g) / nv; R = min(pu, pv) / 2 * 0.995
+    round_ = r; r = random.Random(seed); g = 0.03; pu, pv = (u1 - u0 - 2 * g) / nu, (v1 - v0 - 2 * g) / nv; R = min(pu, pv) / 2 * 0.995
     if not near:
-        girdle(k, u0, u1, v0, v1, H, seed, near=False); k.face('paint', [(u0 + 0.03, v0 + 0.03, H), (u1 - 0.03, v0 + 0.03, H), (u1 - 0.03, v1 - 0.03, H), (u0 + 0.03, v1 - 0.03, H)], 0x46464a, UP); return
-    girdle(k, u0, u1, v0, v1, H, seed, pitch=pu)
+        girdle(k, u0, u1, v0, v1, H, seed, near=False, r=round_); k.face('paint', [(u0 + 0.03, v0 + 0.03, H), (u1 - 0.03, v0 + 0.03, H), (u1 - 0.03, v1 - 0.03, H), (u0 + 0.03, v1 - 0.03, H)], 0x46464a, UP); return
+    girdle(k, u0, u1, v0, v1, H, seed, pitch=pu, r=round_)
     k.face('paint', [(u0 + 0.05, v0 + 0.05, H - 0.16), (u1 - 0.05, v0 + 0.05, H - 0.16), (u1 - 0.05, v1 - 0.05, H - 0.16), (u0 + 0.05, v1 - 0.05, H - 0.16)], 0x1a1a1e, UP)
     for i in range(nu):
         for j in range(nv):
@@ -123,10 +123,13 @@ class Turned:
     def __init__(self, k, to): self.k, self.to = k, to
     def face(self, part, pts, col, out, **q): o = self.to(0.0, 0.0); a = self.to(out[0], out[1]); self.k.face(part, [(*self.to(u, v), y) for u, v, y in pts], col, (a[0] - o[0], a[1] - o[1], out[2]), **q)
 BARE = (0.905, 0.99)                                                # (where the white print has no word on it: a plain sheet, dusty at its foot)
-def _back(q0, q1, seed):
-    def make(k, near): faced(Turned(k, lambda u, v: (-u, 2.17 - v)), 'blue', -1.25, 1.25, q0, q1, 0.95, seed, near=near, off=0.045)
-    return make
-def _strip(k, near): faced(k, 'white', -0.17, 0.17, *BARE, 0.95, 5, near=near, off=0.045, y0=0.05)
+def sheets(k, near, h, back):
+    n = 5 if near else 1                                        # (smooth sheets on a frame, a hair's joint between two, road dust at the foot)
+    for i in range(n):
+        a, b = -1.25 + 2.5 * i / n, -1.25 + 2.5 * (i + 1) / n
+        for y0, y1, q in ((UNDER, 0.12, 0.3), (0.12, 0.34, 0.12), (0.34, h, 0.0)) if near else ((UNDER, h, 0.05),): k.face('paint', [(a, 0.0, y0), (b, 0.0, y0), (b, 0.0, y1), (a, 0.0, y1)], mixed(0x2c2c33, DUSTY, q * (1 + 0.3 * noise(i * 0.9, y0 * 3, 5))), FRONT)
+    k.box('paint', -1.25, 1.25, 0.0, back, UNDER, h, 0x303037, skip='bf')
+    if near: k.box('paint', -1.25, -1.242, -0.006, 0.0, 0.03, h, 0x131316, skip='b')
 def _sign(k, near, v=-0.012, y=0.52, r=0.33, col=0xf4f2ee):
     """A round sign as shapes, so it is sharp from any distance: a ring, RX across it, a low sun's bars over and under that."""
     turn = lambda p: sum(a * d - c * b for (a, b), (c, d) in zip(p, p[1:] + p[:1]))
@@ -140,13 +143,21 @@ def _sign(k, near, v=-0.012, y=0.52, r=0.33, col=0xf4f2ee):
     L([(-0.06, H - 0.05), (-0.03, H - 0.015), (-0.055, H), (-0.085, H)]); L([(-0.135, -0.03), (-0.075, -0.03), (-0.02, -H), (-0.085, -H)])
     L([(0.0, -H), (0.07, -H), (0.235, H), (0.165, H)]); L([(0.0, H), (0.07, H), (0.235, -H), (0.165, -H)])
 def _black(k, near):
-    n = 5 if near else 1; h = 1.0
-    for i in range(n):                                          # (smooth sheets on a frame, a hair's joint between two, road dust at the foot)
-        a, b = -1.25 + 2.5 * i / n, -1.25 + 2.5 * (i + 1) / n
-        for y0, y1, q in ((UNDER, 0.12, 0.3), (0.12, 0.34, 0.12), (0.34, h, 0.0)) if near else ((UNDER, h, 0.05),): k.face('paint', [(a, 0.0, y0), (b, 0.0, y0), (b, 0.0, y1), (a, 0.0, y1)], mixed(0x2c2c33, DUSTY, q * (1 + 0.3 * noise(i * 0.9, y0 * 3, 5))), FRONT)
-    k.box('paint', -1.25, 1.25, 0.0, 0.16, UNDER, h, 0x303037, skip='bf')
-    if near: k.box('paint', -1.25, -1.242, -0.006, 0.0, 0.03, h, 0x131316, skip='b')
+    sheets(k, near, 1.0, 0.16)
     _sign(k, near)
+def _straight(k, near):
+    H = 0.95; sheets(k, near, H - 0.02, 0.03); k.box('concrete', -1.243, 1.243, 1.17, 1.5, UNDER, H + 0.02, 0xb7b4ab, skip='b')
+    k.face('paint', [(-1.25, 0.03, 0), (-1.25, 1.17, 0), (-1.25, 1.17, H - 0.05), (-1.25, 0.03, H - 0.05)], 0x232327, (-1, 0, 0))               # (its open end)
+    k.face('paint', [(-1.25, 0.03, H - (0.16 if near else 0.01)), (1.25, 0.03, H - (0.16 if near else 0.01)), (1.25, 1.17, H - (0.16 if near else 0.01)), (-1.25, 1.17, H - (0.16 if near else 0.01))], 0x1a1a1e if near else 0x46464a, UP)
+    if not near: return
+    r = random.Random(71)
+    for row in range(2):
+        for i in range(4):
+            low = 0.05 * r.random() if r.random() < 0.3 else 0.0; u = -1.25 + 0.625 * (i + (0.5 if row == 0 else 0.0))
+            tyre(k, u + 0.012 * (r.random() - 0.5), 0.345 + 0.54 * row, H - 0.185 - low, 0.308, 0.2, 710 + row * 7 + i, 9, None, BLACKS[int(r.random() * 4)], top=True, tread=False, tilt=((r.random() - 0.5) * 0.05, (r.random() - 0.5) * 0.05))
+def _apex(k, near):
+    pack(k, -1.345, 1.33, 0.0, 1.95, 0.95, 4, 3, 173, near, bolts=False, r=0.3)
+    k.box('paint', 1.325, 1.36, 0.02, 0.72, 0.17, 0.93, 0xe9e7e0, skip=''); k.box('paint', 1.325, 1.364, 0.015, 0.725, UNDER, 0.17, 0xb8392f, skip='b')
 def _end(k, near):
     pack(k, -1.15, 0.5, 0.0, 0.74, 0.95, 3, 1, 157, near); faced(k, 'white', -1.14, 0.5, *BARE, 0.95, 9, near=near, y0=0.06)
     faced(Turned(k, lambda u, v: (v - 1.15, -u)), 'white', -0.74, 0.0, *BARE, 0.95, 4, near=near, y0=0.06)          # (round onto the side a driver comes along)
@@ -188,6 +199,6 @@ def dmmarquee(near=True):
 UNITS = {'dmmarquee': dmmarquee, 'dmmarqueefar': lambda: dmmarquee(False)}
 for name, make in (('dmpacka', _pack(0.5, 1.0, 21)), ('dmpackb', _pack(0.0, 0.5, 34)), ('dmpack1', _one), ('dmneara', _near(0.5, 1.0, 41)), ('dmnearb', _near(0.0, 0.5, 52)), ('dmlow', _low),
                    ('dmthina', _thin('white', 0.5, 1.0, 3)), ('dmthinb', _thin('white', 0.0, 0.5, 4)), ('dmthinc', _thin('coral', 0.5, 1.0, 11)), ('dmthind', _thin('coral', 0.0, 0.5, 12)), ('dmprinta', _print('blue', 0.5, 1.0, 2)), ('dmprintb', _print('blue', 0.0, 0.5, 8)),
-                   ('dmbacka', _back(0.5, 1.0, 2)), ('dmbackb', _back(0.0, 0.5, 8)), ('dmstrip', _strip), ('rxblack', _black),
+                   ('rxnear', _straight), ('rxnearend', _apex), ('rxblack', _black),
                    ('dmblock', _block), ('dmblock2', _block2), ('dmend', _end)):
     UNITS[name], UNITS[name + 'far'] = bay(make)

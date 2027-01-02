@@ -13,10 +13,12 @@ const ROW = { ...RING, ring: false, room: 0.42, r: 0.35, thin: 0.15 };
 export const PACK = {
   dmpack: { ...RING, long: 2.5, per: 6, deep: 1.9, names: ['dmpackb', 'dmpacka'] }, dmnear: { ...RING, long: 2.5, per: 6, deep: 2.2, high: 0.9, names: ['dmnearb', 'dmneara'], cloth: 'norx' },
   dmblock: { ...RING, long: 6.3, per: 14, deep: 2.5 }, dmblock2: { ...RING, long: 2.6, per: 6, deep: 1.3, room: 0.42, behind: 0.3, r: 0.33 },
+  // (the rallycross's straight wall: tyres before a row of concrete, so its back gives little; its bays go in pairs, as drift/plan.py's `joints` lays its core)
+  rxnear: { ...RING, long: 2.5, per: 6, deep: 1.5, room: 0.45, behind: 0.2, names: ['rxnear', 'rxnear'] }, rxnearend: { ...RING, long: 2.7, per: 6, deep: 1.95, room: 0.45 },
   dmpack1: { ...ROW, long: 1.3, per: 3, deep: 0.66 }, dmrow: { ...ROW, long: 2, per: 5, deep: 0.66, high: 0.65 }, dmend: { ...ROW, long: 2.3, per: 6, deep: 0.75, r: 0.38, high: 0.95 },
 };
-// (a cloth hung before one goes with it: its bays lie on the wall's own. dmback hangs down the back and is read from there, so the other way round)
-export const PRINT = { dmprint: ['dmprintb', 'dmprinta'], dmback: ['dmbacka', 'dmbackb'], dmstrip: ['dmstrip'] };
+// (a cloth hung before one goes with it: its bays lie on the wall's own.)
+export const PRINT = { dmprint: ['dmprintb', 'dmprinta'] };
 const CORNER = 1.3;                                                            // (a corner goes in aslant, so a little further)
 const named = (kind, side, n, i, names) => names[(side > 0 ? n - 1 - i : i) % names.length];          // (a print goes over two bays, in the order a driver reads them)
 

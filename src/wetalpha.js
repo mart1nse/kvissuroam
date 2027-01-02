@@ -12,7 +12,8 @@ export const LEAVES = { value: 1 };
 // how many more of the houses' windows are lit, and how strongly (the look's `litwin` LIT WINDOWS, Riga's houses: src/world/hml/houses.js)
 export const LIT = { value: 0 };
 // where the streets have dried a little (Riga's circuit and the woods round it: src/world/riga/dry.js, which fills these in; nowhere else): how
-// dry it is at a place on the map, 0 as after the rain to 1, for the programs and for the page (`off`: how far the driven line of a lap is, m)
+// dry it is at a place on the map, 0 as after the rain to 1, for the programs and for the page (`off`: how far the driven line of a lap is, m;
+// `mist`: how much of the low and the creeping mist lies there, 1 as everywhere)
 export const DRY = { value: new THREE.Vector3(0, 0, 0) };
-export const dried = { at: () => 0, off: () => 99, put: null };
+export const dried = { at: () => 0, off: () => 99, put: null, mist: () => 1 };
 export const DRY_GLSL = 'uniform vec3 uDry;\nfloat dryHere(vec2 p) { return smoothstep(0.0, 1.0, uDry.x + dot(p, uDry.yz)); }\n';

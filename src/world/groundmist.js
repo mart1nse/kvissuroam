@@ -15,6 +15,7 @@
 import * as THREE from 'three';
 import { haze } from '../still.js';
 import { thickens } from '../thickair.js';
+import { dried } from '../wetalpha.js';
 import { sunDirection } from './sky.js';
 import { MIST_LIGHT, MIST_LIGHT_VERT, MIST_LIGHT_FRAG, mistLightAt } from './mistlight.js';
 
@@ -120,7 +121,7 @@ export function createGroundMist(scene, fogColor, { phone = false, lift: lift0 =
   const rnd = () => ((seed = (seed * 1103515245 + 12345) >>> 0) / 4294967296);
   // each patch: where it began in the box (0 to 1), how fast it drifts, its weave, and its own number
   const base = new Float32Array(N * 2), speed = new Float32Array(N), own = new Float32Array(N), inHouse = new Uint8Array(N);
-  const shape = new Float32Array(N * 4), inst = new Float32Array(N * 4), foot = new Float32Array(N * 4), low = new Float32Array(N), full = new Float32Array(N);
+  const shape = new Float32Array(N * 4), inst = new Float32Array(N * 4), foot = new Float32Array(N * 4), low = new Float32Array(N), full = new Float32Array(N), share = new Float32Array(N).fill(1);      // (share: how much of the mist lies there: dried.mist, src/world/riga/dry.js)
   for (let i = 0; i < N; i++) {
     base[i * 2] = rnd(); base[i * 2 + 1] = rnd(); speed[i] = 0.5 + rnd(); own[i] = rnd();
     const k = rnd();
@@ -172,6 +173,7 @@ export function createGroundMist(scene, fogColor, { phone = false, lift: lift0 =
       const x = inst[i * 4], z = inst[i * 4 + 2];
       const rf = world.roofSoon(x, z), gh = world.heightAt(x, z);
       inHouse[i] = rf === undefined || (rf > gh + 0.5 && rf > gh + lift) || world.litRoom(x, gh, z) ? 1 : 0;      // (the medium mist floats over a low roof; a square's roofs not known yet: not shown; a hall one drives into has no roof of the map's)
+      if (lift0 === 0) share[i] = dried.mist(x, z, world);
     }
     for (let i = 0; i < n; i++) {
       const r = own[i], s = speed[i];
@@ -189,7 +191,7 @@ export function createGroundMist(scene, fogColor, { phone = false, lift: lift0 =
       let a = Math.min(1, (half - Math.max(Math.abs(qx), Math.abs(qz))) / edge) * thin;
       // (in drifting stretches, not evenly: a broad slow pattern over the land says how many of them show there)
       const cl = 0.55 + 0.45 * Math.sin(x * 0.019 + 1.3 + t * 0.004) * Math.sin(z * 0.023 - 0.7);
-      a *= Math.min(1, Math.max(0, ((much + (spot ? spot.add * Math.max(0, 1 - Math.hypot(x - spot.x, z - spot.z) / spot.r) : 0)) * (0.5 + cl) - r) * 6));
+      a *= Math.min(1, Math.max(0, ((much * share[i] + (spot ? spot.add * Math.max(0, 1 - Math.hypot(x - spot.x, z - spot.z) / spot.r) : 0)) * (0.5 + cl) - r) * 6));
       full[i] = inHouse[i] ? 0 : a;                                   // (what lies there, whoever looks: `thickens` below)
       a *= Math.min(1, Math.max(0, (d - 3 - hw * 0.3) / (8 + hw * 0.4)));
       if (a <= 0.01 || inHouse[i]) { inst[o + 3] = 0; continue; }     // (no ground asked for one that does not show)

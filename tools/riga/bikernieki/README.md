@@ -247,7 +247,9 @@ other way, and the gates to the speedway lie across the road.
   And the wall at the apex of its first S (the same day; he, with eight pictures: "it is a straight wall with a specifc endign in the apex ... pay special attention to the tire wall shape and location in the apex"):
   the drift's near wall, which bends round the loop, is away in a rallycross and a dead straight one of 40 m stands there (`STRAIGHT` in `corner.py`, off the widest picture, its camera solved by the lower green's corners
   and the straight's white lines, to a metre): smooth black sheets, two rows of tyres half a tyre apart, a row of pale concrete behind (`rxnear` in `blender/packs.py`), and at the apex a block of three rows in tight belt
-  with a white panel over a red foot (`rxnearend`). Before its face lies old tarmac (a `paved` area in `survey/sec6.json`) with flat red and white blocks along its edge (`FLAT`). The rallycross's border is as it was: its limit
+  with a white sheet bent round its near corner over a red foot, a dark blue hem at its end (`rxnearend`, `_edging`; he: "add this small wraparound white edging too"). Before its face lies old tarmac (a `paved` area in
+  `survey/sec6.json`), along its edge one dead straight white line from the kerb at the apex out to the start straight (`PAINT`) with flat red and white blocks behind it (`FLAT`; he: "make this white line and kerb fully straight").
+  The right-hand edge light lies along that line (`src/world/riga/bikrxglow.js`, which has the line's two ends too: change both). The rallycross's border is as it was: its limit
   there runs behind the walls (`src/race/bikrxrelax.js`).
   What is half up stops nobody, and nothing comes up within 3.4 m of the car. Nothing solid may stand in the access road's two openings nor in the gates to the speedway (`../between/README.md`).
 - **Order** after a change in `corner.py`: `rx/course.py`, `rx/ground.py`, `drift/course.py`, `blender/drift.py` (bakes `blender/packs.py`, the strapped walls, end blocks, cloths and the marquee, too), `blender/loop.py`, then the three plans in

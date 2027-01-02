@@ -552,5 +552,5 @@ export function buildPassat({ scan = true } = {}) {
   // the procedural body shows until the scanned body (public/models/passat.glb) has loaded
   tintPaint(car, 'passat', PAINT, { metalness: 0.7, roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.06 });
   if (!scan) return car;
-  return useGlbBody(car, 'passat.glb', { wheelOut: { front: 0.06, rear: 0.06 }, onLoad: 'passatSoot' });
+  return useGlbBody(car, 'passat.glb', { rear: true, wheelOut: { front: 0.06, rear: 0.06 }, onLoad: 'passatSoot' });
 }

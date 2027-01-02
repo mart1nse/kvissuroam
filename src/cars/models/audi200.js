@@ -423,5 +423,5 @@ export function buildAudi200({ scan = true } = {}) {
   tintGlass(car, 'audi200', { color: 0x34404a, metalness: 0.7, roughness: 0.05 });   // light factory tint
   tintPaint(car, 'audi200', PAINT, { metalness: 0.62, roughness: 0.36, clearcoat: 1, clearcoatRoughness: 0.05 });
   if (!scan) return car;
-  return useGlbBody(car, 'audi200.glb', { wheelOut: { front: 0.03, rear: 0.03 }, lower: 0.02 });
+  return useGlbBody(car, 'audi200.glb', { rear: true, wheelOut: { front: 0.03, rear: 0.03 }, lower: 0.02 });
 }

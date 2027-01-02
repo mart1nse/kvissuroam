@@ -210,7 +210,7 @@ function atlasTex() {
 // ---------------------------------------------------------------- the car
 // Martin's scanned body (public/models/w201.glb, from his Tripo model, cleaned with glb-tools/generic/build2.py +
 // w201.json). Lowered as his own car in his photo: the tyres fill the arches. The scan has its own dark wells.
-const SCAN = { liner: false, wheelOut: { front: 0, rear: 0 }, lower: 0.035, tail: 0.16, brake: 2.2 };
+const SCAN = { rear: true, liner: false, wheelOut: { front: 0, rear: 0 }, lower: 0.035, tail: 0.16, brake: 2.2 };
 
 export function buildW201({ scan = true } = {}) {
   const scanned = scan;                 // Martin's scanned body (live for everyone since 6 Dec 2026)

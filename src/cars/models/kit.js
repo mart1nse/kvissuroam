@@ -845,12 +845,14 @@ export function applyLights(car, o = {}) {
   // (at night that lamp is no brighter than a full red still is: raised as the darker picture of the lamps is it came out orange)
   const g = car.glbGlow;
   if (L.glb && g) L.glb.emissiveIntensity = s.brake ? g.brake * day + (L.glbLamps ? Math.min(scan, k) : scan) : s.headlights && !L.glbLamps ? g.tail * day + scan : 0;
+  if (L.glbBack && L.glb) L.glbBack.emissiveIntensity = L.glb.emissiveIntensity;     // (the body's own back, where it wears a finer picture: glbbody.js)
   if (L.glbLamps && g) L.glbLamps.emissiveIntensity = s.brake ? g.brake * day + scan : s.headlights ? g.tail * day + scan : 0;
   if (L.glbHead && g) L.glbHead.emissiveIntensity = s.headlights ? g.head ?? 1 : 0;
   if (N) {
     L.head.emissive.set(HEAD_LIT).lerp(N.head, k);
     if (L.glbHead) L.glbHead.emissive.set(0xffffff).lerp(N.scan, k);
     if (L.glb) L.glb.emissive.set(0xffffff).lerp(N.hue, k);
+    if (L.glbBack && L.glb) L.glbBack.emissive.copy(L.glb.emissive);
     if (L.glbLamps) L.glbLamps.emissive.set(0xffffff).lerp(N.hue, k);
   }
 }

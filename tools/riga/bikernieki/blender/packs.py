@@ -7,7 +7,9 @@ Baked with the drift course's own things by drift.py; every word on a cloth is m
     dmneara, b   2.5  two rows with a sheet of light cloth hung between, 2.2 m deep
     dmlow        2.0  two tyres high, one white strap round it
     dmthina to d 2.5  a thin white wall, a red and white foot, print on it
-    dmprinta, b  2.5  the rallycross's own cloth, hung before whatever wall stands there
+    dmprinta, b  2.5  the rallycross's own cloth, the blue of its walls, hung before whatever wall stands there
+    dmbacka, b   2.5  the same down the back of the near wall (2.17 m behind its face), to be read from there
+    dmstrip      2.5  one narrow white sheet hung over the near wall's face, a driver's mark before its end
     dmblock, dmblock2, dmend   the thick block at the road's narrowest place, the small one before that, the near wall's end
     dmmarquee    a white hall of cloth, 12 by 12 m, by the access road
 
@@ -115,8 +117,18 @@ def _block(k, near):
     faced(k, 'white', -3.1, -0.02, 0.5, 1.0, 1.0, 5, near=near); faced(k, 'white', 0.02, 3.1, 0.0, 0.5, 1.0, 6, near=near)
     for s in (-1, 1): a, b = sorted((s * 3.14, s * 3.18)); board(k, a, b, -0.05, 1.5, 0.05, 1.06); board(k, a if s < 0 else b - 0.5, a + 0.5 if s < 0 else b, -0.06, -0.035, 0.05, 1.06)
 def _block2(k, near): pack(k, -1.29, 1.29, 0.0, 1.28, 1.0, 4, 2, 149, near)
+class Turned:
+    """A kit whose faces land elsewhere: (u, v) goes to `to`, a turn on the level, so that what is made for a wall's face hangs on its back or round its end."""
+    def __init__(self, k, to): self.k, self.to = k, to
+    def face(self, part, pts, col, out, **q): o = self.to(0.0, 0.0); a = self.to(out[0], out[1]); self.k.face(part, [(*self.to(u, v), y) for u, v, y in pts], col, (a[0] - o[0], a[1] - o[1], out[2]), **q)
+BARE = (0.905, 0.99)                                                # (where the white print has no word on it: a plain sheet, dusty at its foot)
+def _back(q0, q1, seed):
+    def make(k, near): faced(Turned(k, lambda u, v: (-u, 2.17 - v)), 'blue', -1.25, 1.25, q0, q1, 0.95, seed, near=near, off=0.045)
+    return make
+def _strip(k, near): faced(k, 'white', -0.17, 0.17, *BARE, 0.95, 5, near=near, off=0.045, y0=0.05)
 def _end(k, near):
-    pack(k, -1.15, 0.5, 0.0, 0.74, 0.95, 3, 1, 157, near); faced(k, 'white', -1.14, 0.5, 0.0, 0.5, 0.95, 9, near=near, y0=0.06)
+    pack(k, -1.15, 0.5, 0.0, 0.74, 0.95, 3, 1, 157, near); faced(k, 'white', -1.14, 0.5, *BARE, 0.95, 9, near=near, y0=0.06)
+    faced(Turned(k, lambda u, v: (v - 1.15, -u)), 'white', -0.74, 0.0, *BARE, 0.95, 4, near=near, y0=0.06)          # (round onto the side a driver comes along)
     if near: stack(k, 0.83, 0.36, 163, 5, r=0.315, h=0.195, n=10, cols=BLACKS, slew=0.03)
     else: k.box('paint', 0.52, 1.14, 0.05, 0.68, UNDER, 0.95, 0x37383d, skip='b')
 
@@ -154,6 +166,7 @@ def dmmarquee(near=True):
 
 UNITS = {'dmmarquee': dmmarquee, 'dmmarqueefar': lambda: dmmarquee(False)}
 for name, make in (('dmpacka', _pack(0.5, 1.0, 21)), ('dmpackb', _pack(0.0, 0.5, 34)), ('dmpack1', _one), ('dmneara', _near(0.5, 1.0, 41)), ('dmnearb', _near(0.0, 0.5, 52)), ('dmlow', _low),
-                   ('dmthina', _thin('white', 0.5, 1.0, 3)), ('dmthinb', _thin('white', 0.0, 0.5, 4)), ('dmthinc', _thin('coral', 0.5, 1.0, 11)), ('dmthind', _thin('coral', 0.0, 0.5, 12)), ('dmprinta', _print('teal', 0.5, 1.0, 2)), ('dmprintb', _print('teal', 0.0, 0.5, 8)),
+                   ('dmthina', _thin('white', 0.5, 1.0, 3)), ('dmthinb', _thin('white', 0.0, 0.5, 4)), ('dmthinc', _thin('coral', 0.5, 1.0, 11)), ('dmthind', _thin('coral', 0.0, 0.5, 12)), ('dmprinta', _print('blue', 0.5, 1.0, 2)), ('dmprintb', _print('blue', 0.0, 0.5, 8)),
+                   ('dmbacka', _back(0.5, 1.0, 2)), ('dmbackb', _back(0.0, 0.5, 8)), ('dmstrip', _strip),
                    ('dmblock', _block), ('dmblock2', _block2), ('dmend', _end)):
     UNITS[name], UNITS[name + 'far'] = bay(make)

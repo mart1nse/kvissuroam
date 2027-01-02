@@ -40,7 +40,7 @@ await p.evaluate(async (city) => {
   // (which walls are the rows: those whose being there goes with the rows' own height)
   const free = city === 'riga' ? M.risingRows().length : 0;
   window.S = () => {
-    const w = g.watch(), rx = g.rxPlace?.()?.halo || g.rplSm?.()?.halo || g.rxHalo?.() || g.ahv?.()?.halo, off = (g.world.tyreWalls || []).filter((W) => W.off).length, e = g.scene.getObjectByName('track edges');
+    /* (but for what stands for everybody else and goes for a rallycross) */ const w = g.watch(), rx = g.rxPlace?.()?.halo || g.rplSm?.()?.halo || g.rxHalo?.() || g.ahv?.()?.halo, norx = g.world.bikSets?.norx?.walls || [], off = (g.world.tyreWalls || []).filter((W) => W.off && !norx.includes(W)).length, e = g.scene.getObjectByName('track edges');
     return { on: !!w?.active, lap: g.mp().replay?.rp.track || '', t: +(g.mp().replay?.rp.t || 0).toFixed(1), up: up(), off, halo: rx?.info?.().mode, speed: g.speedHalo?.()?.info?.().mode, edges: !!e?.visible, x: +g.car.x.toFixed(2), z: +g.car.z.toFixed(2), v: +Math.hypot(g.car.vx, g.car.vy).toFixed(2), free };
   };
 }, city);

@@ -202,15 +202,19 @@ other way, and the gates to the speedway lie across the road.
 
 | Set | Stands | What |
 |---|---|---|
-| none | always | the west wall of strapped tyres with its end blocks, the loop's concrete wall and fence, the near wall between the loop's two roads, the kerbs |
+| none | always | the loop's concrete wall from (7861.5, -1523.7) on round to the start straight, the near wall between the loop's two roads, the kerbs |
+| `norx` | for all but the rallycross | the fence on the loop's wall, the white cloth on the near wall's face, and the west side: the loop's wall back along the access road, the long strapped tyres with their end blocks, the drift crowd's fences, stand, lounge, tents and flags |
 | `pit` | on a timed lap of the circuit | its concrete pit wall with the fence, the belted tyres before it |
-| `rx` | for a car on the rallycross's way | the black strapped wall over the start straight and its piece by the stands' yard, the white barriers on the verge, the printed cloths on the near wall |
+| `rx` | for a car on the rallycross's way | the black strapped wall over the start straight and its piece by the stands' yard, the white barriers on the verge, the printed cloth down the near wall's back (`dmback`), its face bare black belt with one white strip (`dmstrip`) before the white end; the loop's wall printed from end to end and on over the lawn in the west, one short block on the point of the grass by the access road |
 | `crowd` | else | the drift event's crowd triangle with its printed belts |
 | `loop` | on a drift run that has turned into the loop | the loop's wall over the start straight, the cloth row by the stands |
 
   Whoever drives shows it by 14 m of their way. Whoever is put on the rallycross with the nose its way is on it at once, and the sets stand so in that very frame (the same day; Martin, of "when I am on RX spawn and
   lap": "it seems to still have some parts of the drift layout"): its spawn, R and H, the portal's way out, a race's grid (`faces` in `src/world/riga/bikrxrise.js`, `cut` in `bikswitch.js`). While a car is on
   it the drift's zones show no outlines (`silent` of `createDriftRuns`) and the black of the drift's tyres is off the road, fading over a second (`strong` of `driftRubber`).
+  The west side is the rallycross's own since that day too (he, with three more recordings: "review and chekc if it looks right now"): in all three there is lawn west of the loop's road, no crowd, no long tyres, and the printed wall
+  goes straight on over that lawn (`RXWALL`, `TONGUE` in `corner.py`). What of a set a car may knock over (the lounge, tents, flags) is met while its set stands and no longer (`given` in `bikswitch.js`, `off` of a
+  `world.giveWay` list). Its course, borders and length are as they were.
   What is half up stops nobody, and nothing comes up within 3.4 m of the car. Nothing solid may stand in the access road's two openings nor in the gates to the speedway (`../between/README.md`).
 - **Order** after a change in `corner.py`: `rx/course.py`, `rx/ground.py`, `drift/course.py`, `blender/drift.py` (bakes `blender/packs.py`, the strapped walls, end blocks, cloths and the marquee, too), then the three plans in
   this order, `plan.py`, `rx/plan.py`, `drift/plan.py`; `drift/rubber.py`, `rx/line.py` and `rx/marks.py` if a course moved. Raise `RUN_V` with a moved zone.

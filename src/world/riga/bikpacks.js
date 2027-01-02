@@ -11,12 +11,12 @@ import PLAN, { SETS } from './bikplan.js';
 const RING = { ring: true, room: 0.5, behind: 0.4, r: 0.4, keep: 0.4, slope: 0.21, rub: 0.5, thin: 0.6, rise: 0.08, crease: 0.4, near: 42, reach: 620, high: 1 };
 const ROW = { ...RING, ring: false, room: 0.42, r: 0.35, thin: 0.15 };
 export const PACK = {
-  dmpack: { ...RING, long: 2.5, per: 6, deep: 1.9, names: ['dmpackb', 'dmpacka'] }, dmnear: { ...RING, long: 2.5, per: 6, deep: 2.2, high: 0.9, names: ['dmnearb', 'dmneara'] },
+  dmpack: { ...RING, long: 2.5, per: 6, deep: 1.9, names: ['dmpackb', 'dmpacka'] }, dmnear: { ...RING, long: 2.5, per: 6, deep: 2.2, high: 0.9, names: ['dmnearb', 'dmneara'], cloth: 'norx' },
   dmblock: { ...RING, long: 6.3, per: 14, deep: 2.5 }, dmblock2: { ...RING, long: 2.6, per: 6, deep: 1.3, room: 0.42, behind: 0.3, r: 0.33 },
   dmpack1: { ...ROW, long: 1.3, per: 3, deep: 0.66 }, dmrow: { ...ROW, long: 2, per: 5, deep: 0.66, high: 0.65 }, dmend: { ...ROW, long: 2.3, per: 6, deep: 0.75, r: 0.38, high: 0.95 },
 };
-// (a cloth hung before one goes with it: its bays lie on the wall's own)
-export const PRINT = { dmprint: ['dmprintb', 'dmprinta'] };
+// (a cloth hung before one goes with it: its bays lie on the wall's own. dmback hangs down the back and is read from there, so the other way round)
+export const PRINT = { dmprint: ['dmprintb', 'dmprinta'], dmback: ['dmbacka', 'dmbackb'], dmstrip: ['dmstrip'] };
 const CORNER = 1.3;                                                            // (a corner goes in aslant, so a little further)
 const named = (kind, side, n, i, names) => names[(side > 0 ? n - 1 - i : i) % names.length];          // (a print goes over two bays, in the order a driver reads them)
 
@@ -57,7 +57,7 @@ export function packsOf(world, { baysOf, rampAt }) {
   for (const run of PLAN.runs) {
     const K = PACK[run[0]], P = PRINT[run[0]];
     if (!K && !P) continue;
-    const bays = [...baysOf(run, K ? K.long : 2.5, !!(P || K.names))].map(([x, z, yaw, half, k], i, l) => ({ x, z, yaw, half, k, back: false, name: P || K.names ? named(run[0], run[1], l.length, i, P || K.names) : run[0] }));
+    const bays = [...baysOf(run, K ? K.long : 2.5, (P || K.names || '').length > 1)].map(([x, z, yaw, half, k], i, l) => ({ x, z, yaw, half, k, back: false, name: P || K.names ? named(run[0], run[1], l.length, i, P || K.names) : run[0] }));
     if (K) add(run[0], run[5], bays); else prints.push(...bays.map((b) => ({ ...b, set: run[5] })));
   }
   for (const [name, x, z, yaw, , set] of PLAN.things) if (PACK[name]) add(name, set, [{ x, z, yaw, half: PACK[name].long / 2, k: 1, back: false, name }]);
@@ -69,4 +69,4 @@ export function packsOf(world, { baysOf, rampAt }) {
 // what of the plan is made here, and not by biksides.js
 export const packed = (name) => !!PACK[name] || !!PRINT[name];
 // their outlines as boxes: what a stack sent rolling stops at
-export const outlines = (world) => (world.bikGives || []).filter((r) => r.pack && !r.set).flatMap((r) => r.foot.map((b) => [b.x, b.z, b.yaw, b.hx, b.hz, b.tall]));
+export const outlines = (world) => (world.bikGives || []).filter((r) => r.pack && (!r.set || r.set === 'norx')).flatMap((r) => r.foot.map((b) => [b.x, b.z, b.yaw, b.hx, b.hz, b.tall]));

@@ -136,7 +136,7 @@ export function* sides(group, h, { shadows = true, phone = false, own: places = 
   for (const t of PLAN.things) {
     const [name, x, z, yaw, up] = t;
     if (FREE.test(name) || packed(name) || !model(name)) continue;            // (free stacks: biktyres.js; what gives: bikgive.js)
-    const big = BIG[name], key = t[5] ? `set ${t[5]}` : big ? `${name} ${x}` : `${Math.floor(x / SQUARE)} ${Math.floor(z / SQUARE)}`;
+    const big = BIG[name], key = `${t[5] ? `${t[5]} ` : ''}${big ? `${name} ${x}` : `${Math.floor(x / SQUARE)} ${Math.floor(z / SQUARE)}`}`;
     let l = lots.get(key);
     if (!l) lots.set(key, (l = { near: big || NIGH, big: !!big, fine: [], far: [], loose: new Map(), key, set: t[5] }));
     const y = h(x, z) + up - (up ? 0 : 0.02);
@@ -153,7 +153,7 @@ export function* sides(group, h, { shadows = true, phone = false, own: places = 
     const ball = new THREE.Sphere();
     made.forEach((m, i) => { if (i) ball.union(m.geometry.boundingSphere); else ball.copy(m.geometry.boundingSphere); });
     for (const m of made) { m.geometry.boundingSphere = ball.clone(); if (m.userData.beyond) m.userData.casts = true; into(l.set).add(m); }
-    if (l.loose.size) world?.giveWay?.(`bikernieki ${l.key}`, [...new Set(l.loose.values())].map(loose));
+    if (l.loose.size) { const rec = world?.giveWay?.(`bikernieki ${l.key}`, [...new Set(l.loose.values())].map(loose)); if (rec && l.set && sets) sets[l.set].userData.given.push(rec); }      // (gone with its set: bikswitch.js)
     yield* group.flush(4);
     yield;
   }

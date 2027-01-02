@@ -62,9 +62,10 @@ function soften(L, edge) {
 // round each point the ground's highest is read, the band's alpha at the border, the course points it is smoothed over
 // either side (Audru's as they were by default); edge: the borders softened for the band (m, 0 as
 // painted; see soften); colours: the left border's and the right's; deck: 1 where the course runs over a bridge's deck, not under it;
-// inset: how far inside the border the band begins (m); top(x, z): the ground as it is drawn there, where that is not the map's; may(): false while that is not known yet
+// inset: how far inside the border the band begins (m); top(x, z): the ground as it is drawn there, where that is not the map's; may(): false while that is not known yet;
+// wide(i): how many times as wide the band is at a point; whole: on a lap of its own it has no gap where it crosses the circuit's road
 export function createRxHalo(scene, world, { course = RX, circuit = LAP, keep = null, name = 'rallycross halo',
-  band = BAND, fence = FENCE, lift = LIFT, spread = SPREAD, bandA = BAND_A, smooth = 6, edge = 0, colours = COLOURS, deck = 0, inset = 0, top = null, may = null } = {}) {
+  band = BAND, fence = FENCE, lift = LIFT, spread = SPREAD, bandA = BAND_A, smooth = 6, edge = 0, colours = COLOURS, deck = 0, inset = 0, top = null, may = null, wide = null, whole = false } = {}) {
   const P = course.pts, N = P.length, inCircuit = circuitRoad(circuit), ON = onCircuit(P, inCircuit);
   const KEEP = [0, 1].map((k) => Float32Array.from({ length: N }, (_, i) => (keep ? keep(i, k) : 1)));
   const own = new THREE.Group(), shared = new THREE.Group();
@@ -112,7 +113,8 @@ export function createRxHalo(scene, world, { course = RX, circuit = LAP, keep = 
           const s = tz * dx - tx * dz > 0 ? 1 : -1; dx = tz * s; dz = -tx * s;
         }
         const l = Math.hypot(dx, dz) || 1;
-        outer.push([x + (dx / l) * inset, z + (dz / l) * inset, i]); inner.push([x + (dx / l) * (inset + band), z + (dz / l) * (inset + band)]);
+        const q = inset + band * (wide ? wide(i) : 1);
+        outer.push([x + (dx / l) * inset, z + (dz / l) * inset, i]); inner.push([x + (dx / l) * q, z + (dz / l) * q]);
       }
       const yo = level(outer.map(([x, z]) => topNear(x, z))), yi = level(inner.map(([x, z]) => topNear(x, z)));
       outer.splice(0, PAD); outer.length = n; inner.splice(0, PAD); inner.length = n;
@@ -124,7 +126,7 @@ export function createRxHalo(scene, world, { course = RX, circuit = LAP, keep = 
           const base = M.pos.length / 3;
           for (let j = 0; j < n; j++) {
             const [x, z, i] = outer[j], y = yo[j];
-            const w = (s === 0 ? (1 - ON[i]) * fade[j] : ON[i]) * KEEP[k][i];
+            const o = (1 - ON[i]) * fade[j], w = (s === 0 ? o : whole ? 1 - o : ON[i]) * KEEP[k][i];
             if (inBand) M.pos.push(x, y, z, inner[j][0], yi[j], inner[j][1]);
             else M.pos.push(x, y, z, x, y + fence, z);
             M.col.push(c.r, c.g, c.b, a0 * w, c.r, c.g, c.b, a1 * w);

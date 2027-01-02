@@ -63,6 +63,9 @@ export function createBikGives(world, { shadows = true, phone = false } = {}) {
     return settle(new THREE.Mesh(geo, bakeMat('rxturf')), { within: K.near * 3.4 * f, name: `bikernieki ${K.back}` }, 'rxturf');
   }
 
+  // (the cloth on a wall's own face, where that is the crowd's: it goes with the crowd, and on the rallycross the belt is black; `cloth` in bikpacks.js)
+  const clothOf = (run, name, sets) => (run.K.cloth && name.endsWith(' rxprint') ? sets?.[run.K.cloth] : null);
+
   function* build(all0, M, h, sets) {
     let no = 0;
     for (const run of runs) {
@@ -92,10 +95,10 @@ export function createBikGives(world, { shadows = true, phone = false } = {}) {
       }
       for (const [name, l] of lists) {
         if (!l.far) kept(M[name]);
-        for (const m of bakedCopies(M[name], l.e, { shadows: shadows && l.far && !l.hung, within: l.far ? K.reach : K.near * f, beyond: l.far ? K.near * f : 0, name: `bikernieki ${name}` })) {
+        for (const m of bakedCopies(run.set === 'rx' && K.cloth && !l.hung ? M[name].filter((q) => q.part !== 'rxprint') : M[name], l.e, { shadows: shadows && l.far && !l.hung, within: l.far ? K.reach : K.near * f, beyond: l.far ? K.near * f : 0, name: `bikernieki ${name}` })) {
           if (l.far) { m.userData.casts = true; m.userData.shadowStill = 'now'; }
           l.b.forEach((b, j) => b.at.push(m, j));
-          m.userData.into = l.hung || group;
+          m.userData.into = l.hung || clothOf(run, m.name, sets) || group;
           all.push(m);
         }
         if (jobs.late()) yield;
@@ -128,11 +131,13 @@ export function createBikGives(world, { shadows = true, phone = false } = {}) {
         const list = new THREE.InterleavedBuffer(nor, 4).setUsage(THREE.DynamicDrawUsage);
         g.setAttribute('normal', new THREE.InterleavedBufferAttribute(list, 3, 0, true));
         g.setIndex(geo.index); g.boundingSphere = geo.boundingSphere.clone(); g.boundingSphere.radius += 0.5;
-        const like = b.at.find((m, j) => !(j & 1) && m.name === `bikernieki ${name} ${part}`), m = new THREE.InstancedMesh(g, like.material, 1);
+        const like = b.at.find((m, j) => !(j & 1) && m.name === `bikernieki ${name} ${part}`);
+        if (!like) return;
+        const m = new THREE.InstancedMesh(g, like.material, 1);
         m.setMatrixAt(0, b.was[b.at.indexOf(like) / 2]); m.setColorAt(0, e[4]); m.computeBoundingSphere();
         m.castShadow = shadows && group === run.group; m.receiveShadow = true; m.matrixAutoUpdate = false; m.name = `bikernieki pushed ${part}`;
         m.userData.within = run.K.reach; m.userData.shadowStill = 'now';
-        group.add(m);
+        (like.parent || group).add(m);
         b.meshes.push({ m, src: src[q], pos, nor, list, u: u / b.k });
       });
     }

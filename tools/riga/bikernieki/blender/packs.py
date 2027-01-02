@@ -116,7 +116,7 @@ def _block(k, near):
     for s in (-1, 1): a, b = sorted((s * 3.14, s * 3.18)); board(k, a, b, -0.05, 1.5, 0.05, 1.06); board(k, a if s < 0 else b - 0.5, a + 0.5 if s < 0 else b, -0.06, -0.035, 0.05, 1.06)
 def _block2(k, near): pack(k, -1.29, 1.29, 0.0, 1.28, 1.0, 4, 2, 149, near)
 def _end(k, near):
-    pack(k, -1.15, 0.5, 0.0, 0.74, 0.95, 3, 1, 157, near); faced(k, 'night', -1.14, 0.5, 0.0, 0.5, 0.95, 9, near=near, y0=0.06)
+    pack(k, -1.15, 0.5, 0.0, 0.74, 0.95, 3, 1, 157, near); faced(k, 'white', -1.14, 0.5, 0.0, 0.5, 0.95, 9, near=near, y0=0.06)
     if near: stack(k, 0.83, 0.36, 163, 5, r=0.315, h=0.195, n=10, cols=BLACKS, slew=0.03)
     else: k.box('paint', 0.52, 1.14, 0.05, 0.68, UNDER, 0.95, 0x37383d, skip='b')
 
@@ -129,7 +129,7 @@ def dmmarquee(near=True):
         for s in (-1, 1):
             P = lambda a, t, dy=0.0, b=b, s=s: (s * roof(a), D * (b + t), E + (R - E) * a - (0.07 * math.sin(math.pi * t) * math.sin(math.pi * a) if near else 0) + dy)
             skin(k, P, m, 4 if near else 1, (s * 0.3, 0, 1), lambda a, t, b=b: row('weave', a * 3, 0.05 + 0.9 * t), white)
-            if near: skin(k, lambda a, t, P=P: P(a, t, -0.03), 3, 2, (-s * 0.3, 0, -1), lambda a, t: row('weave', a * 3, 0.05 + 0.9 * t), tuple(c * 0.66 for c in white))
+            if near: skin(k, lambda a, t, P=P: P(a, t, -0.07), 3, 2, (-s * 0.3, 0, -1), lambda a, t: row('weave', a * 3, 0.05 + 0.9 * t), tuple(c * 0.66 for c in white))
             if b == 0: continue                                  # (its first bay is open at the sides too)
             V = lambda a, t, b=b, s=s: (s * (S + 0.03 + (0.02 * math.sin(a * 19 + b) * (1 - t) if near else 0)), D * (b + a), 0.02 + (E - 0.02) * t); skin(k, V, 8 if near else 1, 2 if near else 1, (s, 0, 0), lambda a, t: row('weave', a * 2, 0.05 + 0.9 * t), tuple(c * 0.95 for c in white))
             if near:

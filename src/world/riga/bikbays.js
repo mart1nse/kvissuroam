@@ -26,9 +26,9 @@ function onLine(l, s) {
   const a = l.S[l.w], b = l.S[l.w + 1], t = b > a ? (s - a) / (b - a) : 0;
   return [l.X[l.w] + (l.X[l.w + 1] - l.X[l.w]) * t, l.Z[l.w] + (l.Z[l.w + 1] - l.Z[l.w]) * t];
 }
-// its bays from end to end: [x, z, yaw, half its length, how drawn out, its number]
-export function* baysOf([, side, flat, , laid], long) {
-  const l = lineOf(flat, laid), n = Math.max(1, Math.round(l.far / long)), rising = laid || flat[flat.length - 2] >= flat[0] ? side : -side;
+// its bays from end to end: [x, z, yaw, half its length, how drawn out, its number]; pairs: always an even number of them, as a print goes over two
+export function* baysOf([, side, flat, , laid], long, pairs = false) {
+  const l = lineOf(flat, laid), n = pairs ? 2 * Math.max(1, Math.round(l.far / (2 * long))) : Math.max(1, Math.round(l.far / long)), rising = laid || flat[flat.length - 2] >= flat[0] ? side : -side;
   let a = onLine(l, 0);
   for (let i = 0; i < n; i++) {
     const b = onLine(l, (l.far * (i + 1)) / n), dx = b[0] - a[0], dz = b[1] - a[1], w = Math.sqrt(dx * dx + dz * dz);

@@ -103,9 +103,13 @@ run('dmwall', 1, [W[cut], (7899.6, -1529.9), (7902.3, -1530.5)], old=False, circ
 run('dmwall', 1, C.soft(W[cut:]), set_='loop', circuit=-99, rx=-99, old=False)
 # ---- between the lower green and the loop: two rows of tyres with a strip of cloth between, which both the rallycross and the drift drive along; printed cloth on
 # it while the rallycross does, its end a block with a white board. The other two sides of the triangle are the drift crowd's
+def joints(flat, long=2.5):
+    """where the bays of a run meet, as baysOf in src/world/riga/bikbays.js lays them: a cloth hung before a wall goes from joint to joint, or the wall's own shows through it in a bend"""
+    p = np.array(flat, float).reshape(-1, 2); s = np.r_[0, np.cumsum(np.hypot(*np.diff(p, axis=0).T))]; n = 2 * max(1, int(s[-1] / (2 * long) + 0.5)); t = np.linspace(0, s[-1], n + 1)
+    return np.c_[np.interp(t, s, p[:, 0]), np.interp(t, s, p[:, 1])]
 near = foot(C.NEAR); run('dmnear', 1, near[:-2], **CLOSE)
 t = near[-3] - near[-5]; t = t / np.hypot(*t); thing('dmend', near[-3] + t * 0.8 + np.array([-t[1], t[0]]) * 1.1, yaw_to(t), push=t * 0.1, circuit=0.1, rx=-0.5, lane=-99)
-run('dmprint', 1, near[22:52], set_='rx', old=False, solid=False, circuit=-99, rx=-99, lane=-99)
+run('dmprint', 1, joints(out['runs'][-1][2])[6:], set_='rx', old=False, solid=False, circuit=-99, rx=-99, lane=-99)
 run('dmpack', -1, C.SOUTH[:2], set_='crowd', rx=-99, lane=0.15); run('dmthin', -1, C.SOUTH[1:], set_='crowd', rx=-99, lane=0.15)
 run('dmthin', 1, C.EAST[:2], set_='crowd', rx=-99, lane=0.15); run('dmthin', 1, C.EAST[1:], set_='crowd', rx=-99, lane=0.15)
 # ---- the stands' side of the start straight: a belted row beside the drift's finish, and the rallycross's low row over the opening of the stands' yard
@@ -137,7 +141,7 @@ for m, q in ((3392, 9.6), (3398, 9.9)): beside('dmconeo', m, q, 'cars')
 N_, S_, E_, W_ = (np.array(v, float) for v in ((0, -1), (0, 1), (1, 0), (-1, 0)))
 a, b = np.array([7825.6, -1585.6]), np.array([7835.6, -1546.1]); u = (b - a) / np.hypot(*(b - a)); f = yaw_to([-u[1] * -1, u[0] * -1])
 for n, s in (('cov1', 4.5), ('cov4', 20.0), ('cov1', 35.5)): thing(n, a + u * s, f, push=W_)
-thing('open4', [7875.9, -1507.4], yaw_to(N_), push=S_ * 0.5); thing('open2', [7901.2, -1512.6], yaw_to([0.36, -0.93]), push=np.array([0.5, 0.5]))
+thing('open4', [7875.9, -1507.4], yaw_to(N_), push=S_ * 0.5);
 for i, (x, z) in enumerate(((7838.6, -1607.5), (7834.6, -1605.0), (7838.9, -1601.0), (7834.2, -1598.3), (7838.7, -1594.6), (7834.5, -1592.0), (7838.0, -1588.6), (7831.6, -1601.5), (7831.2, -1594.8), (7832.0, -1588.6))): thing('dmlounge', [x, z], 0.9 * i)
 thing('dmmarquee', [7822.9, -1608.0], yaw_to(E_), push=W_); thing('rxtentw', [7826.5, -1624.0], yaw_to(E_), push=W_); thing('rxtentw', [7824.0, -1628.6], yaw_to(E_), push=W_)
 thing('dmtruss', [7907.6, -1566.0], yaw_to([-0.9, 0.42]), push=np.array([0.9, -0.42])); thing('dmtruss', [7853.6, -1517.6], yaw_to([0.5, -0.87]), push=np.array([-0.5, 0.87]))

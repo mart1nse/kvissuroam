@@ -166,7 +166,7 @@ export function* sides(group, h, { shadows = true, phone = false, own: places = 
     const K = BAY[run[0]];
     if (!K || gives(run)) continue;
     no++;
-    const [names, far, long] = K, tall = run[3] || 1, own = IN_TURN.has(run[0]), tint = K[6] === 1, bays = [...baysOf(run, long)], read = READ.has(run[0]);
+    const [names, far, long] = K, tall = run[3] || 1, own = IN_TURN.has(run[0]), tint = K[6] === 1, read = READ.has(run[0]), bays = [...baysOf(run, long, read)];
     for (const [x, z, yaw, w, k, i] of bays) {
       const c = Math.cos(yaw) * w, s = -Math.sin(yaw) * w, a = h(x - c, z - s), b = h(x + c, z + s);
       // (each block cast and weathered on its own; the painted walls in their pieces' order)

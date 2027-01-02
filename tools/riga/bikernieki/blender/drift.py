@@ -143,12 +143,12 @@ def dmcan(near=True):
     air(k, R, 0.0, H, O, near, n=12); out = [(*R(t / 12, H), H) for t in range(12)]; k.face('paint', out, dim(O, 0.95), UP)
     pipe(k, [(-0.2, D, H - 0.05), (-0.2, D, H + 0.35)], [0.34, 0.30], O, AIR, 14 if near else 6); pipe(k, [(-0.2, D, H + 0.33), (-0.2, D, H + 0.78)], [0.37, 0.35], 0x34353c, AIR, 16 if near else 6, caps=True)
     pipe(k, [(0.9, D, H - 0.3), (0.95, D, H + 0.28), (0.72, D, H + 0.55), (0.15, D, H + 0.5)], [0.26, 0.24, 0.23, 0.2], dim(O, 0.97), AIR, 12 if near else 5)
-    y0, y1, z = 0.75, 2.45, -0.045; F = lambda u, y: (u, D - D * (1 + 0.05 * math.cos(u * 1.2)) * (1 - min(0.999, abs(u) / HW) ** 4) ** 0.25 - 0.012, y)
+    y0, y1, z = 0.75, 2.45, -0.045; F = lambda u, y: (u, D - D * (1 + 0.05 * math.cos(u * 1.2)) * (1 - min(0.999, abs(u) / HW) ** 4) ** 0.25 - 0.03, y)
     us = [-1.0 + 0.2 * i for i in range(11)] if near else [-1.0, -0.5, 0.5, 1.0]
     for a, b in zip(us, us[1:]):
         k.face('paint', [F(a, y0), F(b, y0), F(b, y1), F(a, y1)], 0x2c2d36, FRONT)
         for (p, q, cell_) in ((1.55, 2.0, 'white'), (0.82, 1.38, 'finish')):
-            G = lambda u, y: (F(u, y)[0], F(u, y)[1] - 0.008, y); k.face('rxprint', [G(a, p), G(b, p), G(b, q), G(a, q)], 0xf0f0f0, FRONT, uv=[uvs(cell_, (1 - x) / 2, t) for x, t in ((a, 0), (b, 0), (b, 1), (a, 1))])
+            G = lambda u, y: (F(u, y)[0], F(u, y)[1] - 0.02, y); k.face('rxprint', [G(a, p), G(b, p), G(b, q), G(a, q)], 0xf0f0f0, FRONT, uv=[uvs(cell_, (1 - x) / 2, t) for x, t in ((a, 0), (b, 0), (b, 1), (a, 1))])
     if near:
         for u in (-HW, HW): guy(k, (u * 0.95, D, 2.3), (u * 1.9, D + 0.3, 0.05)); guy(k, (u * 0.8, D * 1.9, 2.3), (u * 1.3, D * 3.8, 0.05))
         blower(k, 0.3, 2 * D + 0.5)

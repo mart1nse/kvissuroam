@@ -103,9 +103,11 @@ check(a.half.went && a.ev.went && a.ev.holds && a.ev.glError === 0, `it goes on 
 // (the clouds go on drifting between two reads of one page: with nothing switched the levels were 0.3 to 2.3 % apart. A lamp's own pixels are the ones the
 // evening is for: a light tube is a pixel or two wide and up to 13 bright, and what is shared out along its edge as the screen shows it loses light. The
 // brightest hundredth of the pixels at KART's start held 11 % of the light before and 8 after, so a whole level read 9 % less, on the live game of 26 Dec 2026
-// as on the round of that day; with no pixel counted for more than 4 it is 1.5 to 3)
-check(edges < 0.05, `the sharp levels hold nearly the light and the contrast they held, the lamps' own aside (${(edges * 100).toFixed(2)} % apart at most)`);
-check(lamps < 0.12, `and with the lamps' (${(lamps * 100).toFixed(2)} %)`);
+// as on the round of that day; with no pixel counted for more than 4 it is 1.5 to 3.
+// Since 2 Jan 2027 an edge before the sky is no longer 1.4 times too bright: the evening had added 1 to 2 % of light to every level, and now holds it to half a percent.
+// That false light had hidden some of the contrast it takes, so the limits went from 5 and 12 % to 7 and 14: 5.4 and 12.1 that day)
+check(edges < 0.07, `the sharp levels hold nearly the light and the contrast they held, the lamps' own aside (${(edges * 100).toFixed(2)} % apart at most)`);
+check(lamps < 0.14, `and with the lamps' (${(lamps * 100).toFixed(2)} %)`);
 check(blurred < 0.04, `and the blurred ones what they held (${(blurred * 100).toFixed(2)} % apart)`);
 console.log("the round's work in fewer frames (src/hold.js, on a card with no room), on the same page");
 let packed = 0;

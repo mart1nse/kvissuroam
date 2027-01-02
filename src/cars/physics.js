@@ -13,7 +13,7 @@ import { rocketState, rocketStep } from './thrust.js';
 import { swims, swim, swimFloor, swimSunk } from './swim.js';
 import { bonnetStep } from './bonnet.js';
 import { crashHit, crashStep } from './crash.js';
-import { PAD, ARM, RUB, giveOf, deep, find, cushion } from './softwall.js';
+import { PAD, ARM, RUB, giveOf, deep, find, cushion, tailSlides } from './softwall.js';
 import { snagStep } from './snag.js';
 import { HANG, CLEAR, TIPPED, edgeStart, edgeStep, edgeFly } from './tip.js';
 
@@ -2319,6 +2319,7 @@ function moved(car, world, dt, rising, onRoof, stn, tip, sf, sr, dipOnly) {
   if (high) car.highAt = car.time;
   car.onHigh = high;
   const eased = car.highAt !== undefined && car.time - car.highAt < 1.5;
+  let softly = world.softWalls === true;      // (the walls give: a drift run's, or one that gives to a sliding tail, softwall.js tailSlides)
   const contact = (nx, nz, ox, oz, pen, scrub) => {
     // velocity of the contact point (yaw is clockwise: v + w x r in the x/z plane)
     const pvx = wvx - car.yawRate * oz, pvz = wvz + car.yawRate * ox;
@@ -2330,8 +2331,8 @@ function moved(car, world, dt, rising, onRoof, stn, tip, sf, sr, dipOnly) {
     car.x += nx * pen; car.z += nz * pen;
     if (vn >= 0) return;
     crashHit(car, nx, nz, wvx, wvz);          // (fast and square enough, it ends on its roof: crash.js)
-    const give = world.softWalls === true ? giveOf(-vn) : 0;      // (a wall that gives: softwall.js; 0 is every other wall, as it was)
-    const sw = scrub > 0 && world.wallSwing === true && world.softWalls !== true ? swingOf(-vn) : 0;
+    const give = softly ? giveOf(-vn) : 0;      // (a wall that gives: softwall.js; 0 is every other wall, as it was)
+    const sw = scrub > 0 && world.wallSwing === true && !softly ? swingOf(-vn) : 0;
     const rn = (ox * nz - oz * nx) * (1 - ARM * give);
     const j = (-(1 + 0.15 * (1 - give) + SWING_BACK * sw) * vn) / (1 / m + (rn * rn) / car.iz);
     // friction along the obstacle
@@ -2345,7 +2346,7 @@ function moved(car, world, dt, rising, onRoof, stn, tip, sf, sr, dipOnly) {
     car.yawRate += (rn * j + rt * jt) / car.iz;
     // (a wall that scrubs, a box's `scrub`: the Helsinki Thunder circuit's, src/world/hel/thunder.js, and Ahvenisto's rails, hml/ahvenisto.js, on a lap: not
     // while its walls give, on a drift run)
-    if (scrub > 0 && world.softWalls !== true) { const vs = wvx * tx + wvz * tz, k = sw > 0 ? wallSwing(car, vs, scrub, vn, dt, ox * fx + oz * fz, ox * rx + oz * rz, hl, hwid) : wallScrub(vs, scrub, vn, dt); wvx -= k * tx; wvz -= k * tz; }
+    if (scrub > 0 && !softly) { const vs = wvx * tx + wvz * tz, k = sw > 0 ? wallSwing(car, vs, scrub, vn, dt, ox * fx + oz * fz, ox * rx + oz * rz, hl, hwid) : wallScrub(vs, scrub, vn, dt); wvx -= k * tx; wvz -= k * tz; }
     car.vx = wvx * fx + wvz * fz; car.vy = wvx * rx + wvz * rz;
     car.hit = Math.max(car.hit, -vn);
   };
@@ -2496,15 +2497,18 @@ function moved(car, world, dt, rising, onRoof, stn, tip, sf, sr, dipOnly) {
     }
   }
   if (boxes && boxes.length) {
-    if (world.softWalls === true && !high) {
+    const tail = !high && tailSlides(car, boxes);
+    if ((softly || tail) && !high) {
       deep.d = 0;
       for (let k = 0; k < boxes.length; k++) boxContact(car, boxes[k], boxes, fx, fz, rx, rz, hl + PAD, hwid + PAD, find);
       tmpWV[0] = wvx; tmpWV[1] = wvz;
-      if (cushion(car, m, dt, tmpWV)) { wvx = tmpWV[0]; wvz = tmpWV[1]; car.vx = wvx * fx + wvz * fz; car.vy = wvx * rx + wvz * rz; }
+      const rear = tail && deep.ox * fx + deep.oz * fz < 0;
+      if ((softly || rear) && cushion(car, m, dt, tmpWV, rear)) { wvx = tmpWV[0]; wvz = tmpWV[1]; car.vx = wvx * fx + wvz * fz; car.vy = wvx * rx + wvz * rz; softly = true; }
     }
     for (let pass = 0; pass < 2; pass++) {
       for (let k = 0; k < boxes.length; k++) boxContact(car, boxes[k], boxes, fx, fz, rx, rz, hl, hwid, contact);
     }
+    softly = world.softWalls === true;
   }
 
   // everything else: the obstacle distance field (buildings, walls, the map edge). Samples next

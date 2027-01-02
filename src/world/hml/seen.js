@@ -200,8 +200,12 @@ export const SCRUB = 0.2;
 // SCRUB_LIGHT, [side of the lap (1 right), from m, to m], and of the rallycross's own on its way round. Everywhere else a touch costs hardly more than at any
 // other wall. A hard hit throws the car off and round on both (world.wallSwing in src/cars/physics.js). After a change: tools/soft-wall-test.mjs
 export const SCRUB_LIGHT = 0.1;
-export const OUTER = [[-1, 146, 350], [1, 476, 612], [1, 690, 850], [-1, 935, 1132], [1, 1254, 1620], [-1, 2280, 2480], [1, 2736, 2972]];
+export const OUTER = [[-1, 146, 350], [1, 690, 850], [-1, 935, 1132], [1, 1254, 1620], [-1, 2280, 2480], [1, 2736, 2972]];
 export const OUTER_RX = [[1, 40, 66], [1, 196, 230], [-1, 234, 270]];
+// The barrier on the right down to the fork (the lap's 480 to 588 m) was one of them until 2 Jan 2027 (Martin: "remove the barrier ride slowing down ribs from this
+// right barrier. a small rear slide into it should not impact"): drifters come down it sideways. It has no bumps, and gives to a tail that slides (softwall.js)
+const TAIL_SOFT = [[1, 472, 592]];
+export const tailAt = (x, z) => !!beside(P, AHVENISTO.length / N, TAIL_SOFT, x, z);
 // how far from a course's middle a wall is still that course's (m)
 const WALL_REACH = 17;
 const beside = (pts, step, zones, x, z) => {

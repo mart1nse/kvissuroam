@@ -3472,6 +3472,8 @@ frunitture to be event specific". The Riga round's course of July 2026, 476 m, s
 - Walls that belong to one of its tracks come up or go down by the way one drives (`src/world/riga/bikswitch.js`), never by a mode: a run of bays with a `set` in `bikplan.js`. Nothing solid of it may stand on another track's road.
 - A drift course is figures over one judge, one box and one set of lights, every city's (`src/race/driftrun.js`, `driftlap.js`, `driftzonelights.js`; its worn lines `src/world/driftrubber.js`): Ahvenisto's rules live there too
   and real records stand on them, so a wish for one course is a figure it hands over, never a change in those files. After any change there `tools/ahvenisto-run-test.mjs` and `tools/bikernieki-drift-test.mjs`.
+  A tail that brushes a wall in the slide costs no points on either (2 Jan 2027, Martin: "not to delete the points if you brush the wall a bit"; `BRUSH` there), and Ahvenisto's long right barrier on the drift course has no bumps and lets a
+  sliding tail along it freely (`TAIL_SOFT` in `src/world/hml/seen.js`, `tailSlides` in `src/cars/softwall.js`): a nose into it is held as by any wall.
 
 ## The Biķernieki speedway, behind `?riga=1` (27 Dec 2026)
 Martin, with two recordings: "build also the speedway track. go frame by frame and all in blender". The shale oval beside the circuit's start straight, 383 m, track `speed` of Riga's room: laps and

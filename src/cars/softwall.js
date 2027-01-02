@@ -21,7 +21,7 @@ export const giveOf = (v) => (v <= EASY ? 1 : v >= HARD ? 0 : (HARD - v) / (HARD
 export const deep = { d: 0, nx: 0, nz: 0, ox: 0, oz: 0 };
 export function find(nx, nz, ox, oz, pen) { if (pen > deep.d) { deep.d = pen; deep.nx = nx; deep.nz = nz; deep.ox = ox; deep.oz = oz; } }
 // Its push for one step. w: [the car's speed along x, z], changed in place; yaw rate in the car. True if there was one
-export function cushion(car, m, dt, w) {
+export function cushion(car, m, dt, w, quiet = false) {
   const { nx, nz } = deep, d = Math.min(1, deep.d / PAD);
   if (!(d > 0)) return false;
   const ox = deep.ox, oz = deep.oz, vn = (w[0] - car.yawRate * oz) * nx + (w[1] + car.yawRate * ox) * nz;
@@ -32,6 +32,16 @@ export function cushion(car, m, dt, w) {
   w[0] += j * nx / m; w[1] += j * nz / m;
   car.yawRate += rn * j / car.iz;
   car.hit = Math.max(car.hit, -vn * 0.4);                        // (heard and felt as a brush)
-  car.gaveAt = car.time;                                         // (a lap that was on is over with it: ahvdriftlap.js)
+  if (!quiet) car.gaveAt = car.time;                                   // (a lap that was on is over with it: ahvdriftlap.js)
   return true;
+}
+
+// A wall that gives to a sliding tail alone, whatever is on (Martin, 2 Jan 2027, of Ahvenisto's right-hand barrier before the fork to the drift course: "a small
+// rear slide into it should not impact"): a box of world.addSolids says `tail: true`. Only while the car goes TAIL or more sideways and for its back half, so
+// whoever drives round along that wall with the nose ahead meets it as hard as it is, and no lap ends for a brush (`quiet`). Whether that is so now:
+const TAIL = 0.14, TAIL_V = 5;            // (the tangent of 8 degrees; m/s)
+export function tailSlides(car, boxes) {
+  if (!(Math.abs(car.vy) > TAIL * Math.abs(car.vx)) || !(car.vx * car.vx + car.vy * car.vy > TAIL_V * TAIL_V)) return false;
+  for (let k = 0; k < boxes.length; k++) if (boxes[k].tail === true) return true;
+  return false;
 }

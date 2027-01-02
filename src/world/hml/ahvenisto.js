@@ -42,7 +42,7 @@ import { FORK_SIGN, START_FORK, createForkSign } from './forksign.js';
 import { buildGantry } from './gantry.js';
 import { buildPaddock, paddockSolids, askBaked, FIN_BAKE } from './paddock.js';
 import { LIFE, askLife, buildLife, lifeTick } from './life.js';
-import { SCRUB, scrubAt, railSnags, fromLeft, POSTS, seenWorld, seenSolids, seenMesh, seenFaces } from './seen.js';
+import { SCRUB, scrubAt, tailAt, railSnags, fromLeft, POSTS, seenWorld, seenSolids, seenMesh, seenFaces } from './seen.js';
 import { LEAVES, layLeaves, leafTick } from './leaves.js';
 import { FALLEN_EVERYWHERE } from '../fin/nature.js';               // (then the city's own fallen leaves lie here too)
 import { createTrackLitter, LITTER } from './tracklitter.js';
@@ -312,7 +312,7 @@ export function ahvenistoWorld(world) {
   // (all of it takes speed off a car that leans on it, much where that could win time and little elsewhere, scrubAt, but on a drift
   // run, whose walls give: physics.js; what stands behind the cloth covers takes none: those cost enough as they give, and a hit there is to stay soft)
   const lap = solids.concat(paddockSolids(), seenSolids().filter((b) => !(covers && b.cover) && !overDeck(b.x, b.z)));
-  world.addSolids(lap.map((b) => ({ ...b, scrub: scrubAt(b.x, b.z) })));
+  world.addSolids(lap.map((b) => (tailAt(b.x, b.z) ? { ...b, scrub: scrubAt(b.x, b.z), tail: true } : { ...b, scrub: scrubAt(b.x, b.z) })));
   addSnags(world, SNAGS = railSnags(solids));                  // (and what catches whoever rides a rail round a bend: src/cars/snag.js)
   world.wallSwing = true;                        // (a hard hit on any of it throws the car off and round: physics.js wallSwing)
   if (covers) world.addSolids(backSolids());

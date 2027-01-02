@@ -1,8 +1,9 @@
 // What stands on the circuit's own road for whoever drives the rallycross track inside it (Martin, 27 Dec 2026: "build also the bikernieki rx track"). Its first
 // bend leaves the start straight for the loop the drift cars go round, and past the grass triangle it comes back onto that straight by the stands: at both
 // places the circuit's road lies open to a rallycross car, and a lap of the circuit goes over that very ground. So, as at Ahvenisto (rallycross.js, whose
-// standing word is "without separate modes per se"), these stacks come up out of the road for a car on the rallycross's way and go down again behind it:
-// nobody on the circuit sees or meets them.
+// standing word is "without separate modes per se"), what closes it comes up out of the road for a car on the rallycross's way and goes down again behind it:
+// nobody on the circuit sees or meets it. At the first bend that is the black strapped wall of the real events (YARD and CROSS in tools/riga/bikernieki/corner.py,
+// the set `rx` of bikswitch.js); here are the stacks by the stands and along the next bend.
 //
 // Which way a car is on says the way it drives: the two tracks share some 300 m, and every metre of them the other way round.
 import { RXT, CIRCUIT } from './biktrack.js';

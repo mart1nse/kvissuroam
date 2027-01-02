@@ -138,7 +138,7 @@ def dmmarquee(near=True):
                     c, w = D * (b + q), 0.42; ring = [(c - w, 1.0), (c + w, 1.0), *[(c + w * math.cos(math.pi * i / 6), 1.75 + w * math.sin(math.pi * i / 6)) for i in range(7)]]; x = s * (S + 0.058); mid = (x, c, 1.5)
                     for i in range(len(ring)): a_, b_ = ring[i], ring[(i + 1) % len(ring)]; k.face('paint', [mid, (x, *a_), (x, *b_)], 0x8d949c, (s, 0, 0))
     for v, o in ((0.0, -1), (3 * D, 1)):                          # the two gables, the far one shut
-        for s in (-1, 1): k.face('paint', [(0, v + o * 0.03, E - 0.02), (s * (S + 0.06), v + o * 0.03, E - 0.02), (0, v + o * 0.03, R)], W, (0, o, 0)); k.face('paint', [(0, v, E - 0.02), (s * (S + 0.06), v, E - 0.02), (0, v, R)], 0xa5a39d, (0, -o, 0))
+        for s in (-1, 1): k.face('paint', [(0, v + o * 0.05, E - 0.02), (s * (S + 0.06), v + o * 0.05, E - 0.02), (0, v + o * 0.05, R)], W, (0, o, 0)); k.face('paint', [(0, v + o * 0.045, E - 0.02), (s * (S + 0.06), v + o * 0.045, E - 0.02), (0, v + o * 0.045, R)], 0xa5a39d, (0, -o, 0))
     skin(k, lambda a, t: (S - 2 * S * a, 3 * D + 0.03, 0.02 + (E - 0.02) * t), 6 if near else 1, 1, (0, 1, 0), lambda a, t: row('weave', a * 6, 0.05 + 0.9 * t), white); k.face('paint', [(-S, 3 * D, 0), (S, 3 * D, 0), (S, 3 * D, E), (-S, 3 * D, E)], 0x8f8d88, (0, -1, 0))
     for i in range(4):
         v = D * i

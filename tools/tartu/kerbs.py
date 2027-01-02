@@ -13,6 +13,12 @@ aeroplane. Across a street a kerb is a step of 5 to 16 cm in the ground points, 
    (grass is green in the near infrared), and how high the ground lies at the walk's back.
 Writes tools/tartu/kerbs.npz (what tools/tartu/walks.py lays the walks by), so the walks can be laid again without
 the flight's 21 GB. Nothing within 45 m of a lap.
+
+    python -I tools/tartu/kerbs.py <an empty folder with the sheets> add='Vankri tee' walk=2.3      # (2 Jan 2027: streets named, beside the rest)
+
+adds to that file the edges of the streets named alone ("a | b"), yards' lanes too, whose kerbs were seen in photographs: a new district with one
+kerbed street among gravel verges, or streets built since the whole town was done. Once each: what the file has beside them already stops it.
+walk: how wide the walk behind that kerb is there, off the newest photo, where the flight saw bare new ground behind it and takes all of it for one.
 """
 import glob
 import json
@@ -38,13 +44,19 @@ from frame import E0, H0, N0, SHEETS                         # noqa: E402  (the 
 
 BOX = frame.KERBS                                            # x and z from, x and z to (Tartu's: the squares 3_5 to 4_8)
 NOT = ('Rada', 'Kergliiklustee', 'Muu tee')
+ADD = [q for a in sys.argv if a.startswith('add=') for q in a[4:].split(' | ')]
+WALK = next((float(a[5:]) for a in sys.argv if a.startswith('walk=')), None)
 LO, D, NB = -13.5, 0.1, 270                                  # the first pass's bins across a street
 OUT0, NO = -0.8, 90                                          # the second's, square to the kerb: from 0.8 m inside to 8.2 out
 
 
 def streets():
     v = frame.vectors()
-    R = [q for q in v['roads'] if q['type'] not in NOT and not q.get('e') and len(q['pts']) > 1 and q.get('s') not in (2, 3)
+    if ADD:                                                  # (those and whatever they meet, for the corners)
+        line = lambda q: LineString([p[:2] for p in q['pts']])
+        near = unary_union([line(q) for q in v['roads'] if q['name'] in ADD]).buffer(60)
+    R = [q for q in v['roads'] if (q['name'] in ADD or q['type'] not in NOT[:2] and line(q).intersects(near) if ADD else q['type'] not in NOT)
+         and not q.get('e') and len(q['pts']) > 1 and q.get('s') not in (2, 3)
          and any(BOX[0] - 40 < p[0] < BOX[2] + 40 and BOX[1] - 40 < p[1] < BOX[3] + 40 for p in q['pts'])]
     S = []
     for ri, q in enumerate(R):
@@ -468,6 +480,12 @@ def main():
         print('carriageways', round(time.time() - t0), 's', flush=True)
         d = cKDTree(frame.lap()).query(Q[:, :2])[0]
         own = (d > 48) & (Q[:, 0] > BOX[0] + 4) & (Q[:, 0] < BOX[2] - 4) & (Q[:, 1] > BOX[1] + 4) & (Q[:, 1] < BOX[3] - 4)
+        if ADD:
+            own &= shapely.dwithin(unary_union([LineString([p[:2] for p in q['pts']]) for q in R if q['name'] in ADD]), shapely.points(Q[:, :2]), 8)
+            old = np.load(frame.KERB_FILE)
+            there = np.concatenate([np.cumsum(np.r_[old['first'][k, a][None], old[n][b:c][1:]]) / 100 for a, n in enumerate('xz') for k, (b, c) in enumerate(runs(old['ring']))]).reshape(2, -1).T
+            if (cKDTree(there[old['own']]).query(Q[own, :2])[0] < 3).any():
+                sys.exit('the file has edges there already')
         print('edge', len(Q), 'm, ours', own.sum(), round(time.time() - t0), 's', flush=True)
         gut, N, H, V = measure(Q, files, src, pool)
     near = lambda a, k: around(a, Q[:, 4], k)
@@ -478,9 +496,21 @@ def main():
     del n3, h3
     a9 = near(N, 9), near(H, 9), near(N, 13), near(V, 13)
     verge, width, back = (np.concatenate(q) for q in zip(*[behind(*(a[k:k + 100000] for a in a9)) for k in range(0, len(Q), 100000)]))
-    np.savez_compressed(frame.KERB_FILE, ring=Q[:, 4].astype(np.int32), own=own, x=delta(Q[:, 0], Q[:, 4]), z=delta(Q[:, 1], Q[:, 4]), first=np.array([np.round(Q[a, :2] * 100) for a, _ in runs(Q[:, 4])], np.int32),
+    if ADD:                                                  # (a side whose kerb is not seen along some 60 m of it has none; under 100 m of one is a building site's edge)
+        own &= around((np.nan_to_num(kerb) > 0.045).astype(float)[:, None], Q[:, 4], 61)[:, 0] > 21
+        c = np.r_[0, np.flatnonzero(np.diff(own.astype(int) + 2 * Q[:, 4].astype(int))) + 1, len(own)]
+        for a, b in zip(c, c[1:]):
+            own[a:b] &= b - a >= 100
+    if WALK:
+        k = int(round((WALK - OUT0) / D))
+        verge[:], width[:], back[:] = 0, WALK, a9[1][:, k - 3:k + 1].sum(1) / np.maximum(1, a9[0][:, k - 3:k + 1].sum(1))
+    out = dict(ring=Q[:, 4].astype(np.int32), own=own, x=delta(Q[:, 0], Q[:, 4]), z=delta(Q[:, 1], Q[:, 4]), first=np.array([np.round(Q[a, :2] * 100) for a, _ in runs(Q[:, 4])], np.int32),
                         way=np.round(np.arctan2(Q[:, 3], Q[:, 2]) * 40).astype(np.int8), kerb=np.clip(np.nan_to_num(np.round(kerb * 200), nan=-99), -99, 99).astype(np.int8),
                         verge=np.round(verge * 10).astype(np.int8), width=np.round(width * 10).astype(np.int8), back=np.clip(np.nan_to_num(np.round(back * 100), nan=-99), -99, 99).astype(np.int8))
+    if ADD:
+        out['ring'] += old['ring'].max() + 1
+        out = {k: np.concatenate([old[k], q]) for k, q in out.items()}
+    np.savez_compressed(frame.KERB_FILE, **out)
     print('kerbs.npz', os.path.getsize(frame.KERB_FILE) // 1024, 'KB; kerb seen on', round(float((kerb[own] > 0.045).mean()), 2), 'of', own.sum(), 'm,', round(time.time() - t0), 's')
 
 

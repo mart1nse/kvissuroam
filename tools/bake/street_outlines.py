@@ -308,6 +308,28 @@ for r in mine + mend:
 for q in L.get('paths', []):                                  # (a footpath beside a street: its tarmac is in the outline, the map shows its line)
     V['roads'].append({'name': q['name'], 'type': 'Kergliiklustee', 'w': q['w'], 'pts': q['pts'], 'hw': 1})
 V['areas'] = areas
+# (a road laid anew is one tone out to its own edge, mouths with it: its stroke alone lay as a dark ribbon in a pale fan. Another road's mouth
+# is its own from half way between their lines on, a national road's from its edge)
+for t in sorted({r['tone'] for r in mine + mend if r.get('tone')}):
+    toned = [r for r in mine + mend if r.get('tone') == t]
+    those = [r for r in mine + mend if r.get('tone') != t and paved(r) and r['type'] not in DRIVEN]
+    reach = unary_union([LineString(r['pts']).buffer(r['w'] / 2 + 9) for r in toned])
+    P, own = [], []
+    for k, q in ((1, toned), (0, those)):
+        for r in q:
+            c = LineString(r['pts'])
+            if c.intersects(reach):
+                P += [c.interpolate(s).coords[0] for s in np.arange(0.5, c.length, 1.0)]
+                own += [k] * (len(P) - len(own))
+    cells = shapely.get_parts(shapely.voronoi_polygons(shapely.multipoints(P)))
+    of = shapely.STRtree(shapely.points(P)).query(cells, predicate='contains')
+    near_it = unary_union(cells[[i for i, j in of.T if own[j]]])
+    main = unary_union([LineString(r['pts']).buffer(r['w'] / 2, cap_style='flat') for r in those if r['name'] in {q['name'] for q in L['national']}])
+    strip = unary_union([LineString(r['pts']).buffer(r['w'] / 2, cap_style='flat') for r in toned])
+    for p in polys(unary_union([tarmac.intersection(reach).intersection(near_it), strip]).difference(main).buffer(0.3).buffer(-0.3).simplify(0.15)):
+        if p.area > 6:
+            V.setdefault('toneOver', []).append({'outer': ring(p.exterior.coords), 'tone': t, 'hw': 1})
+            print('one tone', t, 'over', round(p.area), 'm2 with', len(p.interiors), 'holes')
 if SHAPES:
     pickle.dump({'F': tarmac, 'O': was_outline, 'nat': nat, 'roads': [r['pts'] for r in mine + mend]}, open(SHAPES, 'wb'))
 for r in V['roads']:

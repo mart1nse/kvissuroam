@@ -559,3 +559,19 @@ car loses 2 to 4 m/s. Goals, gate piers, and the railings of the stand, the terr
   its lengths as plain walls, and the game says so in the console ("baked anew").
 - `length` in `src/world/tln/remasterkit.js` hands each to `world.giveWay`; `press` in `src/world/props.js` lays it down (`lies: true`).
 - `node --import ./tools/draw-nothing.mjs tools/loose/fence-test.mjs city=tartu [each=18] [touch]` drives through a share of them; `CITY=tartu node tools/hel/marks-test.mjs only=tamme` the rest.
+
+## The map's east: Ringraja tee, Hobunurme tee, Kakumetsa, Põvvatu (2 Jan 2027)
+
+Martin: "planning an extension of tartu to east. main focus on the ringraja tee and hobunurme tee". 4.4 km2 inside the line he drew on a map (the edge itself moved out round
+the yards it cut), sixteen new map squares (12_5 to 15_8) and three that grew (10_6, 11_6, 11_7), 373 houses. For the next piece of ground joined to Tartu, in order:
+
+1. The edge into `tools/bake/boundary.json`, the squares into `rural_sectors.json`, then the bake for those squares alone (`BAKE_ONLY`), `tools/bake/merge_extension.py <out> public/data <squares.json>`
+   (base and Rõngu's whole `meta.json` alike) and `NEW=<squares.json> tools/bake/stream_crossings.py`; without `NEW` that goes over the whole city.
+2. True widths, mouths, bus bays and yards: `tools/bake/street_outlines.py tools/bake/seen/tartu-east.json`, outlines drawn along the edges read off the newest 10 cm air photo. A wrong width is mended in that list.
+3. `frame.py`'s squares, then `ages.py`, `ehr.py`, the slanted photos, `houses.py`, `kerbs.py`, `walks.py` for the new squares (an older square that a newer street map changed is put back with git).
+   A walk no survey has is a line in `kerbs.py` (`add=` a street, `walk=` its width: Vankri tee).
+4. `greens_zones.py <pbf> <squares>` and `yards.py write <squares>`, `greensquares.py`; `roadwear.py`, `roadside-dump.mjs` and `roadside.py`, `street_bumps.py`, `map_under.py` last.
+5. Stops, lamps, signs, benches and poles by hand where no survey has them: a stop that is only a sign on a post has `bin` -1, and `hw` 0 where no yellow zigzag is painted. Look each new stop up against the edge:
+   one 440 m outside it came along.
+
+Guessed: the exact spot of some signs and of the lamps (read off the air photo), what a garden fence is made of. Checks: `freeze-profile route=ringraja`, `phone-lap-memory.cjs track=ringraja`, both with `q=city=tartu`.

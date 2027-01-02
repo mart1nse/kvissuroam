@@ -19,6 +19,8 @@ Always writes tools/bake/stream_crossings.json, the crossings that tools/road-di
 prints the road profile of each one changed, before and after).
 With --write it changes the sector heights (trees standing on changed ground follow it) and adds the
 bridges to vectors.json. Run it after any reheight / lidar_decks run (they rebuild the ground and decks).
+NEW=squares.json (the list tools/bake/merge_extension.py takes): only the crossings in a piece of map added later; the rest of the
+city, whose bridges and streets other tools have gone over since, stays to the letter, and so do its lines of the list.
 """
 import gzip
 import json
@@ -43,6 +45,8 @@ vec = json.load(open(f'{DATA}/vectors.json'))
 S, G0 = meta['sector']['size'], meta['sector']['grid0']
 HN, HQ, HOFF = meta['height']['n'], meta['height']['scale'], meta['height']['offset']
 SECTORS = {(sx, sz) for sx, sz, _ in meta['sector']['list']}
+NEW = {tuple(k) for k in json.load(open(os.environ['NEW']))['new']} if os.environ.get('NEW') else None
+ours = lambda x, z: NEW is None or (int(np.floor((x - G0) / S)), int(np.floor((z - G0) / S))) in NEW
 
 REACH = 45          # metres of road looked at on each side of the stream
 WIN = 15            # a hole is what a closing with this half width fills: no wider than about 30 m
@@ -189,7 +193,7 @@ def main():
             props, g = st[k]
             hit = ln.intersection(g)
             for q in getattr(hit, 'geoms', [hit]):
-                if q.geom_type != 'Point':
+                if q.geom_type != 'Point' or not ours(q.x, q.y):
                     continue
                 key = (round(q.x), round(q.y))
                 if key in seen:
@@ -219,6 +223,8 @@ def main():
                 if q.is_empty or q.length < 1:
                     continue
                 mid = q.interpolate(0.5, normalized=True)
+                if not ours(mid.x, mid.y):
+                    continue
                 if near is not None and len(near.query(mid.buffer(12))):
                     continue
                 under = any(dk[j][1].contains(mid) for j in dtree.query(mid))
@@ -320,14 +326,16 @@ def main():
     print('ground nodes raised', len(changed), ' bridges', len(new_decks))
 
     # the list the road check walks (tools/road-dip-test.mjs)
-    json.dump([[round(c['x'], 1), round(c['z'], 1), c['kind'], c['name']] for c in crossings],
-              open(os.path.join(HERE, 'stream_crossings.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
+    listed = os.path.join(HERE, 'stream_crossings.json')
+    was = [c for c in json.load(open(listed)) if not ours(c[0], c[1])] if NEW else []
+    json.dump(was + [[round(c['x'], 1), round(c['z'], 1), c['kind'], c['name']] for c in crossings],
+              open(listed, 'w'), ensure_ascii=False, separators=(',', ':'))
     if not WRITE:
         return
     secs = write_heights(changed)
     print('sectors written', len(secs))
     # (a rerun on top of its own output finds nothing left to fill: the old small bridges are dropped first)
-    vec['decks'] = [d for d in vec.get('decks', []) if d.get('b') != 'small'] + new_decks
+    vec['decks'] = [d for d in vec.get('decks', []) if d.get('b') != 'small' or (NEW and not ours(*d['pts'][0][:2]))] + new_decks
     txt = json.dumps(vec, ensure_ascii=False, separators=(',', ':'))
     open(f'{DATA}/vectors.json', 'w').write(txt)
 

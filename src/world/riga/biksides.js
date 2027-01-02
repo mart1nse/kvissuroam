@@ -15,11 +15,11 @@ import PLAN from './bikplan.js';
 import { LOOSE } from './bikloose.js';
 import { cutOut } from '../loosecut.js';
 import { FREE } from './biktyres.js';
-import { askGear, askTurf } from './bikturf.js';
+import { askGear, askLoop, askTurf, askWire } from './bikturf.js';
 import { baysOf, gives, lineOf } from './bikbays.js';
 import { packed } from './bikpacks.js';
 
-const FILES = ['bikwalls', 'bikfences', 'bikgraffiti', 'bikpit', 'bikposts', 'bikstands', 'bikback', 'bikmore', 'bikrxwalls', 'bikrxthings', 'bikdrift'];
+const FILES = ['bikwalls', 'bikfences', 'bikgraffiti', 'bikpit', 'bikposts', 'bikstands', 'bikback', 'bikmore', 'bikrxwalls', 'bikrxthings', 'bikdrift', 'bikloop'];
 // a run's kind: its bays in turn, its far form, metres a bay, how near the fine ones, how far any (m), the ground's squares, a shadow worth drawing
 const BAY = {
   block: [['block1', 'block2', 'block3'], 'blockfar', 2.5, 42, 620, 60, 1], long: [['long1', 'long2', 'long3'], 'longfar', 4, 42, 620, 60, 1], mossy: [['mossy1', 'mossy2'], 'mossyfar', 3, 42, 520, 60, 1],
@@ -37,8 +37,15 @@ const BAY = {
   // the rallycross track's: blocks, boards, barriers (blender/rxwalls.py; its tyre walls give: bikgive.js)
   rxblocks: [['rxblocks'], 'far', 2.5, 46, 420, 60, 1], rxbluewall: [['rxbluewall'], 'far', 4, 60, 420, 60, 1], rxboard1: [['rxboard1', 'rxboard2'], 'far', 5, 80, 420, 60, 1], rxscreen: [['rxscreen'], 'far', 4, 60, 420, 60, 0],
   rxwater1: [['rxwater1'], 'far', 2, 46, 420, 60, 1], rxwater2: [['rxwater2'], 'far', 2, 46, 420, 60, 1], rxrail: [['rxrail'], 'far', 3, 60, 420, 60, 0],
-  // the drift course's: the loop's wall, printed cloths, a low row of tyres (blender/drift.py)
-  dmwall: [['dmwall1', 'dmwall2', 'dmwall1'], 'far', 4, 50, 620, 60, 1],
+  // the drift loop's long concrete wall, from where nobody touches it to where all of them do; the fence on its top, what stands there, and the rubber heaped at its foot (blender/loop.py:
+  // what stands on a block is a bay of its own over that block's, so that it sinks and leans with it)
+  looppale: [['loopfleck1', 'loopclean1', 'loopfleck2', 'loopstreak1', 'loopclean2'], 'far', 3.8, 50, 620, 60, 1], loopworn: [['loopstreak1', 'loopfleck2', 'loopsmear1'], 'far', 3.8, 50, 620, 60, 1],
+  loopdark: [['loopsmear2', 'loopblack1', 'loopsmear1', 'loopstreak2', 'loopsmear2', 'loopblack2', 'loopsmear1', 'loopblack1'], 'far', 3.8, 50, 620, 60, 1],
+  loopeast: [['loopsmear2', 'loopblack2', 'loopsmear1', 'loopstreak2', 'loopfleck1', 'loopstreak1', 'loopfleck2', 'loopstreak2', 'loopfleck1', 'loopstreak1'], 'far', 3.8, 50, 620, 60, 1],
+  loopfence: [['loopfence1', 'loopfence2', 'loopfence3'], 'far', 3.8, 60, 420, 60, 1], loopfencez: [['loopfencez'], 'far', 3.8, 60, 420, 60, 1], loopend: [['loopend'], 'far', 3.8, 60, 420, 60, 1],
+  ...Object.fromEntries(['loopbits1', 'loopbits2', 'loopbits3', 'loopplate'].map((n) => [n, [[n], n === 'loopplate' ? '' : 'far', 3.8, n === 'loopplate' ? 40 : 60, n === 'loopplate' ? 40 : 300, 60, 1]])),
+  loopheap: [['loopheap1', 'loopheap5', 'loopheap3', 'loopheap4', 'loopheap2', 'loopheap6'], 'far', 3.8, 46, 300, 60, 0], loopthin: [['loopthin1', 'loopthin2', 'loopthin3'], 'far', 3.8, 46, 300, 60, 0],
+  // the drift course's printed cloths, a low row of tyres (blender/drift.py)
   // (and the walls of tyres round the corner that all three tracks share: blender/packs.py, a print on two bays each)
   dmlow: [['dmlow'], 'far', 2, 34, 420, 40, 1], dmthin: [['dmthinb', 'dmthina', 'dmthind', 'dmthinc'], 'far', 2.5, 46, 420, 60, 1],
   dmclothw: [['dmclothw'], 'far', 5, 46, 420, 60, 1], dmclotht: [['dmclotht'], 'far', 5, 46, 420, 60, 1], dmclothp: [['dmclothp'], 'far', 5, 46, 420, 60, 1], dmclothc: [['dmclothc'], 'far', 5, 46, 420, 60, 1],
@@ -47,7 +54,7 @@ const BAY = {
 // (two pages of models have a cabin and a wooden pole each)
 const MODEL = { postkiosk: ['bikposts', 'kiosk'], kiosk: ['bikpit', 'kiosk'], woodpole: ['bikfences', 'woodpole'] };
 // (what is seen from far: a lot of its own each, and how near its fine form; the rest goes by squares of ground)
-const IN_TURN = new Set(['gwall', 'creeper', 'creepred']), READ = new Set(['dmthin']);   // (their bays go on from one another; READ's in the order a driver reads them)
+const IN_TURN = new Set(['gwall', 'creeper', 'creepred', 'looppale', 'loopworn', 'loopdark', 'loopeast', 'loopfence', 'loopheap', 'loopthin']), READ = new Set(['dmthin']);   // (their bays go on from one another; READ's in the order a driver reads them)
 const BIG = { gantry: 170, tower: 130, pitbuilding: 130, mast: 160, canopy: 110, floodmast: 120, grey: 130, red4: 130, main1: 130, main2: 130, main3: 130, speed4: 90, speed2: 90, cov4: 100, cov4r: 100, cov1: 90, open4: 100, open3: 100, open2: 90,
   officehall: 220, whitecube: 200, terracehouse: 170, redroofhouse: 130, garagerow: 110, yardhouse: 110, yardback: 110, waveshed1: 100, waveshed2: 100, tyrefield: 80, digitboard: 200, rxarm: 130, rxbig: 130, dmball: 80, dmcan: 90, dmarch: 120, dmtruss: 80, dmmarquee: 110 };
 const NIGH = 60, SQUARE = 70;
@@ -126,6 +133,8 @@ export function* sides(group, h, { shadows = true, phone = false, own: places = 
   }
   yield* askTurf(phone);
   yield* askGear(phone);
+  yield* askLoop(phone);
+  yield* askWire(phone);
   const files = {}, M = {}, f = phone ? 0.55 : 1, told = new Set();
   for (const n of FILES) { const own = yield* bakedModels(n); if (own) { files[n] = own; Object.assign(M, own); } }
   const model = (n) => { const w = MODEL[n], m = w ? files[w[0]]?.[w[1]] : M[n]; if (!m && !told.has(n)) { told.add(n); console.warn(`bikernieki: no model ${n}`); } return m; };

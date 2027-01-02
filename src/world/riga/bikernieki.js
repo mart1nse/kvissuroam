@@ -123,11 +123,11 @@ export function createBikernieki(scene, world, { shadows = true, phone = false, 
     if (buf) { const [x0, z0, nx, nz, res, step, off] = new Float32Array(buf, 0, 8); land = { H: new Uint16Array(buf, 32), x0, z0, nx, nz, res, step, off }; }
     const on = createShelf(group, phone);          // (a phone's many small lists on shared ones: src/world/shelf.js)
     yield* lines(on, h, { phone });
-    yield* rxLines(on, h, { phone });
+    yield* rxLines(on, h, { phone, made: moving.blacks });
     yield* wornBed(on, world, h, { phone });
     yield* kerbMeshes(on, bare, { phone });
     // (the drift course's black: tools/riga/bikernieki/drift/rubber.py)
-    if (DRIFT_LINES) yield* driftRubber(on, { mid: DRIFT_COURSE.mid, long: 560, wide: 20, name: 'bikernieki drift lines', top: bare, strong: moving.black, made: moving.blacks });
+    if (DRIFT_LINES) yield* driftRubber(on, { mid: DRIFT_COURSE.mid, long: 560, wide: 22, name: 'bikernieki drift lines', top: bare, strong: moving.black, made: moving.blacks });
     yield* on.flush();
     yield* sides(on, bare, { phone, shadows, own: [tyres, gives], world, sets: moving.groups });
     yield* on.flush();

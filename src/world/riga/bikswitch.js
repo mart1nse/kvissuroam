@@ -15,7 +15,7 @@ import { SETS } from './bikplan.js';
 import { FIRM_OF } from './bikloose.js';
 import { RX_RISE } from './bikrxrise.js';
 
-const DEEP = { pit: 3.7, norx: 7 }, DEEP0 = 1.75, PACE = 2.2, KEEP_OFF = 3.4, LATER = 12;      // m down (the circuit's has a tall fence, the drift's crowd a stand with a roof); sets a second; m; s after the build that a set that is down is still drawn (under the ground), so its lists go to the card quietly
+const DEEP = { pit: 3.7, loop: 3.7, norx: 7 }, DEEP0 = 1.75, PACE = 2.2, KEEP_OFF = 3.4, LATER = 12;      // m down (the circuit's and the loop's have a tall fence, the drift's crowd a stand with a roof); sets a second; m; s after the build that a set that is down is still drawn (under the ground), so its lists go to the card quietly
 const named = (l) => l.map(([x, z, yaw, hx, hz, tall]) => ({ x, z, yaw, hx, hz, tall }));
 const beside = (s, x, z) => { const c = Math.cos(s.yaw), n = Math.sin(s.yaw), dx = x - s.x, dz = z - s.z, u = Math.max(0, Math.abs(dx * c - dz * n) - s.hx), v = Math.max(0, Math.abs(dx * n + dz * c) - s.hz); return u * u + v * v; };
 
@@ -40,7 +40,7 @@ function solid(world, S, on) {
 
 export function createBikSwitch(scene, world, { mend = () => {} } = {}) {
   const sets = world.bikSets, need = { rx: false, norx: false, pit: false, crowd: false, loop: false };
-  const black = { value: 1 }, blacks = [];      // (src/world/driftrubber.js's `strong` and its pieces)
+  const black = { value: 1 }, blacks = [];      // (src/world/driftrubber.js's `strong` and its pieces; and the event's sprayed lines, bikrx.js, by their opacity)
   let shown = 0, first = true;
   for (const k in sets) {
     const g = sets[k].group = new THREE.Group();
@@ -74,7 +74,7 @@ export function createBikSwitch(scene, world, { mend = () => {} } = {}) {
       }
       const dark = need.rx ? 0 : 1;
       if (black.value !== dark) black.value = cut ? dark : dark ? Math.min(1, black.value + dt) : Math.max(0, black.value - dt);
-      for (let i = 0; i < blacks.length; i++) blacks[i].visible = black.value > 0 || shown < LATER;
+      for (let i = 0; i < blacks.length; i++) { const b = blacks[i]; b.visible = black.value > 0 || shown < LATER; if (b.userData.fades) b.material.opacity = black.value; }
     },
   };
 }

@@ -41,7 +41,9 @@ const STYLES = [
 // large bus stop from infront of the suve steffani, just leave the bus stop sign only")
 const BARE = [['Hedon', 2788.5, 3136.9]];
 const BARE_STOPS = [];
-const isBare = (st) => BARE.some(([n, x, z]) => st.name === n && Math.hypot(st.x - x, st.z - z) < 30);
+// (and the country stops east of Tartu, 2 Jan 2027, whose real ones have no shelter: a `bin` of -1 says so; a road half `hw` of 0 is a stop
+// in a bay beside a highway, without the town's yellow zigzag)
+const isBare = (st) => st.bin < 0 || BARE.some(([n, x, z]) => st.name === n && Math.hypot(st.x - x, st.z - z) < 30);
 // (one of no length had no place beside its road: tools/bake/roadside.py)
 const keepShelters = (list) => list.filter((st) => (!st.L ? false : isBare(st) ? (BARE_STOPS.push(st), false) : true));
 const stopsOf = (data, from = 0) => keepShelters(data.stops.map(([x, z, yaw, L, gap, side, hw, name, sign, bin], k) => {

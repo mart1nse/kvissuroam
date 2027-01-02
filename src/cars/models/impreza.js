@@ -123,5 +123,5 @@ export function buildImpreza({ scan = true } = {}) {
   // the scan has its own closed, dark wheel wells: no liners needed. Its tail lamps are drawn anew in a
   // picture of their own (the model came with them painted lit: flat bright red even at rest) and glow
   // round the bulb; with the lights on they only glow softly.
-  return useGlbBody(car, 'impreza.glb', { liner: false, wheelOut: { front: 0.02, rear: 0.012 }, tail: 0.16, brake: 2.2 });
+  return useGlbBody(car, 'impreza.glb', { rear: true, liner: false, wheelOut: { front: 0.02, rear: 0.012 }, tail: 0.16, brake: 2.2 });
 }

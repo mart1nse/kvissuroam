@@ -194,13 +194,14 @@ function askFor(pieces) {
 }
 // The back of the player's own car by a finer picture (Martin, 2 Jan 2027: "any options for fully sharp car from the near chase visible parts"; `opts.rear`,
 // computers; `?rearfine=0`): the scan's has some 170 dots a metre there where the near chase view shows 450. tools/cars/gt3rs/rear.py draws one of 1024 a
-// metre and a list of the triangles that wear it. Those are drawn as a piece of their own over the same corners, where each stands in the picture worked
+// metre and a list of the triangles that wear it, tools/cars/rear the other scans' (he, the same day: "looks good, add to other cars too"); where the scan
+// has lamps that glow in its own picture, those are a second, smaller one (`plan.glow`). Those are drawn as a piece of their own over the same corners, where each stands in the picture worked
 // out here; so a picture (3 to 6 MB on the card, let go with the car), a drawing and a list of places more, no corner, program or pixel.
 const REAR_FINE = typeof location === 'undefined' || !/[?&]rearfine=0/.test(location.search);
 function rearOf(file) {
-  const got = { done: false, tex: null, plan: null }, base = `${import.meta.env.BASE_URL}models/${file.replace(/\.glb$/, '.rear')}`;
+  const got = { done: false, tex: null, glow: null, plan: null }, base = `${import.meta.env.BASE_URL}models/${file.replace(/\.glb$/, '.rear')}`;
   Promise.all([ktx.loadAsync(`${base}.ktx2`), fetch(`${base}.json`).then((a) => (a.ok ? a.json() : Promise.reject(new Error(a.status))))])
-    .then(([tex, plan]) => { got.tex = tex; got.plan = plan; }).catch((e) => console.warn('car rear: no picture', e)).finally(() => { got.done = true; });
+    .then(async ([tex, plan]) => { got.glow = plan.glow ? await ktx.loadAsync(`${base}glow.ktx2`) : null; got.tex = tex; got.plan = plan; }).catch((e) => console.warn('car rear: no picture', e)).finally(() => { got.done = true; });
   return got;
 }
 const halves = new Map();                // (a scan's shape in two, [the rest, the back]: made once, kept as the scan is)
@@ -224,13 +225,15 @@ function halvesOf(g, { box: [x0, x1, v0, v1], tilt, n, tris }) {
   return two;
 }
 // the body's piece gives its back to one with the finer picture, handed back
-function giveRear(body, { tex, plan }) {
+function giveRear(body, { tex, glow, plan }) {
   const two = halvesOf(body.geometry, plan), old = body.material.map;
   if (!two) return null;
-  tex.colorSpace = old.colorSpace; tex.anisotropy = old.anisotropy; tex.flipY = false; tex.name = 'car rear'; tex.userData.keepImage = true;
-  tex.onUpdate = () => { tex.onUpdate = null; for (const l of tex.mipmaps) l.data = null; };     // (the page's copy goes once the card has it)
+  for (const t of glow ? [tex, glow] : [tex]) {
+    t.colorSpace = old.colorSpace; t.anisotropy = old.anisotropy; t.flipY = false; t.name = 'car rear'; t.userData.keepImage = true;
+    t.onUpdate = () => { t.onUpdate = null; for (const l of t.mipmaps) l.data = null; };          // (the page's copy goes once the card has it)
+  }
   const m = body.material.clone(), back = scanMesh(two[1], m);
-  m.map = tex; m.emissiveMap = darkPicture(); m.userData.lit = false;                            // (the lamps are pieces of their own)
+  m.map = tex; m.emissiveMap = glow || darkPicture(); m.userData.lit = !!glow;                   // (none: the lamps are pieces of their own)
   body.geometry = two[0];
   back.name = body.name; back.position.copy(body.position);
   return back;
@@ -299,7 +302,7 @@ export function useGlbBody(car, file, opts = {}) {
     if (rear) {
       for (const t0 = performance.now(); !rear.done && performance.now() - t0 < 10000;) yield 'wait';
       const body = rear.plan && pieces.find((m) => /body$/.test(m.material.name)), back = body && giveRear(body, rear);
-      if (back) { pieces.push(back); jobs.upload(rear.tex); }    // (while driving, ahead of its first drawing)
+      if (back) { pieces.push(back); jobs.upload(rear.tex); if (rear.glow) jobs.upload(rear.glow); }    // (while driving, ahead of its first drawing)
       yield;
     }
     if (asked && warm.swaps(car.group)) for (const t0 = performance.now(); !asked.done && performance.now() - t0 < 60000;) yield 'wait';
@@ -314,6 +317,7 @@ export function useGlbBody(car, file, opts = {}) {
       if (src.material.userData.lit) car.lit[LIT_AS[src.material.name] || 'glb'] = pieces[i].material;
       car.triangles = (car.triangles || 0) + src.geometry.index.count / 3;
     });
+    if (rear?.glow && car.lit.glb) car.lit.glbBack = pieces.find((m) => m.material.map === rear.tex)?.material;
     car.setLights();
     if (own && !before && !meshes[0].geometry.userData.aoBaked) {
       yield* bakeCarAOSteps(car.group, { wheels: car.wheels, receive: (o) => o.name === name, gain: 0.6, late: () => jobs.late() });

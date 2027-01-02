@@ -3904,4 +3904,5 @@ Focus, Impreza), the GT3 RS the sixth; only the Murciélago's stood still.
   longer car gets its line in `REAR` there; `node tools/view-dist-test.mjs page` (dev server, half a minute) says the figure.
 - The GT3 RS's back has a finer picture on the player's own car, computers alone (2 Jan 2027, Martin: "any options for fully sharp car from the near chase visible parts"; `rearOf` in `src/cars/models/glbbody.js`; `?rearfine=0`): the scan's has some
   170 dots a metre there where that view shows 450. `tools/cars/gt3rs/rear.py` draws one of 1024 a metre with the seams set anew, and says which triangles wear it, over the same corners: a picture, a drawing, no program. After a change to
-  the GLB's body run it again (light-lint says so). Another car: a tool like it and `rear: true`. A thin line drawn there has to be deep with a bright lip, or the paint's mirror takes it away.
+  the GLB's body run it again (light-lint says so). The other scans have one too (he, the same day; the 530d's own is as fine already): a recipe a car in `tools/cars/rear/cars.py`
+  over `kit.py`, then `pack.sh`, and `rear: true`; lamps that glow in the scan's picture go along as `<car>.rearglow.ktx2`. Edges are drawn sharp out of the scan itself; plates and badges are set anew by hand. A thin line drawn there has to be deep with a bright lip, or the paint's mirror takes it away.

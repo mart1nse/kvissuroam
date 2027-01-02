@@ -188,7 +188,7 @@ export function buildFocus({ scan = true } = {}) {
   // Martin's scan (27 Nov). Its wheel wells are closed and dark already: no liners. Its flares come out to the tyres'
   // outer walls (track 1.55 m on 225 tyres, flares 1.766 m wide): the wheels sit flush where they are. The bonnet comes cut out of it as
   // a mesh of its own (material 'bonnet', glb-tools/generic/build2.py), with the engine bay's dark tray in the body.
-  return useGlbBody(car, 'focus.glb', { liner: false, tail: 0.3, brake: 2.2, onLoad: 'focusBonnet' });
+  return useGlbBody(car, 'focus.glb', { rear: true, liner: false, tail: 0.3, brake: 2.2, onLoad: 'focusBonnet' });
 }
 
 // The scan's bonnet on the hinge: where build2.py cut it (game axes, metres), the hinge at the foot of the windscreen,

@@ -7,6 +7,8 @@
 //
 // Drawn as copies of Blender's bays, fine near the car and plain past that. A bay that is pushed is taken out of both and drawn by a shape of its own,
 // its corners moved in here: in all of them no work at all until a car has touched one, then only while something still moves.
+//
+// The drift course's walls of strapped tyres and the blocks at their ends (bikpacks.js) are drawn here too: those give from behind and at their ends as well.
 import * as THREE from 'three';
 import { jobs } from '../../jobs.js';
 import { bakedCopies, bakeMat, settle } from '../tln/bake.js';
@@ -16,7 +18,9 @@ const HIDE = new THREE.Matrix4().makeScale(0, 0, 0);
 const rnd = (i, k) => { const n = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453; return n - Math.floor(n); };
 
 export function createBikGives(world, { shadows = true, phone = false } = {}) {
-  const runs = world.bikGives, own = [], MOST = phone ? 6 : 16, f = phone ? 0.55 : 1, SRC = new Map(), D = new Float64Array((PER + 2) * 3), G = new Float64Array(5);
+  const runs = world.bikGives, own = [], MOST = phone ? 6 : 16, f = phone ? 0.55 : 1, SRC = new Map();
+  // (the points beside a bay, as it stands: how far into the wall, along it, and its shaking; of a thick wall its back's too, and its end's)
+  const D = new Float64Array(64), B = new Float64Array(64), E = new Float64Array(64), E0 = new Float64Array(64), G = new Float64Array(15);
   let clock = 0, turn = 0;
 
   // a model's corners as Blender made them (a phone's page lets its own copy go once the card has them)
@@ -64,10 +68,10 @@ export function createBikGives(world, { shadows = true, phone = false } = {}) {
     for (const run of runs) {
       const { K, kind, bays } = run, group = (run.set && sets?.[run.set]) || all0, lists = new Map(), names = K.names || [kind];
       no++;
-      const put = (b, name, e, far) => { if (!M[name]) { console.warn(`bikernieki: no model ${name}`); return; } let l = lists.get(name); if (!l) lists.set(name, (l = { far, e: [], b: [] })); l.e.push(e); l.b.push(b); };
+      const put = (b, name, e, far, hung) => { if (!M[name]) { console.warn(`bikernieki: no model ${name}`); return; } let l = lists.get(name); if (!l) lists.set(name, (l = { far, hung, e: [], b: [] })); l.e.push(e); l.b.push(b); };
       bays.forEach((b, i) => {
         const c = Math.cos(b.yaw), s = Math.sin(b.yaw), a = h(b.x - c * b.half, b.z + s * b.half), d = h(b.x + c * b.half, b.z - s * b.half), y = (a + d) / 2, r = rnd(no * 97 + i, 1), g = 0.9 + 0.16 * r;
-        const dip = Math.min(0.12, Math.max(0, y - h(b.x, b.z) - 0.04)), tint = new THREE.Color(g, g * 0.995, g * (r > 0.7 ? 0.96 : 1)), name = names[Math.floor(rnd(no * 97 + i, 2) * names.length)], climb = (d - a) / (2 * b.half);
+        const dip = Math.min(0.12, Math.max(0, y - h(b.x, b.z) - 0.04)), tint = new THREE.Color(g, g * 0.995, g * (r > 0.7 ? 0.96 : 1)), name = b.name || names[Math.floor(rnd(no * 97 + i, 2) * names.length)], climb = (d - a) / (2 * b.half);
         b.at = []; b.forms = []; b.y = y - dip; b.climb = climb; b.shade = g;
         const piece = (n, u, k) => {
           const e = [b.x + u * c, y - dip + u * climb, b.z - u * s, b.yaw, tint, [k, 1, 1], climb];
@@ -75,8 +79,10 @@ export function createBikGives(world, { shadows = true, phone = false } = {}) {
           put(b, n, e, false); put(b, n === name && K.far ? K.far : `${n}far`, e, true);
         };
         piece(name, 0, b.k);
+        // (a cloth hung before it, which comes and goes with the way one drives)
+        for (const p of b.hung || []) { const e = [p.x, b.y, p.z, p.yaw, new THREE.Color(1, 1, 1), [p.k, 1, 1], climb], to = (p.set && sets?.[p.set]) || group; b.forms.push({ name: p.name, e, u: 0, group: to }); put(b, p.name, e, false, to); put(b, `${p.name}far`, e, true, to); }
         // (its ends, closed)
-        for (const last of [false, true]) if (i === (last ? bays.length - 1 : 0)) piece(`${kind}end`, (last !== b.back ? 1 : -1) * (b.half - 0.01), 1);
+        if (!run.pack) for (const last of [false, true]) if (i === (last ? bays.length - 1 : 0)) piece(`${kind}end`, (last !== b.back ? 1 : -1) * (b.half - 0.01), 1);
       });
       const all = [];
       // (the posts of black rubber before it round a bend, which take the speed of whoever rides it: bikbays.js `poles`)
@@ -86,9 +92,10 @@ export function createBikGives(world, { shadows = true, phone = false } = {}) {
       }
       for (const [name, l] of lists) {
         if (!l.far) kept(M[name]);
-        for (const m of bakedCopies(M[name], l.e, { shadows: shadows && l.far, within: l.far ? K.reach : K.near * f, beyond: l.far ? K.near * f : 0, name: `bikernieki ${name}` })) {
+        for (const m of bakedCopies(M[name], l.e, { shadows: shadows && l.far && !l.hung, within: l.far ? K.reach : K.near * f, beyond: l.far ? K.near * f : 0, name: `bikernieki ${name}` })) {
           if (l.far) { m.userData.casts = true; m.userData.shadowStill = 'now'; }
           l.b.forEach((b, j) => b.at.push(m, j));
+          m.userData.into = l.hung || group;
           all.push(m);
         }
         if (jobs.late()) yield;
@@ -97,7 +104,7 @@ export function createBikGives(world, { shadows = true, phone = false } = {}) {
       const ball = all[0].boundingSphere.clone();
       for (const m of all) ball.union(m.boundingSphere);
       ball.radius += 0.6;
-      for (const m of all) { m.boundingSphere = ball; group.add(m); }
+      for (const m of all) { m.boundingSphere = ball; m.userData.into.add(m); delete m.userData.into; }
       run.M = M; run.group = group;
       if (K.back) { const m = yield* outOf(run, M, h); if (m) group.add(m); }
       yield;
@@ -111,7 +118,7 @@ export function createBikGives(world, { shadows = true, phone = false } = {}) {
     b.run = run; b.meshes = [];
     b.was = [];
     for (let j = 0; j < b.at.length; j += 2) { const m = new THREE.Matrix4(); b.at[j].getMatrixAt(b.at[j + 1], m); b.was.push(m); }
-    for (const { name, e, u } of b.forms) {
+    for (const { name, e, u, group = run.group } of b.forms) {
       const parts = run.M[name], src = parts && SRC.get(parts);
       if (!src) continue;
       parts.forEach(({ part, geo }, q) => {
@@ -123,9 +130,9 @@ export function createBikGives(world, { shadows = true, phone = false } = {}) {
         g.setIndex(geo.index); g.boundingSphere = geo.boundingSphere.clone(); g.boundingSphere.radius += 0.5;
         const like = b.at.find((m, j) => !(j & 1) && m.name === `bikernieki ${name} ${part}`), m = new THREE.InstancedMesh(g, like.material, 1);
         m.setMatrixAt(0, b.was[b.at.indexOf(like) / 2]); m.setColorAt(0, e[4]); m.computeBoundingSphere();
-        m.castShadow = shadows; m.receiveShadow = true; m.matrixAutoUpdate = false; m.name = `bikernieki pushed ${part}`;
+        m.castShadow = shadows && group === run.group; m.receiveShadow = true; m.matrixAutoUpdate = false; m.name = `bikernieki pushed ${part}`;
         m.userData.within = run.K.reach; m.userData.shadowStill = 'now';
-        run.group.add(m);
+        group.add(m);
         b.meshes.push({ m, src: src[q], pos, nor, list, u: u / b.k });
       });
     }
@@ -143,36 +150,88 @@ export function createBikGives(world, { shadows = true, phone = false } = {}) {
     b.meshes = null;
   }
 
-  // how far it is pushed at u: into the wall, along it, its shaking, and how the first changes along it (a soft curve through the points beside)
-  function at(u) {
-    const t = (u / L + 0.5) * PER + 0.5, j = Math.max(1, Math.min(PER, Math.round(t))), q = Math.max(-0.5, Math.min(0.5, t - j)), a = 0.5 * (0.5 - q) * (0.5 - q), c = 0.5 * (0.5 + q) * (0.5 + q), b = 1 - a - c, k = j * 3;
-    G[0] = D[k - 3] * a + D[k] * b + D[k + 3] * c; G[1] = D[k - 2] * a + D[k + 1] * b + D[k + 4] * c; G[2] = D[k - 1] * a + D[k + 2] * b + D[k + 5] * c;
-    G[3] = ((q - 0.5) * D[k - 3] - 2 * q * D[k] + (q + 0.5) * D[k + 3]) * (PER / L);
+  // how far it is pushed at the t-th of a row of points: into the wall, along it, its shaking, and how the first two change from point to point (a soft curve through the
+  // points beside), written down from `o` on
+  function read(T, t, n, o) {
+    const j = Math.max(1, Math.min(n, Math.round(t))), q = Math.max(-0.5, Math.min(0.5, t - j)), a = 0.5 * (0.5 - q) * (0.5 - q), c = 0.5 * (0.5 + q) * (0.5 + q), b = 1 - a - c, k = j * 3;
+    G[o] = T[k - 3] * a + T[k] * b + T[k + 3] * c; G[o + 1] = T[k - 2] * a + T[k + 1] * b + T[k + 4] * c; G[o + 2] = T[k - 1] * a + T[k + 2] * b + T[k + 5] * c;
+    G[o + 3] = (q - 0.5) * T[k - 3] - 2 * q * T[k] + (q + 0.5) * T[k + 3]; G[o + 4] = (q - 0.5) * T[k - 2] - 2 * q * T[k + 1] + (q + 0.5) * T[k + 4];
   }
+  // (one point of the wall's, as the bay stands: bx, bz the way into it)
+  const note = (T, o, W, n, b, bx, bz) => { T[o] = W.dx[n] * bx + W.dz[n] * bz; T[o + 1] = (W.dx[n] * bz - W.dz[n] * bx) / b.k; T[o + 2] = W.wob[n]; };
   function bend(run, b, i) {
-    const { W, K } = run, bx = Math.sin(b.yaw), bz = Math.cos(b.yaw);
-    for (let j = -1; j <= PER; j++) {
-      const n = Math.max(0, Math.min(W.n - 1, i * PER + (b.back ? PER - 1 - j : j))), o = (j + 1) * 3;
-      D[o] = W.dx[n] * bx + W.dz[n] * bz; D[o + 1] = (W.dx[n] * bz - W.dz[n] * bx) / b.k; D[o + 2] = W.wob[n];
-    }
+    const { W, K } = run, { per = PER, long = L } = K, bx = Math.sin(b.yaw), bz = Math.cos(b.yaw);
+    for (let j = -1; j <= per; j++) note(D, (j + 1) * 3, W, Math.max(0, Math.min(W.n - 1, i * per + (b.back ? per - 1 - j : j))), b, bx, bz);
     for (const { m, src, pos, nor, list, u: u0 } of b.meshes) {
       const P = src.pos, N = src.nor, C = (src.crease ||= creases(P, u0)), thin = K.thin > 0.99;
       for (let v = 0, w = 0; v < P.length; v += 3, w += 4) {
         const u = P[v] + u0, y = P[v + 1], z = P[v + 2];
         // (behind what gives nothing moves)
         if (thin && z >= K.deep) continue;
-        at(u);
+        read(D, (u / long + 0.5) * per + 0.5, per, 0);
         const d = G[0], t = Math.max(0, Math.min(1, z / K.deep)), deep = 1 - K.thin * t * t * (3 - 2 * t), lean = y > 0.7 ? 1 - 0.5 * Math.min(0.6, y - 0.7) : 1, foot = y < 0.15 ? 0.8 + Math.max(0, y) * 1.33 : 1, e = deep * lean * foot;
-        const crease = d * C[w >> 2], shake = G[2] < 0.001 ? 0 : G[2] * Math.sin(clock * 17 + u * 2.4) * Math.max(0, y) * deep;
-        pos[v] = P[v] + G[1] * e; pos[v + 1] = y + (y > 0.1 ? d * K.rise * Math.min(1, y / 0.5) * (1 - t * 0.6) : 0); pos[v + 2] = z + (d + crease) * e + shake;
+        const crease = d * C[w >> 2] * (K.crease ?? 1), shake = G[2] < 0.001 ? 0 : G[2] * Math.sin(clock * 17 + u * 2.4) * Math.max(0, y) * deep;
+        pos[v] = P[v] + G[1] * e; pos[v + 1] = y + (y > 0.1 ? Math.abs(d) * K.rise * Math.min(1, y / 0.5) * (1 - t * 0.6) : 0); pos[v + 2] = z + (d + crease) * e + shake;
         // (which way it faces now)
-        const gz = -(d * K.thin * 6 * t * (1 - t)) / K.deep, k = N[w + 2] / Math.max(0.25, 1 + gz), nx = N[w] - G[3] * e * k, nz = k, ny = N[w + 1], len = 127 / Math.max(1, Math.sqrt(nx * nx + ny * ny + nz * nz));
+        const gz = -(d * K.thin * 6 * t * (1 - t)) / K.deep, k = N[w + 2] / Math.max(0.25, 1 + gz), nx = N[w] - G[3] * (per / long) * e * k, nz = k, ny = N[w + 1], len = 127 / Math.max(1, Math.sqrt(nx * nx + ny * ny + nz * nz));
         nor[w] = nx * len; nor[w + 1] = ny * len; nor[w + 2] = nz * len;
       }
       m.geometry.attributes.position.needsUpdate = true; list.needsUpdate = true;
       m.userData.shadowNow = true;
     }
     b.turn = ++turn;
+  }
+  // A thick wall of strapped tyres, pushed from its face, its back or an end: each push goes on through it and is less the further in. Its points lie in a ring (bikpacks.js):
+  // the face from the first to the last, the last end, the back the other way, the first end.
+  function bendRing(run, b, i) {
+    const { W, K, ends, bays } = run, { per, long, deep, thin } = K, F = bays.length * per, bx = Math.sin(b.yaw), bz = Math.cos(b.yaw), way = b.back ? -1 : 1;
+    for (let j = -1; j <= per; j++) {
+      const t = Math.max(0, Math.min(F - 1, i * per + (b.back ? per - 1 - j : j)));
+      note(D, (j + 1) * 3, W, t, b, bx, bz); note(B, (j + 1) * 3, W, 2 * F + ends - 1 - t, b, bx, bz);
+    }
+    // (its open ends: on which side of the bay, and the points down them, from the face to the back)
+    const open = [];
+    if (i === 0) open.push(-way);
+    if (i === bays.length - 1) open.push(way);
+    for (const side of open) {
+      const last = side === way && i === bays.length - 1, T = last ? E : E0;
+      for (let q = 0; q <= ends + 1; q++) note(T, (q + 1) * 3, W, last ? (q > ends ? F + ends : F - 1 + q) : (q === 0 ? 0 : (2 * F + 2 * ends) - q), b, bx, bz);
+      for (let k = 0; k < 3; k++) { T[k] = T[3 + k]; T[(ends + 3) * 3 + k] = T[(ends + 2) * 3 + k]; }
+    }
+    const step = (deep - 2 * K.r) / (ends + 1), slope = per / long;
+    for (const { m, src, pos, nor, list } of b.meshes) {
+      const P = src.pos, N = src.nor, C = (src.crease ||= creases(P, 0));
+      for (let v = 0, w = 0; v < P.length; v += 3, w += 4) {
+        const u = P[v], y = P[v + 1], z = P[v + 2], t = Math.max(0, Math.min(1, z / deep)), s = t * t * (3 - 2 * t), f = 1 - thin * s, g = 1 - thin * (1 - s), ds = (6 * thin * t * (1 - t)) / deep, tu = (u / long + 0.5) * per + 0.5;
+        read(D, tu, per, 0); read(B, tu, per, 5);
+        let into = G[0] * f + G[5] * g, along = G[1] * f + G[6] * g, wob = G[2] * f + G[7] * g, much = Math.abs(G[0]) * f + Math.abs(G[5]) * g;
+        let du = (G[4] * f + G[9] * g) * slope, dz = (G[6] - G[1]) * ds;                                            // (how the way along changes, along it and into it)
+        const iu = (G[3] * f + G[8] * g) * slope, iz = (G[5] - G[0]) * ds;                                            // (and the way in)
+        for (let e = 0; e < open.length; e++) {
+          const side = open[e], q = Math.max(0, ((long / 2 - side * u) * b.k) / 1.6);
+          if (q >= 1) continue;
+          const h = 1 - q * q * (3 - 2 * q), dh = (side * b.k * 6 * q * (1 - q)) / 1.6;
+          read(side === way && i === bays.length - 1 ? E : E0, (z - K.r) / step + 1, ends + 2, 10);
+          du = (1 - h) * du + dh * (G[11] - along); dz = (1 - h) * dz + (h * G[14]) / step;
+          along = (1 - h) * along + h * G[11]; wob = (1 - h) * wob + h * G[12]; much = Math.max(much, h * Math.abs(G[11]) * b.k);
+        }
+        const k = (y > 0.7 ? 1 - 0.5 * Math.min(0.6, y - 0.7) : 1) * (y < 0.15 ? 0.8 + Math.max(0, y) * 1.33 : 1), shake = wob < 0.001 ? 0 : wob * Math.sin(clock * 17 + u * 2.4) * Math.max(0, y);
+        pos[v] = u + along * k; pos[v + 1] = y + (y > 0.1 ? much * K.rise * Math.min(1, y / 0.5) : 0); pos[v + 2] = z + into * (1 + C[w >> 2] * K.crease) * k + shake;
+        // (which way it faces now)
+        const a = Math.max(0.3, 1 + du * k), d = Math.max(0.3, 1 + iz * k), nx = d * N[w] - iu * k * N[w + 2], nz = a * N[w + 2] - dz * k * N[w], ny = Math.max(0.1, a * d - iu * dz * k * k) * N[w + 1], len = 127 / Math.max(1, Math.sqrt(nx * nx + ny * ny + nz * nz));
+        nor[w] = nx * len; nor[w + 1] = ny * len; nor[w + 2] = nz * len;
+      }
+      m.geometry.attributes.position.needsUpdate = true; list.needsUpdate = true;
+      m.userData.shadowNow = true;
+    }
+    b.turn = ++turn;
+  }
+  // (which of a wall's points a bay is drawn by)
+  function pointsOf(run, i) {
+    const { K, W, ends, bays } = run, { per = PER } = K, F = bays.length * per, l = [];
+    for (let n = Math.max(0, i * per - 1), e = Math.min(ends ? F : W.n, (i + 1) * per + 1); n < e; n++) { l.push(n); if (ends) l.push(2 * F + ends - 1 - n); }
+    if (ends) for (let q = 0; q < ends; q++) { if (i === bays.length - 1) l.push(F + q); if (i === 0) l.push(2 * F + ends + q); }
+    return Int32Array.from(l);
   }
 
   // A post that a car has hit bends along the wall, the more the nearer its foot, and swings back upright (Martin, 30 Dec 2026: "a dark pole, which bends somewhat but takes the speed
@@ -250,14 +309,15 @@ export function createBikGives(world, { shadows = true, phone = false } = {}) {
         W.anyDirty = false;
         if (!run.group) continue;
         for (let i = 0; i < run.bays.length; i++) {
-          const b = run.bays[i];
+          const b = run.bays[i], pts = (b.pts ||= pointsOf(run, i));
           let moved = false, pushed = false;
-          for (let n = Math.max(0, i * PER - 1), e = Math.min(W.n, (i + 1) * PER + 1); n < e; n++) {
+          for (let q = 0; q < pts.length; q++) {
+            const n = pts[q];
             if (W.dirty[n]) moved = true;
             if (W.dx[n] * W.dx[n] + W.dz[n] * W.dz[n] > 1e-5 || W.wob[n] > 0.002) pushed = true;
           }
           if (!moved) continue;
-          if (pushed) { if (!b.meshes) take(run, b); bend(run, b, i); } else if (b.meshes) { own.splice(own.indexOf(b), 1); drop(b); }
+          if (pushed) { if (!b.meshes) take(run, b); if (run.ends) bendRing(run, b, i); else bend(run, b, i); } else if (b.meshes) { own.splice(own.indexOf(b), 1); drop(b); }
         }
         W.dirty.fill(0);
       }

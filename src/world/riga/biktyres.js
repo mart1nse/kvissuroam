@@ -13,6 +13,7 @@ import { haze } from '../../still.js';
 import { bakedCopies, bakeMat } from '../tln/bake.js';
 import { LIT, tyreOne } from '../tln/tyrewear.js';
 import { baysOf } from './bikbays.js';
+import { outlines } from './bikpacks.js';
 import { find, RX, RZ } from './biktrack.js';
 import { BOUNCE, STACK } from './bikstack.js';
 import { RX_RISE, risingRows, rxWay, rxLook, sunk } from './bikrxrise.js';
@@ -68,9 +69,9 @@ function lay() {
 
 // their bodies, as the world is made: each may go back as far as what stands behind it lets it
 export function bikStacks(world) {
-  const rows = lay();
+  const rows = lay(), firm = [...PLAN.solids, ...outlines(world)];
   for (const row of rows) {
-    const boxes = PLAN.solids.filter(([x, z, , hx, hz]) => row.some((T) => (T.x - x) ** 2 + (T.z - z) ** 2 < (hx + hz + STACK.most + 1) ** 2));
+    const boxes = firm.filter(([x, z, , hx, hz]) => row.some((T) => (T.x - x) ** 2 + (T.z - z) ** 2 < (hx + hz + STACK.most + 1) ** 2));
     row.W = addTyreWall(world, row.map((T) => ({ x: T.x, z: T.z, bx: T.bx, bz: T.bz, room: roomTo(boxes, T.x, T.z, T.bx, T.bz, STACK.r, STACK.most), tyres: KIND[T.kind][1] })), { ...STACK, free: { ...BOUNCE, boxes, most: 36 } });
     row.W.off = !!row.rise;
   }

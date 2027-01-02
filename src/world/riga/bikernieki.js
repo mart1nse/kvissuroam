@@ -88,8 +88,8 @@ export function bikWorld(world) {
   if (SAND_FEEL) world.verge = createSand([...PLAN.areas.gravel, ...PLAN.areas.sand.filter((r) => !RALLY.pts.some(([x, z]) => inRing(r, x, z)))], (x, z) => world.surfaceAt(x, z) === SURFACE.GRAVEL);
   kerbBumps(world);
   world.addSolids(FIRM.map(([x, z, yaw, hx, hz, tall]) => ({ x, z, yaw, hx, hz, tall })));
-  bikStacks(world);
   bikGives(world);
+  bikStacks(world);                                                        // (after those: a stack sent rolling stops at them)
   bikSwitch(world);
 }
 

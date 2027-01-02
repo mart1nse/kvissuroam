@@ -28,6 +28,20 @@ ROOM = {**{k: P.ROOM[k] for k in ('open4', 'open3', 'open2', 'cov4', 'cov1', 'ty
         'dmball': [(-1.45, 1.45, -1.45, 1.45, 4)], 'dmcan': [(-1.3, 1.3, 0.05, 1.4, 3.5)], 'dmarch': [(-11, -9.4, -0.75, 0.75, 4), (9.4, 11, -0.75, 0.75, 4)], 'dmtruss': [(-1.1, 1.1, -0.05, 2.2, 5)], 'dmlounge': [(-0.3, 0.3, -0.3, 0.3, 0.3)],
         'dmtree': [(-0.2, 0.2, -0.15, 0.15, 2.7)], 'dmflag': [(-0.1, 0.1, -0.1, 0.1, 4)], 'rxtentw': [(u - 0.12, u + 0.12, v - 0.12, v + 0.12, 2) for u in (-1.5, 1.5) for v in (0, 3)] + [(-0.8, 0.8, 1.5, 2.1, 0.8)],
         'dmblock': [(-3.15, 3.15, 0, 2.5, 1.0)], 'dmblock2': [(-1.3, 1.3, 0, 1.3, 1.0)], 'dmend': [(-1.15, 1.15, 0, 0.75, 0.95)], 'dmmarquee': [(-6, 6, 0, 12, 3)]}
+# what of it gives under a car from every side: how far its face and ends go in, and its back (m; PACK in src/world/riga/bikpacks.js has the same figures). Its firm core stands that
+# much inside it all round; a wall of one row has none and goes back whole
+SOFT = {'dmpack': (0.5, 0.4), 'dmnear': (0.5, 0.4), 'dmblock': (0.5, 0.4), 'dmblock2': (0.42, 0.3), 'dmpack1': None, 'dmrow': None, 'dmend': None}
+def core(k, line, deep, tall, side=1, long=2.5):
+    """the firm core of a wall that gives: a box for each of its bays, on the very chords the game lays them on (baysOf in src/world/riga/bikbays.js)"""
+    if SOFT[k] is None: return []
+    p = joints(line, long) if long else np.array(line, float); room, back = (v + 0.04 for v in SOFT[k]); way = np.unwrap(np.arctan2(*np.diff(p, axis=0).T[::-1])); B = []
+    for i in range(len(p) - 1):
+        a, b = p[i], p[i + 1]; u = (b - a) / np.hypot(*(b - a)); o = np.array([-u[1], u[0]]) * side
+        # (inside a bend the boxes would reach past each other's faces; at its ends it stands as far in as at its face)
+        cut = [room if not 0 <= j < len(p) - 2 else max(0.0, side * np.tan((way[j + 1] - way[j]) / 2) * room, -side * np.tan((way[j + 1] - way[j]) / 2) * (deep - back)) for j in (i - 1, i)]
+        a, b = a + u * cut[0], b - u * cut[1]; c = (a + b) / 2 + o * (room + deep - back) / 2
+        B.append([r2(c[0]), r2(c[1]), r3(np.arctan2(o[0], o[1])), r2(np.hypot(*(b - a)) / 2), r2((deep - back - room) / 2), tall])
+    return B
 LIGHT = ('dmball', 'dmcan', 'dmcone', 'dmconeo', 'dmext', 'dmwedge1', 'dmwedge2', 'dmwedge3')    # (what a car sends flying: no box here, its feet are in src/world/riga/bikloose.js)
 
 
@@ -54,6 +68,12 @@ def dense(q, step=0.5):
 def outward(p, s): t = np.gradient(p, axis=0); t /= np.hypot(*t.T)[:, None]; return np.c_[-t[:, 1], t[:, 0]] * s
 
 
+def joints(flat, long=2.5):
+    """where the bays of a run meet, as baysOf in src/world/riga/bikbays.js lays them: a cloth hung before a wall goes from joint to joint, or the wall's own shows through it in a bend"""
+    p = np.array(flat, float).reshape(-1, 2); s = np.r_[0, np.cumsum(np.hypot(*np.diff(p, axis=0).T))]; n = 2 * max(1, int(s[-1] / (2 * long) + 0.5)); t = np.linspace(0, s[-1], n + 1)
+    return np.c_[np.interp(t, s, p[:, 0]), np.interp(t, s, p[:, 1])]
+
+
 out, told, mine = {'kerbs': [], 'lines': [], 'runs': [], 'things': [], 'solids': [], 'sets': {'rx': [], 'crowd': [], 'loop': []}}, [], []
 def run(kind, side, line, where=None, set_=None, circuit=0.7, rx=0.5, lane=0.0, old=True, solid=True):
     p = dense(line); o = outward(p, side); _, face, back, tall = DEEP[kind]; ok = free(p + o * 0.05, circuit, rx, lane) & free(p + o * back, circuit, rx, lane)
@@ -64,7 +84,7 @@ def run(kind, side, line, where=None, set_=None, circuit=0.7, rx=0.5, lane=0.0, 
     for a, b in spans(ok):
         if (b - a) * 0.5 < DEEP[kind][0] * 0.55: continue
         q = p[a:b + 1]; keep = q[np.unique(np.r_[0:len(q):3, len(q) - 1])]; out['runs'].append([kind, side, [r2(v) for v in keep.reshape(-1)], 1, 1] + ([set_] if set_ else []))
-        if solid: B = P.boxes(q, max(0, face), max(0.1, back), tall, side); (out['sets'][set_] if set_ else out['solids']).extend(B); mine.extend(map(box, B))
+        if solid: B = P.boxes(q, max(0, face), max(0.1, back), tall, side); (out['sets'][set_] if set_ else out['solids']).extend(core(kind, out['runs'][-1][2], back, tall, side) if kind in SOFT else B); mine.extend(map(box, B))
 def thing(n, p, yaw, set_=None, circuit=0.7, rx=0.4, lane=0.3, push=None):
     """push: a way to move it, half a metre at a time, till it stands free"""
     p = np.array(p, float)
@@ -75,6 +95,7 @@ def thing(n, p, yaw, set_=None, circuit=0.7, rx=0.4, lane=0.3, push=None):
         if push is not None: p = p + np.array(push) * 0.5
     if why: told.append(f'{n} at {p.round(1).tolist()}: {why}, left out'); return
     out['things'].append([n, r2(p[0]), r2(p[1]), r3(yaw), 0] + ([set_] if set_ else []))
+    if n in SOFT: u0, u1, _, deep, tall = ROOM[n][0]; c, e = np.cos(yaw), np.sin(yaw); B = core(n, [p + [c * u0, -e * u0], p + [c * u1, -e * u1]], deep, tall, 1, 0)
     if n not in LIGHT: (out['sets'][set_] if set_ else out['solids']).extend(B)
     mine.extend(G if n not in LIGHT else [])
 def beside(n, m, q, look='road', **k):
@@ -103,14 +124,10 @@ run('dmwall', 1, [W[cut], (7899.6, -1529.9), (7902.3, -1530.5)], old=False, circ
 run('dmwall', 1, C.soft(W[cut:]), set_='loop', circuit=-99, rx=-99, old=False)
 # ---- between the lower green and the loop: two rows of tyres with a strip of cloth between, which both the rallycross and the drift drive along; printed cloth on
 # it while the rallycross does, its end a block with a white board. The other two sides of the triangle are the drift crowd's
-def joints(flat, long=2.5):
-    """where the bays of a run meet, as baysOf in src/world/riga/bikbays.js lays them: a cloth hung before a wall goes from joint to joint, or the wall's own shows through it in a bend"""
-    p = np.array(flat, float).reshape(-1, 2); s = np.r_[0, np.cumsum(np.hypot(*np.diff(p, axis=0).T))]; n = 2 * max(1, int(s[-1] / (2 * long) + 0.5)); t = np.linspace(0, s[-1], n + 1)
-    return np.c_[np.interp(t, s, p[:, 0]), np.interp(t, s, p[:, 1])]
 near = foot(C.NEAR); run('dmnear', 1, near[:-2], **CLOSE)
 t = near[-3] - near[-5]; t = t / np.hypot(*t); thing('dmend', near[-3] + t * 0.8 + np.array([-t[1], t[0]]) * 1.1, yaw_to(t), push=t * 0.1, circuit=0.1, rx=-0.5, lane=-99)
 run('dmprint', 1, joints(out['runs'][-1][2])[6:], set_='rx', old=False, solid=False, circuit=-99, rx=-99, lane=-99)
-run('dmpack', -1, C.SOUTH[:2], set_='crowd', rx=-99, lane=0.15); run('dmthin', -1, C.SOUTH[1:], set_='crowd', rx=-99, lane=0.15)
+run('dmpack', -1, C.SOUTH[:2], set_='crowd', rx=-99, lane=0.15); run('dmthin', -1, [(C.SOUTH[1][0], C.SOUTH[1][1] - 0.56), *C.SOUTH[2:]], set_='crowd', rx=-99, lane=0.15)     # (begins behind the tyres' face: a car pressed into them must not meet its edge)
 run('dmthin', 1, C.EAST[:2], set_='crowd', rx=-99, lane=0.15); run('dmthin', 1, C.EAST[1:], set_='crowd', rx=-99, lane=0.15)
 # ---- the stands' side of the start straight: a belted row beside the drift's finish, and the rallycross's strapped rows: over the whole straight, and out from the long tyres by the stands' yard
 run('dmrow', -1, C.FAR, set_='loop', rx=-99, circuit=0.9)

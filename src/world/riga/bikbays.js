@@ -1,9 +1,10 @@
-// The runs beside Biķernieki's tracks as bays from end to end, and those of the rallycross track that give under a car (bikgive.js draws them): numbers
-// alone, no page needed (tools/bik-gives-test.mjs).
+// The runs beside Biķernieki's tracks as bays from end to end, and those that give under a car (bikgive.js draws them): the rallycross track's here, the drift course's strapped
+// walls in bikpacks.js. Numbers alone, no page needed (tools/bik-gives-test.mjs).
 import { addTyreWall } from '../../cars/tyrewall.js';
 import { addSnags } from '../../cars/snag.js';
 import { at } from './biktrack.js';
 import PLAN, { SETS } from './bikplan.js';
+import { packed, packsOf } from './bikpacks.js';
 
 // a run's line as places 0.5 m apart or so, and how far along each is
 // (a circuit's run is metres along it and metres to the right of its middle, `flat` of the rallycross track's places on the map)
@@ -52,16 +53,17 @@ const KIND = {
   ...Object.fromEntries(['pink', 'yellow', 'blue', 'violet', 'white', 'teal', 'coral', 'night'].map((c) => [`rx${c}`, CLOTH])),
 };
 // (the circuit's own belts stand firm: its laps were driven along them)
-export const gives = (run) => !!run[4] && !!KIND[run[0]];
+const own = (run) => !!run[4] && !!KIND[run[0]];
+export const gives = (run) => own(run) || packed(run[0]);
 
 // Where a run ends against something firm: a car pressed into it runs into that thing's end and stops dead (at 90 km/h, 30 Dec 2026: "some parts which there was a softer wall before
 // the tires"). So behind the cloth of its last metres stands a slanting board, from as far back as the run goes out to that thing's own corner, and the car slides off along it.
 // `e` a face's end, (ux, uz) on out of the run, (bx, bz) into it: { x, z, yaw, hx, hz, tall } as world.addSolids has them, or null
 const RAMP = 2.6, AFTER = 2.6, PROUD = 0.3;
 const MET = [...PLAN.solids, ...SETS.rx];              // (what comes and goes stands when its neighbours count: bikswitch.js)
-function rampAt(ex, ez, ux, uz, bx, bz, room) {
+function rampAt(ex, ez, ux, uz, bx, bz, room, met = MET) {
   let cu = 9, cw = -9;
-  for (const [X, Z, yaw, hx, hz] of MET) {
+  for (const [X, Z, yaw, hx, hz] of met) {
     if ((X - ex) ** 2 + (Z - ez) ** 2 > 140) continue;
     const c = Math.cos(yaw), s = Math.sin(yaw), K = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => { const x = X + i * hx * c + j * hz * s - ex, z = Z - i * hx * s + j * hz * c - ez; return [x * ux + z * uz, -(x * bx + z * bz)]; }).sort((p, q) => p[0] - q[0]);
     if (K[0][0] < -0.8 || K[0][0] > AFTER) continue;                                               // (its own firm back, or too far on)
@@ -86,7 +88,7 @@ function polesOf(bays) {
 
 // every such run: its bays and, ten a bay, the points of its line in order from end to end
 export function bikGives(world) {
-  world.bikGives = PLAN.runs.filter(gives).map((run) => {
+  const made = PLAN.runs.filter(own).map((run) => {
     const K = KIND[run[0]], bays = [], points = [];
     for (const [x, z, yaw, half, k] of baysOf(run, L)) bays.push({ x, z, yaw, half, k, back: false });
     bays.forEach((b, i) => {
@@ -107,4 +109,5 @@ export function bikGives(world) {
     const W = addTyreWall(world, points, { name: 'soft wall', r: K.r, h: K.high / 5, most: 1, soft: { slope: K.slope, keep: K.keep, rub: poles.length && K.names === undefined ? WIDE_RUB : K.rub } });
     return { kind: run[0], set: run[5], K, bays, W, poles, ramps };
   });
+  world.bikGives = [...made, ...packsOf(world, { baysOf, rampAt })];
 }

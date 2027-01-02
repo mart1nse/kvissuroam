@@ -2225,6 +2225,8 @@ Martin: "drone flight ... pressing D makes the cam go up ... the controls contro
 - Through its long lens a car is as near as it looks (1 Jan 2027; Martin: "make the cars have theyr correct look earlier instead of the boxy one. but only in this drone look", "shift focus to car being in ther frame. even if it is
   not my own"; `src/longlens.js`; `?longlens=0`): what picks a car's form by how far off it is asks `asSeen(x, y, z, d)`, which every other view answers with `d`; a new kind of car form does too. It is sharp at a driven car in the
   picture, anybody's (`sharpen` in `src/drone.js`). And a solid car's paint tells the lens blur where it stands by an opacity a hair over 1 (`SOLID` in `src/cars/carkinds.js`): without it every car was soft there, in focus or not.
+  The low and the medium mist lie round what that lens looks at, not round the camera (2 Jan 2027; he: "allow for some amount of low and medium mist to be shown there"; `lensMist` there, `least` and `under` in `src/world/groundmist.js`;
+  `?lensmist=0`), at least a little of each whatever the city's own sliders say, the medium one low enough to be in the picture. Something new that lies only near the camera and would show in such a shot goes by `lensMist` too.
   `node tools/long-lens-test.mjs [city=] [shots=<dir>]` (dev server, two minutes).
 - `node --import ./tools/draw-nothing.mjs tools/drone-test.mjs only=fly|walls|ways|fix|spot|scene|reset|phone [q=city=...]` (dev server, a minute a part).
 

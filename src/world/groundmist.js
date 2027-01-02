@@ -108,9 +108,14 @@ void main() {
 // scene, fogColor (the scene's fog colour, read as it is each frame); phone: fewer patches, nearer, two sizes of noise.
 // Returns { update(camera, elapsed, world), amount (the look's `gmist`, LOW MIST: 0 none, 1 every patch), size (the look's
 // `gmsize`, LOW MIST SIZE: 1 a car's length to half a bus's, about a metre to two and a half high), detail }.
+// Through the drone's long lens (`far` of update, lensMist in src/longlens.js) they lie round what the lens looks at, not round the camera: Martin, 2 Jan
+// 2027, "long drone view shots, perhaps asllow for soem amount of low and medium mist to be shown there?" `least`: at least so much of them there,
+// whatever the city's own amount (many have none low down), and `under`: their floor no higher than this (m; the towns' medium mist floats 20 m up, over such a picture).
 // The medium mist is the same made again with its floor `lift` metres up and bigger patches (`big`), its own seed.
-export function createGroundMist(scene, fogColor, { phone = false, lift: lift0 = 0, big = 1, seed: seed0 = 4111, amount: amount0 = 0.45, spread: spread0 = 0, name = 'ground mist', count = phone ? 36 : 100, box = phone ? 64 : 90 } = {}) {
-  const N = count, B = box;      // (patches, and the box round the camera, m a side)
+const LENS_THIN = 0.85;      // (a long lens lays the patches one behind another: each a little thinner there, or a street was gone behind them)
+export function createGroundMist(scene, fogColor, { phone = false, lift: lift0 = 0, big = 1, seed: seed0 = 4111, amount: amount0 = 0.45, spread: spread0 = 0, name = 'ground mist', least = 0, under = 1e9, count = phone ? 36 : 100, box = phone ? 64 : 90 } = {}) {
+  const N0 = count, N = least > 0 ? count * 2 : count;      // (patches: round the camera, half as many again before the lens, twice as many in its large box)
+  let B = box;                                              // (the box they lie in, m a side)
   let seed = seed0;
   const rnd = () => ((seed = (seed * 1103515245 + 12345) >>> 0) / 4294967296);
   // each patch: where it began in the box (0 to 1), how fast it drifts, its weave, and its own number
@@ -136,7 +141,6 @@ export function createGroundMist(scene, fogColor, { phone = false, lift: lift0 =
   g.setAttribute('aInst', instAttr);
   const footAttr = new THREE.InstancedBufferAttribute(foot, 4).setUsage(THREE.DynamicDrawUsage);
   g.setAttribute('aFoot', footAttr);
-  g.instanceCount = N;
   const U = { uTime: { value: 0 }, uCam: { value: new THREE.Vector3() }, uSun: { value: sunDirection() }, uCol: { value: fogColor }, uBack: { value: lift0 > 0 ? 1 : 0 }, ...MIST_LIGHT };
   const mat = new THREE.ShaderMaterial({ name: 'ground mist', uniforms: U, vertexShader: VERT, fragmentShader: FRAG, defines: phone ? { MIST_LITE: 1 } : {}, transparent: true, premultipliedAlpha: true, depthWrite: false, fog: false, side: THREE.DoubleSide });
   const mesh = new THREE.Mesh(g, mat);
@@ -146,17 +150,20 @@ export function createGroundMist(scene, fogColor, { phone = false, lift: lift0 =
   haze.inAside(mesh, false);             // (not in the small looks round the car, nor the water's mirror)
   scene.add(mesh);
 
-  let spot = null, amount = amount0, lift = lift0, spread = spread0, size = 1, wide = 1, detail = 1, n = N, next = 0, turn = 0, sizeWas = 1, wideWas = 1;
+  let spot = null, amount = amount0, floor = lift0, spread = spread0, size = 1, wide = 1, detail = 1, n = N0, next = 0, turn = 0, sizeWas = 1, wideWas = 1;
+  let lens = 0, show = 1, was = 0, bx = 0, bz = 0;      // (0 round the camera, else how many of its boxes wide the one before the lens is; how much shows while that changes)
   const sized = () => {
     // (the size slider reaches the height most: "how long it reaches from the lower level"; the width a little less)
     // (the width slider, `gmwide` LOW MIST WIDTH, widens them alone: Martin 17 Dec, "wider diameter ... as an additional tweaking option")
-    const w = Math.pow(size, 0.6) * wide * big;
+    const w = Math.pow(size, 0.6) * wide * big * (lens > 1 ? 1.35 : 1);
     for (let i = 0; i < N; i++) { const k = own[i]; shape[i * 4] = (3.5 + 4.5 * shape[i * 4 + 2] * shape[i * 4 + 2]) * w; shape[i * 4 + 1] = (1.1 + 1.7 * k) * size * Math.sqrt(big); }
     shapeAttr.needsUpdate = true; sizeWas = size; wideWas = wide;
   };
-  sized();
+  const counted = () => { n = Math.round((lens > 1 ? N : lens ? (N + N0) / 2 : N0) * detail); g.instanceCount = n; if (next >= n) next = 0; };
+  counted(); sized();
   // once a frame: every patch's place and how much of it shows
   function place(c, t, world) {
+    const much = lens ? Math.max(amount, least) : amount, lift = lens ? Math.min(floor, under) : floor, thin = lens ? show * LENS_THIN : show;
     const half = B / 2, edge = B * 0.14;
     turn++;
     // (a few patches a frame are asked whether they stand in a house)
@@ -168,20 +175,21 @@ export function createGroundMist(scene, fogColor, { phone = false, lift: lift0 =
     }
     for (let i = 0; i < n; i++) {
       const r = own[i], s = speed[i];
-      let fx = (base[i * 2] * B + 0.55 * t * s + 3.0 * Math.sin(t * 0.07 + r * 40) - c.x) / B + 0.5;
-      let fz = (base[i * 2 + 1] * B + 0.22 * t * s + 3.0 * Math.cos(t * 0.06 + r * 55) - c.z) / B + 0.5;
+      let fx = (base[i * 2] * B + 0.55 * t * s + 3.0 * Math.sin(t * 0.07 + r * 40) - bx) / B + 0.5;
+      let fz = (base[i * 2 + 1] * B + 0.22 * t * s + 3.0 * Math.cos(t * 0.06 + r * 55) - bz) / B + 0.5;
       fx -= Math.floor(fx); fz -= Math.floor(fz);
-      const dx = (fx - 0.5) * B, dz = (fz - 0.5) * B, x = c.x + dx, z = c.z + dz;
+      const qx = (fx - 0.5) * B, qz = (fz - 0.5) * B, x = bx + qx, z = bz + qz, dx = x - c.x, dz = z - c.z;
       const o = i * 4, h = shape[o + 1], hw = shape[o] * 0.5;
+      const far = Math.abs(x - inst[o]) + Math.abs(z - inst[o + 2]) > 2;      // (come in again elsewhere: its ground is another)
       inst[o] = x; inst[o + 2] = z;
       // (gone out at the box's faces, where a patch comes in again on the far side; thinning from some 14 m as the
       // camera nears it, a big one sooner, so driving into a patch it is mostly gone, Martin 17 Dec: "if i drive
       // through them make them disappear more"; never inside a sheet)
       const d = Math.sqrt(dx * dx + dz * dz);
-      let a = Math.min(1, (half - Math.max(Math.abs(dx), Math.abs(dz))) / edge);
+      let a = Math.min(1, (half - Math.max(Math.abs(qx), Math.abs(qz))) / edge) * thin;
       // (in drifting stretches, not evenly: a broad slow pattern over the land says how many of them show there)
       const cl = 0.55 + 0.45 * Math.sin(x * 0.019 + 1.3 + t * 0.004) * Math.sin(z * 0.023 - 0.7);
-      a *= Math.min(1, Math.max(0, ((amount + (spot ? spot.add * Math.max(0, 1 - Math.hypot(x - spot.x, z - spot.z) / spot.r) : 0)) * (0.5 + cl) - r) * 6));
+      a *= Math.min(1, Math.max(0, ((much + (spot ? spot.add * Math.max(0, 1 - Math.hypot(x - spot.x, z - spot.z) / spot.r) : 0)) * (0.5 + cl) - r) * 6));
       full[i] = inHouse[i] ? 0 : a;                                   // (what lies there, whoever looks: `thickens` below)
       a *= Math.min(1, Math.max(0, (d - 3 - hw * 0.3) / (8 + hw * 0.4)));
       if (a <= 0.01 || inHouse[i]) { inst[o + 3] = 0; continue; }     // (no ground asked for one that does not show)
@@ -191,7 +199,7 @@ export function createGroundMist(scene, fogColor, { phone = false, lift: lift0 =
       // half way to the next, so the straight bottom between two columns stays over a hump between them)
       // (past 22 m a patch's ground is asked again every fourth frame, in turn: it drifts and turns by centimetres meanwhile,
       // and nine heights a patch a frame over a kerbed street were 0.25 ms of every frame, 22 Dec 2026)
-      if (d > 22 && inst[o + 3] > 0 && ((turn + i) & 3) !== 0) {
+      if (d > 22 && !far && inst[o + 3] > 0 && ((turn + i) & 3) !== 0) {
         a *= Math.min(1, Math.max(0, 1.6 - 2.2 * (c.y - inst[o + 1] - h * 0.5) / d));
         inst[o + 3] = a > 0.01 ? a : 0;
         continue;
@@ -220,7 +228,7 @@ export function createGroundMist(scene, fogColor, { phone = false, lift: lift0 =
     for (let i = 0; i < n; i++) {
       if (full[i] < 0.02) continue;
       const o = i * 4, dx = inst[o] - x, dz = inst[o + 2] - z, r = shape[o] * 0.5, q = (dx * dx + dz * dz) / (r * r);
-      if (q < 1 && (lift < 1 || Math.abs(inst[o + 1] + shape[o + 1] * 0.5 - y) < shape[o + 1] * 0.6 + 0.5)) k += full[i] * (1 - q);
+      if (q < 1 && (floor < 1 || Math.abs(inst[o + 1] + shape[o + 1] * 0.5 - y) < shape[o + 1] * 0.6 + 0.5)) k += full[i] * (1 - q);
     }
     return k * 0.6;
   });
@@ -234,12 +242,21 @@ export function createGroundMist(scene, fogColor, { phone = false, lift: lift0 =
     set spot(v) { spot = v; },
     get size() { return size; }, set size(v) { size = Math.min(3, Math.max(0.3, v)); },
     get spread() { return spread; }, set spread(v) { spread = Math.min(1.2, Math.max(0, v)); },
-    get lift() { return lift; }, set lift(v) { lift = Math.min(30, Math.max(0, v)); },
+    get lift() { return floor; }, set lift(v) { floor = Math.min(30, Math.max(0, v)); },
     get wide() { return wide; }, set wide(v) { wide = Math.min(4, Math.max(0.3, v)); },
     get detail() { return detail; },
-    set detail(k) { detail = Math.min(1, Math.max(0, k)); n = Math.round(N * detail); g.instanceCount = n; if (next >= n) next = 0; },
-    update(camera, elapsed, world) {
-      mesh.visible = (amount > 0.01 || (spot !== null && Math.hypot(camera.position.x - spot.x, camera.position.z - spot.z) < spot.r + B / 2)) && n > 0;
+    set detail(k) { detail = Math.min(1, Math.max(0, k)); counted(); },
+    // far: what the drone's long lens looks at (lensMist), on: whether it does
+    update(camera, elapsed, world, far = null) {
+      const to = far?.on && least > 0 ? far.boxes : 0;
+      if (to !== lens || show < 1) {      // (gone out, then in again in the other place)
+        const dt = Math.min(0.1, Math.max(0, elapsed - was));
+        show = to !== lens ? Math.max(0, show - dt / 0.3) : Math.min(1, show + dt / 0.7);
+        if (show === 0 && to !== lens) { lens = to; B = box * (lens || 1); inHouse.fill(1); counted(); sized(); }
+      }
+      was = elapsed;
+      if (!lens) { bx = camera.position.x; bz = camera.position.z; } else if (far.on) { bx = far.x; bz = far.z; }
+      mesh.visible = (amount > 0.01 || lens > 0 || (spot !== null && Math.hypot(camera.position.x - spot.x, camera.position.z - spot.z) < spot.r + B / 2)) && n > 0;
       if (!mesh.visible || !world) return;
       if (size !== sizeWas || wide !== wideWas) sized();
       const t = elapsed % 3600;

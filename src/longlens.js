@@ -23,3 +23,16 @@ export function asSeen(x, y, z, d) {
   const off = Math.sqrt(Math.max(0, dx * dx + dy * dy + dz * dz - on * on));
   return off * V.c - on * V.s < ROOM ? d / V.k : d;      // (how far outside the cone of the picture)
 }
+
+// Where the low and the medium mist lie while it is on (src/world/groundmist.js): round what it is sharp at, `d` m off, in a box of theirs or, for a wide
+// picture, one twice as large. Not where that is so near that the mist round the camera reaches it. (?lensmist=0 without)
+export const lensMist = { on: false, x: 0, z: 0, boxes: 1 };
+const DRY = OFF || (typeof location !== 'undefined' && new URLSearchParams(location.search).get('lensmist') === '0');
+export function lensMistAt(camera, d) {
+  const M = lensMist;
+  M.on = V.on && !DRY && V.k > (M.on ? 1.4 : 1.6) && d > (M.on ? 42 : 52);
+  if (!M.on) return;
+  M.x = V.x + V.fx * Math.min(d, 400); M.z = V.z + V.fz * Math.min(d, 400);
+  const w = 2 * d * Math.tan(camera.fov * Math.PI / 360) * camera.aspect;
+  M.boxes = w > (M.boxes > 1 ? 60 : 75) ? 2 : 1;
+}

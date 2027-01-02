@@ -42,6 +42,7 @@ await key('Digit7'); await state('fly'); await key('Digit9'); await state('spot'
 const look = async (lens, name) => {
   await p.evaluate(([a, lens]) => { const s = __game.drone().spot; Object.assign(s, { x: a.x, y: a.y, z: a.z, yaw: a.yaw, tilt: a.tilt, lens }); }, [at, lens]);
   await key('Digit7'); await state(''); await key('Digit9'); await state('spot'); await p.waitForTimeout(8000);
+  if (lens > 2 && !off) await p.waitForFunction(() => [0, 1, 2, 3].every((k) => __game.mp().remote(`bot${k}`)?.near), null, { timeout: 30000 }).catch(() => {});
   const r = await p.evaluate((a) => { const g = __game, V = g.camera.position.constructor, seen = (x, y, z) => { const v = new V(x, y, z).project(g.camera); return v.z < 1 && Math.abs(v.x) < 1 && Math.abs(v.y) < 1; };
     const B = g.parked().bodies.filter((s) => s.g.visible || s.copy), I = B.filter((s) => seen(s.x, s.y + 0.7, s.z)), who = [0, 1, 2, 3].map((k) => g.mp().remote(`bot${k}`)).filter(Boolean);
     return { fov: +g.camera.fov.toFixed(1), parked: I.length, whole: I.filter((s) => s.isNear).length, plain: I.filter((s) => s.isLow).length, wholeAll: B.filter((s) => s.isNear).length, others: who.length, othersWhole: who.filter((o) => o.near).length, othersLight: who.filter((o) => o.lod).length,
@@ -55,6 +56,10 @@ check('without the lens they are plain, as ever', far.whole === 0 && far.othersW
 check('through it the parked cars are whole', near.whole >= Math.min(near.parked, 6) && near.whole > 0, `${near.whole} of ${near.parked}`);
 check('and none there is the plainest', near.plain === 0, near.plain);
 check('and the other players\' cars', near.othersWhole === 4 && near.othersLight === 0, `${near.othersWhole} of ${near.others}`);
+// the low and the medium mist: round the cars through the lens, round the camera again at the car (Martin, 2 Jan 2027)
+const mists = (c) => p.evaluate((c) => ['ground mist', 'medium mist'].map((k) => { const m = __game.scene.getObjectByName(k); if (!m) return null; const a = m.geometry.attributes.aInst.array, q = c || __game.camera.position; let n = 0, off = 0;
+  for (let i = 0; i < m.geometry.instanceCount; i++) { n += a[i * 4 + 3] > 0.01 ? 1 : 0; off = Math.max(off, Math.abs(a[i * 4] - (q.cx ?? q.x)), Math.abs(a[i * 4 + 2] - (q.cz ?? q.z))); } return { n, off: Math.round(off) }; }), c);
+if (!off && !arg('q').includes('lensmist=0')) { const m = await mists(at); check('both mists lie round the cars through the lens', m.every((k) => k && k.n > 4 && k.off < 130), JSON.stringify(m)); }
 // what it is sharp at: ours, somebody's once ours is gone from the picture, a parked one or none with them gone too
 const sharp = () => p.evaluate(() => { const g = __game, s = g.drone().sharp; return { who: !s ? 'none' : s === g.car ? 'ours' : s.id ? s.id : 'parked', d: g.drone().sight, real: s ? Math.hypot(s.x - g.camera.position.x, s.y + 0.7 - g.camera.position.y, s.z - g.camera.position.z) : 0 }; });
 let f = await sharp(); check('sharp at our car', f.who === 'ours' && Math.abs(f.d - f.real) < 3, JSON.stringify(f));
@@ -63,6 +68,7 @@ f = await sharp(); check('ours gone from the picture: at another player\'s', /^b
 await p.evaluate(() => { for (const q of window.__bots) { q[0] += 400; } }); await p.waitForTimeout(9000);
 f = await sharp(); check('nobody there: at a parked one or what stands there', f.who === 'parked' || f.who === 'none', JSON.stringify(f));
 await key('Digit7'); await state(''); await p.waitForTimeout(1500);
+{ let m; for (let i = 0; i < 20; i++) { m = await mists(null); if (m.every((k) => k && k.off < 48)) break; await p.waitForTimeout(1000); } check('the mists round the camera again', m.every((k) => k && (k.off < 48 || k.n === 0)), JSON.stringify(m)); }
 check('back at the car as before', await p.evaluate(() => __game.parked().bodies.every((b) => b.e === b.d)));
 console.log(bad ? `${bad} FAILED` : 'all ok');
 await b.close(); process.exit(bad ? 1 : 0);

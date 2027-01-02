@@ -166,7 +166,7 @@ import { setPaintScale } from './world/paintscale.js';
 import { createSpectate } from './spectate.js';
 import { createSideCam } from './sidecam.js';
 import { createDrone, T0 as SCENE_T0 } from './drone.js';
-import { longLens, asSeen } from './longlens.js';
+import { longLens, asSeen, lensMist, lensMistAt } from './longlens.js';
 import { createProbe } from './scenic.js';
 import { createCarCams } from './carcams.js';
 import { createIdlePark, alwaysJudged, REST_S } from './idlepark.js';
@@ -911,7 +911,7 @@ const MOTES_AT = EE_MORE ? parts[CITY].MOTES_AT : null;
 const motes = (RICH || MOTES_AT) && params.get('dust') !== '0' ? createRaplaMotes(scene, { phone: isTouch, ...(MOTES_AT ? MOTES_AT : PARNU ? { at: [7, 215], reach: 600, mask: { n: 128, m: 900 } } : HML ? { at: [-148, 164], reach: 650, mask: { n: 128, m: 900 } } : {}) }) : null;
 // (and low mist drifting over the ground round the camera, every page with the richer look: src/world/groundmist.js; the
 // look's gmist LOW MIST, gmsize LOW MIST SIZE and gmwide LOW MIST WIDTH; ?gmist=0 without)
-const groundMist = LIGHT_LOOK && !LEAN && params.get('gmist') !== '0' ? createGroundMist(scene, MIST_COL, { phone: isTouch }) : null;
+const groundMist = LIGHT_LOOK && !LEAN && params.get('gmist') !== '0' ? createGroundMist(scene, MIST_COL, { phone: isTouch, least: isTouch ? 0 : 0.3 }) : null;
 // (and mist lying over the pond by the Ahvenisto circuit, whose look has no low mist elsewhere; Martin, 22 Dec 2026, the ten
 // things: "the pond: morning mist, a pair of swans, a flock of birds over the wood": wide low sheets of the same program that
 // show only round the pond; ?pondmist=0 without)
@@ -919,7 +919,7 @@ const pondMist = HML && LIGHT_LOOK && params.get('pondmist') !== '0' ? createGro
 if (pondMist) pondMist.spot = { x: -355, z: 277, r: 118, add: 1.7 };
 // (the medium mist, Martin 17 Dec: "add medium mist? so the floor of that one is higher": the same, its floor 4 m up,
 // bigger patches; the look's gmmid MEDIUM MIST, gmmidh MEDIUM MIST FLOOR, gmmidsz MEDIUM MIST SIZE; ?gmmid=0 without)
-const midMist = LIGHT_LOOK && !LEAN && params.get('gmist') !== '0' && params.get('gmmid') !== '0' ? createGroundMist(scene, MIST_COL, { phone: isTouch, lift: 4, big: 1.8, seed: 9277, amount: 0.3, spread: 0.6, name: 'medium mist' }) : null;
+const midMist = LIGHT_LOOK && !LEAN && params.get('gmist') !== '0' && params.get('gmmid') !== '0' ? createGroundMist(scene, MIST_COL, { phone: isTouch, lift: 4, big: 1.8, seed: 9277, amount: 0.3, spread: 0.6, name: 'medium mist', least: isTouch ? 0 : 0.28, under: 6 }) : null;
 sky.scale.setScalar(quality.far * 0.9);
 scene.add(sky);
 const lights = createLights(scene, quality.shadow);
@@ -7970,7 +7970,7 @@ function frame(ts) {
   sky.position.copy(camera.position);
   sky.material.uniforms.uTime.value = elapsed;
   motes?.update(camera, elapsed, world);
-  skyClouds?.update(camera, elapsed, scene.fog.far, world); newSky?.update(camera, elapsed, world, sky); groundMist?.update(camera, elapsed, world); midMist?.update(camera, elapsed, world); pondMist?.update(camera, elapsed, world);
+  skyClouds?.update(camera, elapsed, scene.fog.far, world); newSky?.update(camera, elapsed, world, sky); if (drone) lensMistAt(camera, drone.sight); groundMist?.update(camera, elapsed, world, lensMist); midMist?.update(camera, elapsed, world, lensMist); pondMist?.update(camera, elapsed, world);
   if (north) northFrame(dt, elapsed);
   if (RAYS_ANEW) sunRays.update(camera, world, intro ? introFocus : WF, jobs.live); else sunRays?.update(camera, world);
   sunRays?.cloudBeams(skyClouds, camera, midMist);      // (beams under the clouds towards the sun: after both are placed)

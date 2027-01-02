@@ -15750,3 +15750,9 @@ Commits merged in the 24 h before the run:
 - 9accb1d2 Lap record chime at once, longer and richer; none for a personal best (#2942)
 - 40f821c9 Tamme staadion's fences, rails, nets and boards break, a length at a time (#2941)
 
+
+What the three over were (2 Jan), one small fix (PR #2961, not merged):
+
+- Lap drive, frames over 1.1 MP of pictures (11 of 10): not from the day's commits. Driven again it read 6 on main and 13 on the version of the night before; it goes by which pictures happen to share a frame, and has crept up since 28 Dec. Four of them come on every lap: two halls' light pictures, sent in steps of 1.20 and 1.16 MP. In steps of 1.05 (the PR) two runs read 1 and 5.
+- Lowest graphics level on the Raadi stage, pieces drawn (153 of 150): the same figure as the night before, 148 to 164 over ten nights. Not driven again.
+- Phone graphics card growth after three car changes (24 of 20): known since #2925, which read 23 to 27 when run again, and it did not pile up then. Not run again.

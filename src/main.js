@@ -37,6 +37,7 @@ import { lightShadow } from './cars/carshadow.js';
 import { lightCar, CAR_LIGHT } from './cars/carlight.js';
 import { lampsHere } from './cars/lampbase.js';
 import { LAMPS, POOLS_NEAR, lampsPut } from './world/lightrays.js';
+import { stepPut } from './world/footstep.js';
 import { createTerrain, SHEEN, SHEEN_RICH, DAPPLE, DAMP, WOOD, GREEN, SHORE, DRY_CAP, FINE, RAIN, lightGround, rainPut, dryPut, NOISE } from './world/terrain.js';
 import { BLADE_TONE, GRASS_FX, PIECE_FX, WHOLE_FX } from './world/rpl/grassfx.js';
 import { jobs } from './jobs.js';
@@ -768,7 +769,7 @@ function cornerPut() {
   if (temporal.air > 0) { const d = sh.camera.far - sh.camera.near; c.sun(map, sh.matrix, 1 / (2 * Math.max(1, sh.camera.right)), 0.35 / d, camera); } else c.sun(null, null, 0, 0, camera);
 }
 const drawOrder = createDrawOrder(renderer, scene);      // (the solid things program by program: src/draworder.js)
-const drawScene = () => { if (RAIN) dryPut(camera.position.x, camera.position.z); roomPut(); if (temporal?.on) { moversPut(); cornerPut(); } if (look) look.render(scene, camera); else renderer.render(scene, camera); drawOrder.note(); };
+const drawScene = () => { if (RAIN) dryPut(camera.position.x, camera.position.z); roomPut(); if (temporal?.on) { moversPut(); cornerPut(); } if (look) look.render(scene, camera); else { stepPut(camera, renderer.domElement.height); renderer.render(scene, camera); stepPut(); } drawOrder.note(); };
 let fxReflect = false, mirrorLite = 1, mirrorHeld = false;      // the graphics level has room for the car's reflections of the place (applyFx; src/reflect.js)
 // The streaks of speed at the screen's edges (the finish's `flow`, src/look.js; Martin, 14 Dec 2026, of the demo: "is
 // there also motion blur, and would it help?"): how fast the camera itself moves over the ground, the point of the

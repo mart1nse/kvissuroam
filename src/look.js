@@ -25,6 +25,7 @@ import { sizeTo, unsize } from './sized.js';
 import * as THREE from 'three';
 import { WETA } from './wetalpha.js';
 import { ALPHA } from './firstdraw.js';
+import { stepPut } from './world/footstep.js';
 
 const VERT = /* glsl */ `
 precision highp float;
@@ -937,7 +938,8 @@ export function createLook(renderer, { samples = 0, stretch = false, temporal = 
       // (a wet street: the ground writes how wet it is into the frame's alpha, src/wetmirror.js; where no such mirror is, the lens blur has that alpha for itself)
       const damp = !!wet && !DOF.x && wet.rain > 0, mirror = damp && wet.active;
       WETA.value.set(damp ? 1 : 0, mirror ? 1 : 0); kept = !damp;
-      try { renderer.render(scene, camera); } finally { WETA.value.set(0, 0); kept = false; if (built) temporal.end(camera); DOF.x = 0; if (clear0) renderer.setClearAlpha(clearA); if (clouds) clouds.sheet.visible = false; }
+      stepPut(camera, h);
+      try { renderer.render(scene, camera); } finally { stepPut(); WETA.value.set(0, 0); kept = false; if (built) temporal.end(camera); DOF.x = 0; if (clear0) renderer.setClearAlpha(clearA); if (clouds) clouds.sheet.visible = false; }
       spent();
       // (the passes: counted with the frame's own pieces, and no shadow pass of their own)
       info.autoReset = false; renderer.shadowMap.autoUpdate = false;

@@ -24,6 +24,7 @@ import { BACKDROP, farGround, groundLate } from './backdrop.js';
 import { createGroundLod, pushBack } from './groundlod.js';
 import { LOW_CORNER, LOWLIGHT } from './lowlight.js';
 import { FEET, feetFor, feetSteps, onFeetCame } from './feet.js';
+import { PIXEL, STEP_DECL } from './footstep.js';
 import { TREE_PIC, MOVING_PIC, TREE_SHADE_DECL, LEAF_DECL, leafLights, treeShadeGround, treeShadeUniforms } from './treeshade.js';
 import { LEAF_PILE, LEAF_LAYER, leafSheet } from './leafedge.js';
 import { earthRelief } from './earthrelief.js';
@@ -281,7 +282,7 @@ export const WOOD = { tex: { value: null }, floor: { value: null }, mean: { valu
 // (the reads are taken along the view up to four at a time). The rest that has faded out by 95 m is not asked past it.
 // `?farground=0`: every read everywhere.
 const FAR_M = typeof location !== 'undefined' && /[?&]farground=0/.test(location.search) ? 0 : 1;
-export const FAR_DECL = `#define FAR_M ${FAR_M.toFixed(1)}\nfloat gM = 0.0;\nfloat farFade(float m) { return 1.0 - smoothstep(m, 2.5 * m, gM); }\n`;
+export const FAR_DECL = STEP_DECL + `#define FAR_M ${FAR_M.toFixed(1)}\nfloat gM = 0.0;\nfloat farFade(float m) { return 1.0 - smoothstep(m, 2.5 * m, gM); }\n`;
 // The ground's light form (Martin, 24 Dec 2026: "a lot of people have regular work laptops ... smooth playing is nr 1 priority",
 // "however also while thinking of as much as the nice graphics as possible"; `?lightground=0`, `=1`). Weighed on the lowest level, the
 // ground's program cost the card 3.4 times what the page before the richer look asked of it (123 of a frame's 330 ms on the software card, 36
@@ -847,6 +848,7 @@ function groundMaterial(map, detail, overview, mask, top = null) {
     shader.uniforms.uTone = { value: mask ? mask.tone : null };
     shader.uniforms.uKerb = { value: mask ? mask.kerb : 0.2 };
     shader.uniforms.uSec = { value: mask ? new THREE.Vector3(mask.x0, mask.z0, mask.size) : new THREE.Vector3() };
+    shader.uniforms.uPixel = PIXEL;
     shader.uniforms.uSunDir = { value: SUN };
     if (NORTH && mask) { shader.uniforms.uShineMid = SHINE.mid; shader.uniforms.uShineRim = SHINE.rim; }
     if (RICH && mask) { shader.uniforms.uGloss = SHEEN.gloss; shader.uniforms.uStreak = SHEEN.streak; if (RAIN) { shader.uniforms.uRain = DAMP.rain; shader.uniforms.uWetA = WETA; shader.uniforms.uLeaves = LEAVES; shader.uniforms.uDry = DRY; } else { shader.uniforms.uDamp = DAMP.tex; shader.uniforms.uDampRect = DAMP.rect; } shader.uniforms.uPoolEnv = DAMP.env; shader.uniforms.uPoolPrev = ENV_FADE.prev; shader.uniforms.uPoolFade = ENV_FADE.k; shader.uniforms.uPoolGain = DAMP.gain; shader.uniforms.uPoolSoft = DAMP.soft; shader.uniforms.uFilm = DAMP.film; shader.uniforms.uPave = PAVE_FILM; shader.uniforms.uPatch = DAMP.patch; shader.uniforms.uDew = DAMP.dew; shader.uniforms.uRough = DAMP.rough; shader.uniforms.uLine = DAMP.line; shader.uniforms.uPud = DAMP.pud; shader.uniforms.uGrav = DAMP.grav; shader.uniforms.uGrPat = DAMP.gpat; shader.uniforms.uPudN = DAMP.pudn; shader.uniforms.uDewN = DAMP.dewn; shader.uniforms.uLineGloss = DAMP.lgloss; shader.uniforms.uDryK = DAMP.dryk; shader.uniforms.uDampAsp = DAMP.asp; shader.uniforms.uWake = DAMP.wake; shader.uniforms.uWakeBox = DAMP.wbox; shader.uniforms.uWood = WOOD.tex; shader.uniforms.uWoodFloor = WOOD.floor; shader.uniforms.uWoodMean = WOOD.mean; shader.uniforms.uWoodRect = WOOD.rect; shader.uniforms.uWoodOpen = WOOD.open; shader.uniforms.uMeadow = WOOD.meadow; shader.uniforms.uMeadowMean = WOOD.mmean; shader.uniforms.uField = WOOD.field; shader.uniforms.uDrive = WOOD.drive; shader.uniforms.uDriveRect = WOOD.drect; shader.uniforms.uGreenAt = GREEN.at; shader.uniforms.uGreenAmt = GREEN.amt; shader.uniforms.uGreenVary = GREEN.vary; shader.uniforms.uShore = SHORE; if (FEET_ON) shader.uniforms.uFeet = FEET; shader.uniforms.uDapple = DAPPLE.on; shader.uniforms.uCloudSh = DAPPLE.sh; if (TREE_PIC) treeShadeUniforms(shader); }
@@ -897,6 +899,7 @@ function groundMaterial(map, detail, overview, mask, top = null) {
       .replace('#include <map_fragment>', `${sample}
         float dist = length(vViewPosition);
         vec2 gDx = dFdx(vWxz), gDy = dFdy(vWxz);
+        heldStep(gDx, gDy, FOOT_STEP, FOOT_FLAT);          // (footstep.js: a phone's card that says a step far too long)
         gM = FAR_M * max(length(gDx), length(gDy));
         ${GROUND_LIGHT || !(RICH && mask) ? '' : `// (the light form past uFine metres, dot by dot over the last third of the way there: FINE at the top)
         gFine = dist < uFine * (1.0 - 0.34 * fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))));`}
@@ -1295,7 +1298,7 @@ ${HML ? '                  eGap *= rxR; eOut *= rxR;\n' : ''}                  l
           // (worked out only where setts lie, the same night: some forty lines and a read of every pixel of grass and
           // tarmac before; the pixel's width in the world is taken before the branch)
           float nearK = 1.0 - smoothstep(14.0, 50.0, dist);
-          ${SETT_3D ? 'vec2 sGa = dFdx(vWxz), sGb = dFdy(vWxz), sFw = abs(sGa) + abs(sGb);' : 'vec2 sFw = fwidth(vWxz);'}
+          ${SETT_3D ? 'vec2 sGa = gDx, sGb = gDy, sFw = abs(sGa) + abs(sGb);' : 'vec2 sFw = abs(gDx) + abs(gDy);'}
           vec3 setts = vec3(0.0);
           if (stone > 0.0) {
           ${SETTS ? SETTS_LINES : `

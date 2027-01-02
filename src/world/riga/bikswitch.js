@@ -5,7 +5,10 @@
 //   pit    while a lap of the circuit is timed: the start straight has its wall on the inside again, and nobody drives into the loop
 //   crowd  while neither is: the drift's day, which is how the place stands for whoever just comes by
 //   loop   while a drift run has the course to itself and has turned into the loop
-// What is half up stops nobody, and nothing comes up under or right beside a car (KEEP_OFF).
+// What is half up stops nobody, and nothing comes up under or right beside a car (KEEP_OFF). They take half a second over it, but for a car that was put there
+// (RX_RISE.cut: a spawn, the portal, a race's grid): that one finds its own track standing, and nobody saw the other one go.
+// The black of the drift's tyres goes with them: none of it lies on the road for the rallycross (Martin, 2 Jan 2027: "it seems to still have some parts of the
+// drift layout"), fading over a second as the halos do.
 import * as THREE from 'three';
 import { SETS } from './bikplan.js';
 import { RX_RISE } from './bikrxrise.js';
@@ -35,19 +38,22 @@ function solid(world, S, on) {
 
 export function createBikSwitch(scene, world, { mend = () => {} } = {}) {
   const sets = world.bikSets, need = { rx: false, pit: false, crowd: false, loop: false };
-  let shown = 0;
+  const black = { value: 1 }, blacks = [];      // (src/world/driftrubber.js's `strong` and its pieces)
+  let shown = 0, first = true;
   for (const k in sets) {
     const g = sets[k].group = new THREE.Group();
     g.name = `bikernieki set ${k}`; g.position.y = -(DEEP[k] || DEEP0); g.userData.noGroupCull = true;
     scene.add(g);
   }
   return {
+    black, blacks,
     groups: Object.fromEntries(Object.entries(sets).map(([k, S]) => [k, S.group])),
-    info: () => Object.fromEntries(Object.entries(sets).map(([k, S]) => [k, +S.up.toFixed(2)])),
+    info: () => Object.fromEntries([...Object.entries(sets).map(([k, S]) => [k, +S.up.toFixed(2)]), ['black', +black.value.toFixed(2)]]),
     // once a frame. at: whoever is looked at; own: our own car; lap: a lap of the circuit is timed (or watched), run: a drift run has the loop to itself
     // (or is watched); met: false while another car is watched, when none of it is solid, as our own car may stand parked there
     step(dt, at, own, { lap, run, met = true }) {
-      shown += dt;
+      const cut = first || RX_RISE.cut;
+      shown += dt; first = false;
       need.rx = RX_RISE.on && !lap; need.pit = lap; need.crowd = !lap && !RX_RISE.on; need.loop = run && need.crowd;
       for (const k in sets) {
         const S = sets[k];
@@ -55,13 +61,16 @@ export function createBikSwitch(scene, world, { mend = () => {} } = {}) {
         if (to > S.up && met) for (let i = 0; i < S.boxes.length; i++) if (beside(S.boxes[i], own.x, own.z) < KEEP_OFF * KEEP_OFF) { to = S.up > 0.5 ? S.up : 0; break; }
         if (S.up !== to) {
           const was = S.up;
-          S.up = to > was ? Math.min(to, was + dt * PACE) : Math.max(to, was - dt * PACE);
+          S.up = cut ? to : to > was ? Math.min(to, was + dt * PACE) : Math.max(to, was - dt * PACE);
           S.group.position.y = -(DEEP[k] || DEEP0) * (1 - S.up) ** 2;
           if (S.up === 0 && S.walls.length) for (const W of S.walls) mend(W);
         }
         solid(world, S, met && S.up > 0.5);
         S.group.visible = S.up > 0 || shown < LATER;
       }
+      const dark = need.rx ? 0 : 1;
+      if (black.value !== dark) black.value = cut ? dark : dark ? Math.min(1, black.value + dt) : Math.max(0, black.value - dt);
+      for (let i = 0; i < blacks.length; i++) blacks[i].visible = black.value > 0 || shown < LATER;
     },
   };
 }

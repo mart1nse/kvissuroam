@@ -79,11 +79,11 @@ await back();
 s = await S();
 check(!s.on && Math.hypot(s.x - own.x, s.z - own.z) < 1 && s.off === own.off && s.halo === own.halo && s.edges === own.edges, 'back: all our own car\'s again, where it stood', [own, s]);
 
-// our own car where a row comes up (the circuit's side of the shared road), then on the rallycross's way itself
+// our own car where a row comes up (the circuit's side of the shared road, its nose the circuit's way: one put there the rallycross's way is on it at once), then on the rallycross's way itself
 if (C.rows) {
   const spot = await p.evaluate(() => { const g = __game, W = g.world.tyreWalls.find((w) => w.off); const i = W.n >> 1; return [W.rx[i], W.rz[i]]; });
   if (Number.isFinite(spot?.[0])) {
-    await p.evaluate(([x, z]) => { __game.place({ x, z, yaw: 0 }); __game.car.vx = 0; }, spot); await wait(2500);
+    await p.evaluate(([x, z]) => { __game.place({ x, z, yaw: Math.PI }); __game.car.vx = 0; }, spot); await wait(2500);
     const a = await S();
     await watch('rx'); await wait(2500);
     s = await S(); check(s.up === 1 && Math.hypot(s.x - a.x, s.z - a.z) < 0.05 && s.v < 0.05, 'our car parked in the middle of a row: not moved by it', [a, s]);
@@ -114,7 +114,7 @@ await back(); s = await S();
 check(!s.edges && !(s.up > 0), 'back far off: nothing left on', s);
 // a player who is watched live, whose track nobody tells us: by its drive, as our own car's is
 if (city === 'riga') {
-  const L = drive(C.rx), r = await p.evaluate(async (L) => { const { rxLook, RX_RISE, rxWay } = await import('/src/world/riga/bikrxrise.js'), at = { who: 'p7', lap: '' }, go = (from, step) => { at.who += 'x'; for (let k = 0; k < 40; k++) { const q = L[(from + k * step + L.length) % L.length]; at.x = q[0]; at.z = q[1]; rxLook(at, 0.1); } return RX_RISE.up; }; const out = [go(20, 1), go(60, -1)]; rxWay(__game.car.x, __game.car.z, 0.1); return [...out, RX_RISE.up]; }, L);
+  const L = drive(C.rx), r = await p.evaluate(async (L) => { const { rxLook, RX_RISE, rxWay } = await import('/src/world/riga/bikrxrise.js'), at = { who: 'p7', lap: '' }, go = (from, step) => { at.who += 'x'; for (let k = 0; k < 40; k++) { const q = L[(from + k * step + L.length) % L.length]; at.x = q[0]; at.z = q[1]; rxLook(at, 0.1); } return RX_RISE.up; }; const out = [go(20, 1), go(60, -1)]; rxWay(__game.car.x, __game.car.z, __game.car.yaw, 0.1); return [...out, RX_RISE.up]; }, L);
   check(r.join() === '1,0,0', 'a player watched live: up on the rallycross, down the other way round, and down for us after', r);
 }
 check(!errs.length, 'no errors on the page', errs.slice(0, 3).join(' | '));

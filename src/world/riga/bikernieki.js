@@ -127,7 +127,7 @@ export function createBikernieki(scene, world, { shadows = true, phone = false, 
     yield* wornBed(on, world, h, { phone });
     yield* kerbMeshes(on, bare, { phone });
     // (the drift course's black: tools/riga/bikernieki/drift/rubber.py)
-    if (DRIFT_LINES) yield* driftRubber(on, { mid: DRIFT_COURSE.mid, long: 560, wide: 20, name: 'bikernieki drift lines', top: bare });
+    if (DRIFT_LINES) yield* driftRubber(on, { mid: DRIFT_COURSE.mid, long: 560, wide: 20, name: 'bikernieki drift lines', top: bare, strong: moving.black, made: moving.blacks });
     yield* on.flush();
     yield* sides(on, bare, { phone, shadows, own: [tyres, gives], world, sets: moving.groups });
     yield* on.flush();

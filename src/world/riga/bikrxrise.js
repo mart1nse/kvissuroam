@@ -12,7 +12,9 @@ import { RXT, CIRCUIT } from './biktrack.js';
 const ROWS = [[187, 222, 4.6, 1.5], [307, 332, 2.3, 1.1]];
 const SURE = 14;               // m its way that make a car the rallycross's, and m against it that make it the circuit's
 const GONE = 24, GONE_S = 1.2;      // m from the course for so long
-export const RX_RISE = { up: 0, on: false };
+const FACES = 0.7;             // the cosine between a car's nose and the course, for one that is put there
+// (cut: the car, or whoever is looked at, was put somewhere in this frame, and whatever comes and goes stands as it is to at once: bikswitch.js)
+export const RX_RISE = { up: 0, on: false, cut: true };
 export const sunk = () => 1.4 * (1 - RX_RISE.up) ** 2;
 
 // the stacks, a list a row: { x, z, bx, bz } (away from the course)
@@ -33,15 +35,23 @@ export function risingRows() {
   return rows;
 }
 
-// once a frame for the car that is looked at: is it on the rallycross's way? (One put somewhere else is on neither until it has driven.)
+// once a frame for the car that is looked at: is it on the rallycross's way? One that is put on its course with the nose its way is at once (Martin, 2 Jan 2027, of
+// "when I am on RX spawn": the drift's crowd stood in its first bend until it had driven 14 m): its spawn, R and H, the portal's way out, a race's grid. The
+// circuit's start and the drift's look the other way or lie elsewhere. Whoever is put anywhere else is on neither until they have driven.
 // (each has a memory of its own: ours is as it was after another one was watched)
 const memory = () => ({ x: NaN, z: 0, along: 0, away: 0, on: false });
 const OURS = memory(), SEEN = memory();
 let who = null;                // whom we look at, null our own
-function drives(M, x, z, dt) {
+const faces = (x, z, yaw) => {
+  if (!RXT.inBox(x, z)) return false;
+  const w = RXT.find(x, z);
+  return w.i >= 0 && w.out < 1.5 && Math.sin(yaw) * RXT.RZ[w.i] + Math.cos(yaw) * RXT.RX[w.i] > FACES;
+};
+// (leap: m in this frame that nobody drives)
+function drives(M, x, z, yaw, dt, leap) {
   const dx = x - M.x, dz = z - M.z, far = Math.sqrt(dx * dx + dz * dz);
   M.x = x; M.z = z;
-  if (!(far < 30)) { M.along = M.away = 0; M.on = false; return false; }
+  if (!(far < leap)) { M.on = faces(x, z, yaw); M.along = M.on ? SURE : 0; M.away = 0; return false; }
   if (!RXT.inBox(x, z)) M.on = false;
   else {
     const w = RXT.find(x, z);
@@ -60,14 +70,15 @@ function drives(M, x, z, dt) {
 }
 function rise(on, now, dt) {
   const to = +(RX_RISE.on = on);
+  RX_RISE.cut = now;
   if (now) RX_RISE.up = to;
   if (RX_RISE.up !== to) RX_RISE.up = to ? Math.min(1, RX_RISE.up + dt * 2) : Math.max(0, RX_RISE.up - dt * 2);
   return on;
 }
 // (not: on a drift run. It goes round the same loop as the rallycross, the other way, and its end runs down the start straight the rallycross's own way:
 // src/race/bikdriftlap.js)
-export function rxWay(x, z, dt, not = false) {
-  const back = who !== null, stayed = drives(OURS, x, z, dt);
+export function rxWay(x, z, yaw, dt, not = false) {
+  const back = who !== null, stayed = drives(OURS, x, z, yaw, dt, Math.min(30, 4 + 130 * dt));
   if (not) { OURS.along = 0; OURS.on = false; }
   who = null;
   return rise(OURS.on, back || !stayed, dt);
@@ -77,6 +88,6 @@ export function rxWay(x, z, dt, not = false) {
 export function rxLook(at, dt) {
   const cut = who !== at.who;
   if (cut) { who = at.who; SEEN.x = NaN; }
-  const stayed = drives(SEEN, at.x, at.z, dt);
+  const stayed = drives(SEEN, at.x, at.z, at.yaw, dt, 30);
   return rise(at.lap ? at.lap === 'rx' : SEEN.on, cut || !stayed, dt);
 }

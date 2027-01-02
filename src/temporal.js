@@ -337,7 +337,8 @@ void main() {
     float k = shadeBy(v), least = min(0.15, 0.01 + 0.4 * rel), whole = min(0.4, 0.03 + rel);
     #ifdef SOAKED
     float m = uSoak > 0.0 ? mirrored(v) : 0.0;
-    if (m > 0.0) { k = max(k, m); least = 0.03; whole = 0.12; }
+    // (how small a difference is left alone goes by the stones here too: since 2 Jan 2027, byW below)
+    if (m > 0.0) { k = max(k, m); least = min(0.15, 0.03 + 0.3 * rel); whole = min(0.4, 0.12 + rel); }
     #endif
     if (k > 0.0) {
       vec2 g = 0.5 / uOut;
@@ -350,6 +351,16 @@ void main() {
       was9 *= turned; is9 *= glow;
       #endif
       vec3 by = clamp((is9 + 0.002) / (was9 + 0.002), 0.2, 5.0);
+      // And only as far as the kept picture's mean over the frame's own pixels says the same (byW). A bright line of a pixel or two, a tram's rail or a wet stone's shine, is far
+      // brighter than the nine pixels round it: taken for an old shade it was darkened, its neighbours made lighter, the next frame the other way round, and behind every tram that
+      // drove the rails were a weave of dots and the setts full of short white strokes (2 Jan 2027, Martin: "flickering in riga")
+      vec2 gw = 0.75 / uSize;
+      vec3 wasW = 0.25 * (textureLod(tPast, uv + gw, 0.0).rgb + textureLod(tPast, uv - gw, 0.0).rgb + textureLod(tPast, uv + vec2(gw.x, -gw.y), 0.0).rgb + textureLod(tPast, uv + vec2(-gw.x, gw.y), 0.0).rgb);
+      #ifdef CARLIT
+      wasW *= turned;
+      #endif
+      vec3 byW = clamp((is9 + 0.002) / (wasW + 0.002), 0.2, 5.0);
+      by = mix(max(by, min(byW, 1.0)), min(by, max(byW, 1.0)), step(1.0, by));
       h.rgb *= mix(vec3(1.0), by, k * smoothstep(least, whole, abs(log2(dot(by, vec3(0.3333))))));
     }
   }

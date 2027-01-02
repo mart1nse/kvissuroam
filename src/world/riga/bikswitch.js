@@ -6,8 +6,11 @@
 //   pit    while a lap of the circuit is timed: the start straight has its wall on the inside again, and nobody drives into the loop
 //   crowd  while neither is: the drift's day, which is how the place stands for whoever just comes by
 //   loop   while a drift run has the course to itself and has turned into the loop
-// What is half up stops nobody, and nothing comes up under or right beside a car (KEEP_OFF). They take half a second over it, but for a car that was put there
-// (RX_RISE.cut: a spawn, the portal, a race's grid): that one finds its own track standing, and nobody saw the other one go.
+// What is half up stops nobody, and nothing comes up under or right beside a car (KEEP_OFF): a set on its way up goes down again there, it never waits half way.
+// They take half a second over it, but for a car that was put there (RX_RISE.cut: a spawn, the portal, a race's grid): that one finds its own track standing, and
+// nobody saw the other one go.
+// A car meets them as exact boxes alone, by their `low` side: what goes into the map's field of distances stays there (src/world/data.js, addSolids), and until
+// 2 Jan 2027 each set that had been up once left an unseen wall for good (Martin: "invisibel barrier here when going on hot lap").
 // The black of the drift's tyres goes with them: none of it lies on the road for the rallycross (Martin, 2 Jan 2027: "it seems to still have some parts of the
 // drift layout"), fading over a second as the halos do.
 import * as THREE from 'three';
@@ -15,7 +18,7 @@ import { SETS } from './bikplan.js';
 import { FIRM_OF } from './bikloose.js';
 import { RX_RISE } from './bikrxrise.js';
 
-const DEEP = { pit: 3.7, loop: 3.7, norx: 7 }, DEEP0 = 1.75, PACE = 2.2, KEEP_OFF = 3.4, LATER = 12;      // m down (the circuit's and the loop's have a tall fence, the drift's crowd a stand with a roof); sets a second; m; s after the build that a set that is down is still drawn (under the ground), so its lists go to the card quietly
+const DEEP = { pit: 3.7, loop: 3.7, norx: 7 }, DEEP0 = 1.75, PACE = 2.2, KEEP_OFF = 3.4, STANDS = 0.85, LATER = 12;      // m down (the circuit's and the loop's have a tall fence, the drift's crowd a stand with a roof); sets a second; m; from here on it stops a car (a hand's breadth under its place); s after the build that a set that is down is still drawn (under the ground), so its lists go to the card quietly
 const named = (l) => l.map(([x, z, yaw, hx, hz, tall]) => ({ x, z, yaw, hx, hz, tall }));
 const beside = (s, x, z) => { const c = Math.cos(s.yaw), n = Math.sin(s.yaw), dx = x - s.x, dz = z - s.z, u = Math.max(0, Math.abs(dx * c - dz * n) - s.hx), v = Math.max(0, Math.abs(dx * n + dz * c) - s.hz); return u * u + v * v; };
 
@@ -24,7 +27,7 @@ export function bikSwitch(world) {
   const sets = {};
   for (const k in SETS) {
     const runs = (world.bikGives || []).filter((r) => r.set === k);
-    sets[k] = { up: 0, solid: false, boxes: [...named(FIRM_OF[k]), ...runs.flatMap((r) => r.ramps)], near: [...named(SETS[k]), ...runs.flatMap((r) => r.ramps)], walls: runs.map((r) => r.W), snags: runs.flatMap((r) => r.poles.map((p) => p.snag)), group: null };
+    sets[k] = { up: 0, solid: false, boxes: [...named(FIRM_OF[k]), ...runs.flatMap((r) => r.ramps)].map((b) => ({ ...b, low: -1e4 })), near: [...named(SETS[k]), ...runs.flatMap((r) => r.ramps)], walls: runs.map((r) => r.W), snags: runs.flatMap((r) => r.poles.map((p) => p.snag)), group: null };
   }
   for (const S of Object.values(sets)) { S.solid = true; world.addSolids(S.boxes); solid(world, S, false); }
   world.bikSets = sets;
@@ -60,14 +63,14 @@ export function createBikSwitch(scene, world, { mend = () => {} } = {}) {
       for (const k in sets) {
         const S = sets[k];
         let to = need[k] ? 1 : 0;
-        if (to > S.up && met && !(start && k === 'norx')) for (let i = 0; i < S.near.length; i++) if (beside(S.near[i], own.x, own.z) < KEEP_OFF * KEEP_OFF) { to = S.up > 0.5 ? S.up : 0; break; }
+        if (to > S.up && met && !(start && k === 'norx')) for (let i = 0; i < S.near.length; i++) if (beside(S.near[i], own.x, own.z) < KEEP_OFF * KEEP_OFF) { to = 0; break; }
         if (S.up !== to) {
           const was = S.up;
           S.up = cut ? to : to > was ? Math.min(to, was + dt * PACE) : Math.max(to, was - dt * PACE);
           S.group.position.y = -(DEEP[k] || DEEP0) * (1 - S.up) ** 2;
           if (S.up === 0 && S.walls.length) for (const W of S.walls) mend(W);
         }
-        solid(world, S, met && S.up > 0.5);
+        solid(world, S, met && S.up >= STANDS);
         S.group.visible = S.up > 0 || shown < LATER;
         // (what of it a car may knock over, biksides.js: as the rest of it, and what was knocked over lies there again the next time)
         for (const rec of S.group.userData.given) { rec.off = !S.solid; rec.group.visible = S.group.visible; rec.group.position.y = S.group.position.y; }

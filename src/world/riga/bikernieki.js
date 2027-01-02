@@ -162,7 +162,7 @@ export function createBikernieki(scene, world, { shadows = true, phone = false, 
     drive(round, own, dt, others) { if (marbles && round && near(round)) marbles.drive(round, own, dt, others); },
     info: () => ({ built, done, marbles: marbles?.info(), runs: ALL.runs.length, things: ALL.things.length, solids: ALL.solids.length, tyres: tyres.info(), gives: gives.info(), sets: moving.info() }),
     // (is: { lap, run }, what of its walls stands now: bikswitch.js)
-    tick(car, dt, sound, own, is) { tyres.tick(car, dt, sound, own, is.run); if (done) moving.step(dt, car, own, is); gives.tick(dt); },
+    tick(car, dt, sound, own, is) { tyres.tick(car, dt, sound, own, is.run || is.drift); if (done) moving.step(dt, car, own, is); gives.tick(dt); },
     look(at, dt, own) { tyres.look(at, dt); if (done) moving.step(dt, at, own, { lap: !at.lap || at.lap === 'toomemagi', run: at.lap === 'driftrun', met: false }); },
     mend: tyres.mend,
     update(car) {

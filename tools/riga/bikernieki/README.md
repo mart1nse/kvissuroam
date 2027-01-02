@@ -174,7 +174,7 @@ photographs. All for looking at only. The names on walls, arch and balloon are i
 
 - Nobody says which track is meant: what stands when is "The shared corner" below. By itself the drift course is open.
 - Its borders, kerbs and walls are the shared corner's (below), its square and loop tarmac (`pad` in the course's file, out of `FLOOR` in `corner.py`; laid in `bikernieki.js` under both tracks' own).
-- The judge is Ahvenisto's, made general (`src/race/driftrun.js`, `driftlap.js`, `driftzonelights.js`): a course is its figures, `bikdriftrun.js`. Raise `RUN_V` there with any figure or after course.py moves a zone.
+- The judge is Ahvenisto's, made general (`src/race/driftrun.js`, `driftlap.js`, `driftzonelights.js`): a course is its figures, `bikdriftrun.js`. Raise `RUN_V` there with any figure or after course.py moves a zone. Two wheels off is 1 m past the edge on both courses (`WHEELS`; 2 Jan 2027).
   Here alone a zone also pays for how near its border the rear wheel runs (`CLOSE`, `J.close`): on Ahvenisto's board all good runs fill every zone alike, and the event's judges ask for just that.
 - It starts from the circuit's own start: whoever slides over the score line has a run, whoever drives on has a lap. The DRIFT button and the garage's card open the run's box at once.
 - `node --import ./tools/draw-nothing.mjs tools/bikernieki-drift-test.mjs [only=rules|page]` (`page`: dev server, 20 s) after any change to the course, the walls or the rules.

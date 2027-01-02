@@ -157,7 +157,10 @@ void main() {
         float give = (0.05 + 0.95 * f * f * f * f) * smoothstep(0.42, 0.04, t) * hump(p.x / (0.9 + 0.36 * d)) * smoothstep(46.0, 18.0, d) / (1.0 + 0.0025 * d * d) * smoothstep(0.04, 0.4, y);
         if (give > 0.002) {
           vec2 road = uLampW[i].xz + (w.xz - uLampW[i].xz) * k + uCam.xz;
-          float a = textureLod(tNoise, road * 0.043, 0.0).r + textureLod(tNoise, road.yx * 0.0131 + 0.37, 0.0).r - 1.5;
+          // (a metre of wall stands for up to some 30 m of road low down, so the noise's fine grain stood in streaks that raced up the wall as the car drove: read as coarse as a
+          // patch is there, 3 m of road at least. 2 Jan 2027, Martin: "the headlights mirror from a wet road to the houses isflickering")
+          float broad = log2(max(3.0, 1.5 * d * A.z / ((A.z + y) * (A.z + y))));
+          float a = textureLod(tNoise, road * 0.043, min(2.46 + broad, 8.0)).r + textureLod(tNoise, road.yx * 0.0131 + 0.37, min(0.75 + broad, 8.0)).r - 1.5;
           give *= 0.25 + 1.5 * smoothstep(-0.16, 0.20, a);
           give *= max(dot(nc, normalize(vec3(clamp(p.x, -A.w, A.w), -A.z, -A.x) - p)), 0.0);
           E += LED * (0.62 * uK * uRain * full * give);

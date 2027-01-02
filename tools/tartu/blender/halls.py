@@ -926,7 +926,9 @@ def plan(zones, free):
     out = dict(name=H.name, **({} if H.city == 'tartu' else dict(dir='bake/halls')), **({} if H.shell else dict(inside=1)), o=H.o, yaw=round(H.yaw, 6), c=[round(q, 1) for q in world(*c)], r=round(r, 1), hide=hide, floors=floors, ceils=ceils, **(dict(decks=[dict(p=P(q['p']), y=abc(q['y'])) for q in H.decks]) if H.decks else {}), roofs=[dict(p=P(q['p']), y=abc(q['y'])) for q in H.roofs], doors=d, **(dict(ways=ways) if ways else {}), **(dict(cuts=cuts) if cuts else {}), balls=balls, light=H.light, free=strips(free or H.poly.buffer(1, join_style=2)), walls=H.walls, posts=H.posts, **(dict(dig=[dict(p=ring_(g), y=round(y, 2), **(dict(up=1) if up else {})) for g, y, *up in H.dig]) if H.dig else {}), **(dict(pools=H.pools) if H.pools else {}), **(dict(glass=H.glass) if H.glass else {}), **(dict(mid=H.mid) if H.mid else {}), **(dict(hill=H.hill) if getattr(H, 'hill', None) else {}), **(dict(ice=[P(list(g.simplify(0.2).exterior.coords[:-1])) for g in H.ice]) if H.ice else {}))
     if H.level:
         on = floors + out.get('decks', [])                              # (an upper floor over solid ground too: a slope may go up through the house)
-        if (N := sunk(on)): out['sunk'] = N
+        if H.level == 'rooms': on = floors[:len(H.halls)] + [dict(p=P(h.poly.exterior.coords[:-1]), y=h.y) for h in H.shops]      # (only what one sees, no node outside: a house whose floor lies well under the street, Kvartal, would have a trench along its walls)
+        N = [n for n in sunk(on) if H.level != 'rooms' or H.poly.contains(Point(*uv(n[0] * 2, n[1] * 2)))]
+        if N: out['sunk'] = N
         if (N := phonecut(on, {(i, j): y for i, j, y in N})): out['phonecut'] = N
     f = os.path.join(ROOT, 'src', 'world', *(['tartu', f'{H.name}plan.json'] if H.city == 'tartu' else [H.city, 'halls', f'{H.name}.json'])); os.makedirs(os.path.dirname(f), exist_ok=True)
     with open(f, 'w') as fh: fh.write(json.dumps(out, separators=(',', ':')) + '\n')

@@ -8,8 +8,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)) + '/blender')
 import mapdata
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..')
 name, data, src = (sys.argv[1:] + ['tln', 'tln'][len(sys.argv) - 2:])[:3]
-P = json.load(open(f'{ROOT}/src/world/{src}/halls/{name}.json')); C, S = math.cos(P['yaw']), math.sin(P['yaw']); ox, oz = P['o']
-mapdata.SEC = os.path.join(ROOT, 'public', 'data', data, 'sec')
+P = json.load(open(f'{ROOT}/src/world/tartu/{name}plan.json' if src == 'tartu' else f'{ROOT}/src/world/{src}/halls/{name}.json')); C, S = math.cos(P['yaw']), math.sin(P['yaw']); ox, oz = P['o']
+mapdata.SEC = os.path.join(ROOT, 'public', 'data', *([] if data == 'tartu' else [data]), 'sec')
 def high(y):
     """A plan's height as f(u, v): a number, a plane's [a, b, c], or by the way from a middle (halls.py, Round)."""
     if isinstance(y, dict): d, h = zip(*y['t']); return lambda u, v: float(np.interp(math.hypot((u - y['c'][0]) * y['w'][0], (v - y['c'][1]) * y['w'][1]), d, h))

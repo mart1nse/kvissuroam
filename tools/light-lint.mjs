@@ -161,6 +161,8 @@ for (const f of walk(PUB, (x) => x.endsWith('.glb'))) {
   const lf = path.join(path.dirname(f), 'body-ktx2.json'), list = fs.existsSync(lf) ? JSON.parse(fs.readFileSync(lf, 'utf8')) : {};
   if (!fs.existsSync(k)) hard.push(`  ${rel(f)}: no ${path.basename(k)} beside it (the body picture is 22 MB on the card as a JPG, 3 to 6 packed). Run node tools/bake/car-ktx2.mjs ${rel(f)}.`);
   else if (list[car] !== crypto.createHash('sha1').update(pic.bytes).digest('hex')) hard.push(`  ${rel(f)}: its body picture changed since ${path.basename(k)} was made, so the game would show the old one. Run node tools/bake/car-ktx2.mjs ${rel(f)}.`);
+  const back = f.replace(/\.glb$/, '.rear.json');               // (the finer picture of its back, where it has one: made from the same body)
+  if (fs.existsSync(back) && JSON.parse(fs.readFileSync(back, 'utf8')).of !== crypto.createHash('sha1').update(pic.bytes).digest('hex')) hard.push(`  ${rel(f)}: its body changed since ${path.basename(back)} was made. Run tools/cars/gt3rs/rear.py again (its head says how).`);
 }
 // pictures inside models (GLB): their megapixels
 for (const f of walk(PUB, (x) => x.endsWith('.glb'))) {

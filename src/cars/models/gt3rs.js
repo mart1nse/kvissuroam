@@ -128,5 +128,5 @@ export function buildGT3RS({ scan = true } = {}) {
   tintPaint(car, 'gt3rs', PAINT, { metalness: 0.05, roughness: 0.24, clearcoat: 1, clearcoatRoughness: 0.05 });
   if (!scan) return car;
   // the scan has its own closed, dark wheel wells: no liners needed
-  return useGlbBody(car, 'gt3rs.glb', { liner: false, wheelOut: { front: 0.005, rear: 0.012 } });
+  return useGlbBody(car, 'gt3rs.glb', { liner: false, wheelOut: { front: 0.005, rear: 0.012 }, rear: true });
 }

@@ -1,21 +1,21 @@
 // Biķernieki's own look inside Riga's (src/world/riga/biklook.js, src/placelook.js), on the real page:
-//   node tools/bik-look-test.mjs [port=5198] [only=computer|phone|silk]        (dev server; a minute a part)
+//   node tools/bik-look-test.mjs [port=5198] [only=computer|phone|rain]        (dev server; a minute a part)
 // Held: his line whole on the circuit, the rallycross and the speedway; the city's own values past it; between them an even way over with
-// no jump (under AFTER RAIN, which it was made for; `silk`: under STAR SILK, which opens the page, the sky's own values stay); a theme or a value set by hand goes before it, and RESET's `again` brings it back.
+// no jump (under STAR SILK, which it was made for and which opens the page; `rain`: under AFTER RAIN that sky's own values stay); a theme or a value set by hand goes before it, and RESET's `again` brings it back.
 import { createRequire } from 'node:module';
 import { readFileSync } from 'node:fs';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const arg = (k, d) => { const a = process.argv.find((x) => x.startsWith(k + '=')); return a ? a.slice(k.length + 1) : d; };
 const LINE = /const LINE = '([^']+)'/.exec(readFileSync(new URL('../src/world/riga/biklook.js', import.meta.url), 'utf8'))[1].split(',').map((s) => s.split(':')).map(([k, v]) => [k, +v]);
 const mid = (f) => JSON.parse(readFileSync(new URL(`../src/race/${f}.json`, import.meta.url))).pts;
-const KEEPS = /const SILK_KEEPS = new Set\(\[([^\]]+)/.exec(readFileSync(new URL('../src/world/riga/biklook.js', import.meta.url), 'utf8'))[1].split(',').map((k) => k.trim().replace(/'/g, ''));
+const KEEPS = /const RAIN_KEEPS = new Set\(\[([^\]]+)/.exec(readFileSync(new URL('../src/world/riga/biklook.js', import.meta.url), 'utf8'))[1].split(',').map((k) => k.trim().replace(/'/g, ''));
 let bad = 0;
 const ok = (c, say) => { console.log(c ? '  ok  ' : '  BAD ', say); if (!c) bad++; };
-if (arg('only', 'silk') === 'silk') {
-  console.log('silk');
+if (arg('only', 'rain') === 'rain') {
+  console.log('rain');
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), p = await b.newPage({ viewport: { width: 400, height: 225 } });
   p.on('pageerror', (e) => ok(false, 'page error: ' + e.message));
-  await p.goto(`http://127.0.0.1:${arg('port', '5198')}/?drive&nointro&linelog=0&riga=1&city=riga`, { timeout: 120000 });
+  await p.goto(`http://127.0.0.1:${arg('port', '5198')}/?drive&nointro&linelog=0&riga=1&city=riga&sky=after+rain`, { timeout: 120000 });
   await p.waitForFunction(() => window.__game?.world && __game.car && __game.placeLook?.share === 1, null, { timeout: 120000 });
   const r = await p.evaluate((n) => { const g = () => Object.fromEntries(n.map((k) => [k, __game.lookGet(k)])), here = g(), L = __game.placeLook; L.off(); L.frame(-3000, 0); return { here, city: g() }; }, LINE.map(([k]) => k));
   const off = LINE.filter(([k, v]) => typeof r.here[k] === 'number' && Math.abs(r.here[k] - (KEEPS.includes(k) ? r.city[k] : v)) > 1e-3).map(([k, v]) => `${k} ${r.here[k]} (city ${r.city[k]}, line ${v})`);
@@ -29,7 +29,7 @@ for (const part of ['computer', 'phone']) {
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   const p = await b.newPage(phone ? { viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true } : { viewport: { width: 400, height: 225 } });
   p.on('pageerror', (e) => ok(false, 'page error: ' + e.message));
-  await p.goto(`http://127.0.0.1:${arg('port', '5198')}/?drive&nointro&linelog=0&riga=1&city=riga&tune=1&sky=after+rain`, { timeout: 120000 });
+  await p.goto(`http://127.0.0.1:${arg('port', '5198')}/?drive&nointro&linelog=0&riga=1&city=riga&tune=1`, { timeout: 120000 });
   await p.waitForFunction(() => window.__game?.world && __game.car && __game.placeLook?.share === 1, null, { timeout: 120000 });
   const names = LINE.map(([k]) => k), all = () => p.evaluate((n) => Object.fromEntries(n.map((k) => [k, __game.lookGet(k)])), names);
   // (the look alone is asked at a place: the car and its map stay)

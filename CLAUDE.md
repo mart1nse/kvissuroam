@@ -3452,7 +3452,7 @@ the sources, the tools in order and the checks.
 - Its three tracks' glowing edges are SUPERMOTO's thin ones (30 Dec 2026, Martin; `THIN` in `src/race/race.js`, `SMALL` in `src/cities/riga.js`; `?smallhalo=0`): 0.45 m wide just inside the white line, 3 cm over the ground.
   After a change to a border or the ground there: `node --import ./tools/draw-nothing.mjs tools/bik-halo-test.mjs` (dev server, two minutes) says how far over the drawn ground they lie. `createRxHalo` builds nothing until its `update` is called.
 - It has a look of its own inside Riga's (29 Dec 2026; Martin, with a line of sliders: "new defaults to bikernieki race track and a few hundred meters to each side of it ... leav rest of riga as is"): his line stands in
-  `src/world/riga/biklook.js`, whole on all three tracks and 300 m round them, gone by 600 (`FULL`, `NONE`), under AFTER RAIN, and under STAR SILK but for what is that sky's own (`SILK_KEEPS`;
+  `src/world/riga/biklook.js`, whole on all three tracks and 300 m round them, gone by 600 (`FULL`, `NONE`), under STAR SILK, and under AFTER RAIN but for what is that sky's own (`RAIN_KEEPS`;
   `src/placelook.js`; `?placelook=0`). A new line from him goes there, never into the theme. A
   value is put only where it differs from the city's, by the place of the view, so another place's own look is a file like it; nothing that makes a program may be in one. `node tools/bik-look-test.mjs`.
 

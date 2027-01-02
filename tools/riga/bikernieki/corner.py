@@ -13,7 +13,7 @@ import numpy as np
 TIP = [(7868.7, -1607.7), (7865.9, -1588.1)]                    # the upper green's: one straight line, north to south
 LOWER = [(7864.7, -1577.9), (7861.4, -1557.7)]                  # the lower green's west side
 LOWER_NE = [(7880.4, -1576.0), (7882.4, -1575.8), (7884.1, -1575.1), (7885.3, -1574.4), (7886, -1573.7), (7887.1, -1571.5), (7888, -1570.1), (7889.3, -1566.9)]      # and round its corner on the start straight
-ENTRY = [(7838.3, -1661.7), (7843.1, -1651.4), (7847.2, -1642.5)]                 # on the west, where the last bend lets the cars out
+ENTRY = [(7839.6, -1662.3), (7841.9, -1657.4), (7844.2, -1652.2), (7845.8, -1647.6), (7847.2, -1643.1)]      # on the west, where the last bend lets the cars out
 STRIP = [(7851.7, -1586.6), (7852.05, -1582.7), (7851.8, -1578.8), (7850.9, -1574.5), (7850.0, -1570.6), (7848.9, -1567), (7848.2, -1563.5), (7847.3, -1560), (7846.6, -1556.5), (7846.2, -1554)]       # at the foot of the loop's wall
 
 # ---- white paint

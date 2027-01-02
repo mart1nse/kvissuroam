@@ -5,17 +5,16 @@ rx/plan.py makes the game's list of it."""
 
 # side, from, to, how far out it begins, how wide, how high at its back, metres a block, look, level behind it
 KERBS = [
-    ('L', 96, 119, 0.0, 0.85, 0.07, 1.0, 'redwhite', 0), ('R', 126, 151, 0.0, 0.8, 0.06, 1.0, 'redwhite', 0), ('L', 160, 196, 0.0, 0.7, 0.05, 1.0, 'worn', 0),
+    # (the shared corner: the pit wall's nose, the end of the wall inside the loop, the two greens' west sides, and where the circuit's last bend comes out)
+    ('L', 49, 62, 0.0, 0.6, 0.05, 1.0, 'redwhite', 0), ('R', 113, 127, 0.0, 0.6, 0.05, 1.0, 'redwhite', 0), ('R', 136, 156, 0.0, 0.8, 0.06, 1.0, 'redwhite', 0), ('R', 166, 186, 0.0, 0.85, 0.07, 1.0, 'redwhite', 0),
+    ('L', 225, 250.5, 0.0, 1.35, 0.12, 2.02, 'redwhite', 0),
     ('L', 309, 345, 0.0, 0.85, 0.07, 1.0, 'redwhite', 0), ('R', 352, 381, 0.0, 0.7, 0.05, 1.0, 'worn', 0), ('R', 426, 466, 0.0, 0.75, 0.05, 1.0, 'worn', 0),
     ('L', 466, 511, 0.0, 0.9, 0.07, 1.0, 'redwhite', 0), ('R', 956, 989, 0.0, 0.85, 0.07, 1.0, 'redwhite', 0), ('R', 1090, 1117, 0.0, 0.85, 0.07, 1.0, 'redwhite', 0),
 ]
 
 # kind, side, [m, d, m, d ...]
 RUNS = [
-    # ---- the first bend and the way out of it
-    ('rxyellow', 'L', [88, 1.5, 100, 1.2, 116, 1.2, 126, 1.6]),
-    ('rxwhite', 'R', [128, 1.3, 151, 1.3]),
-    ('rxwater1', 'L', [130, 2.4, 160, 2.2, 192, 2.6]),
+    # ---- (the first bend goes round the loop the drift cars use: its walls are ../corner.py's, laid by ../drift/plan.py) the way out of it
     ('rxcoral', 'R', [228, 3.0, 254, 2.6, 292, 2.8]), ('catch', 'R', [228, 4.4, 254, 4.0, 292, 4.2]),
     # ---- left, into the wood
     ('rxpink', 'L', [306, 1.5, 320, 1.2, 342, 1.3]),
@@ -52,9 +51,6 @@ RUNS = [
 # model, m, side, d, where its front looks: road, on (to who comes), away, along; or degrees from the driving direction; note
 THINGS = [
     ('rxarm', 3.0, 'L', 1.6, 'on'), ('rxfinish', -6.0, 'L', 2.4, 'road'),
-    ('rxsplit', 86.0, 'L', 1.4, 'on'), ('rxwrap', 128.0, 'L', 1.6, 'on'), ('rxflex', 97, 'L', 1.0, 'on'), ('rxflex', 117.5, 'L', 1.0, 'on'),
-    ('rxlight', 80, 'R', 4.0, 'on'), ('rxflag1', 150, 'L', 4.4, 'road'), ('rxflag2', 160, 'L', 4.6, 'road'), ('rxflag1', 170, 'L', 4.6, 'road'),
-    ('rxtent', 178, 'L', 6.0, 'road'), ('rxtentw', 184, 'L', 6.0, 'road'),
     ('rxwrap', 304, 'L', 1.6, 'on'), ('rxwrap', 344.5, 'L', 1.5, 'on'), ('rxflex', 311, 'L', 1.05, 'on'), ('rxlight', 329, 'R', 3.0, 'on'),
     ('rxhut', 368, 'L', 5.0, 'road'), ('rxflag2', 360, 'L', 4.4, 'road'), ('rxwrap', 462.5, 'L', 1.5, 'on'), ('rxcage', 520, 'R', 3.2, 'road'), ('rxwire', 466, 'R', 2.4, 'on'),
     ('rxlight', 464, 'R', 4.0, 'on'), ('rxflex', 468, 'L', 1.1, 'on'), ('rxflex', 512, 'L', 1.1, 'on'),

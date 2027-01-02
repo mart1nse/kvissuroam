@@ -571,6 +571,8 @@ enough to make that happen at DRIVE.
 - A dither that a pass's steps begin by never stands still on the screen (the same day; Martin, of the car's rear panel: "these diagonal lines. I have seen those in quite a few other places too"): three.js's usual noise has streaks up to
   the right, and what is kept over the frames draws them. `pattern` of `src/pattern.js` lays them another of four ways each frame (`?turnpattern=0`); the corner shade, the lamps' light, the sun's rays, the wet mirror, the built up picture
   and the sun's soft shadow edges take it. A new pass of that kind does too.
+  And what is kept over the frames begins with a fifth of its first frame, never the whole (2 Jan 2027, Martin: "some diagnoal lines?"): one frame's few looks stood as slanted rows of dark dots on a car's panels for a
+  second after every start, jump or change of view (`add` in `src/corner.js`).
 - three.js's own way of sending matrices and vectors made a quarter of all short-lived memory; `src/uniformcache.js` has functions of one kind each for it (`?plainuniforms=0`).
 - What the card and three.js did for nothing (27 Dec 2026, Martin: "brainstorm 20 more performance enhancements ... with roughly 0 cost on visbility"; the players' own account said seven to nine short
   hitches in ten were "graphics card or browser" with nothing new). For every city, the same pictures:
@@ -3875,6 +3877,9 @@ work more for them. The look's `carao` CAR SHADING (0.7), `carlow` CAR SHADING L
 bumpers, sills and arches' foot, up to some 0.6 m; the Focus takes 0.3 of it, `LOW_KIND`) and `carshade` CAR SHADE DIM (0.35: four reads of the shadow picture
 2 m deep, only while over 0). `?carao=0` without. A new part put on the car after its build goes through `aoFill`.
 A Rapla page has as many programs with it as without (94).
+
+How sharply paint mirrors is its roughness, not the mirror's picture (2 Jan 2027, Martin: "more flat/hazy still"; `src/cars/paintshine.js`; `?paintshine=0`): rough paint read the small blurred copies of what
+stands round the car. All driven cars' is smooth now, the same reads and programs; a stronger lacquer on the scans made mirrors of their black bumpers; a new car needs nothing for it. A sharper sky picture or whole looks (`?mirrorfull=1`) showed nothing.
 
 ## A diesel's sound off a recording (31 Dec 2026)
 Martin, with recordings of a 530d and a 1.9 TDI: "try to emulate the game engine sounds as closely as possible to the clips". The two diesels have a layer of their own in the engine synthesiser (`real` in `src/engine-sounds.js`,
